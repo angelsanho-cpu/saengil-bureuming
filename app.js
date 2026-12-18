@@ -372,6 +372,7 @@
         if (opts.restart || !fb.playing) fallbackPlayFrom(0);
         else if (fbNodesPaused) { fb.ctx.resume(); fbNodesPaused = false; }
         fb.playing = true;
+        cb.onFallback && cb.onFallback();
         cb.onState && cb.onState(true);
         startLoop();
         scheduleIntro(opts.speakIntro);
