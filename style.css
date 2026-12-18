@@ -57,7 +57,7 @@ a{color:inherit}
   background:linear-gradient(100deg,#c2184a 0%,#e5486f 58%,#ff7a59 100%);
   color:#fff;box-shadow:0 14px 28px -12px rgba(194,24,74,.70);
 }
-.btn-primary:disabled,.btn-primary[aria-disabled="true"]{background:#e9dcd6;color:#a38a82;box-shadow:none}
+.btn-primary:disabled,.btn-primary[aria-disabled="true"],.btn-primary.is-locked{background:#e9dcd6;color:#a38a82;box-shadow:none}
 .btn-lg{height:56px;border-radius:18px;font-size:16.5px}
 
 /* ══════════════════════════════════════════════════════════

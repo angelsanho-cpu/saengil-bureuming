@@ -592,16 +592,16 @@
   function updatePrimary() {
     if (!S.created) {
       btnPrimary.textContent = '🎁 선물 링크 만들기';
-      btnPrimary.removeAttribute('aria-disabled');
+      btnPrimary.classList.remove('is-locked');
     } else if (!contentChanged()) {
       btnPrimary.textContent = '🔗 선물 링크 다시 보기';
-      btnPrimary.removeAttribute('aria-disabled');
+      btnPrimary.classList.remove('is-locked');
     } else if (S.remaining > 0) {
       btnPrimary.textContent = '✏️ 수정 반영하기 · 남은 ' + S.remaining + '회';
-      btnPrimary.removeAttribute('aria-disabled');
+      btnPrimary.classList.remove('is-locked');
     } else {
       btnPrimary.textContent = '🔒 수정 횟수 소진 — 공유하고 +1';
-      btnPrimary.setAttribute('aria-disabled', 'true');
+      btnPrimary.classList.add('is-locked');
     }
   }
 
