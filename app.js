@@ -1,10 +1,12 @@
 /* ══════════════════════════════════════════════════════════════════
-   생일부르밍 v0.1 · app.js
+   생일부르밍 v0.3 · app.js
    백엔드 없이 URL 파라미터(Base64) 로만 동작하는 생일 노래 카드 앱
-   - 만들기 모드 : 이름·사연·템플릿 곡·테마 → 미리듣기 → 선물 링크
+   - 만들기 모드 : 이름·사연·태어난 날짜·템플릿 곡·테마(5종)·사진 1장·파티 스티커 → 미리듣기 → 선물 링크
    - 받는 사람 모드 : ?card=… 또는 ?to=… 로 진입 → 1탭 봉투 열기
-   - 오디오 : 사전 생성한 템플릿 MP3 + Web Speech API 이름 TTS
+   - 오디오 : 사전 생성한 완성곡 MP3 2종을 처음부터 끝까지 자연스럽게 재생 (TTS 이름 끼워읽기 없음)
               (MP3 로드 실패 시 Web Audio API '생일 축하' 멜로디 폴백)
+   - v0.3 킥 : 커스텀 생일 파티 — 포근 케이크 테마 · 사진 폴라로이드/드리프트 흑백 스냅샷 ·
+                촛불 불어 끄기(마이크 + 터치) · 올해의 생일 포춘 · 축하 팡팡!
    ══════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -123,12 +125,143 @@
     }
   };
   const SONG_IDS = ['acoustic', 'musicbox'];
-  const THEME_IDS = ['ruby', 'cream', 'gold', 'drift'];
-  const THEME_NAMES = { ruby: '루비 파티', cream: '포근 크림', gold: '미드나잇 골드', drift: '미드나잇 드리프트' };
+  const THEME_IDS = ['ruby', 'cream', 'gold', 'drift', 'cake'];
+  const THEME_NAMES = { ruby: '루비 파티', cream: '포근 크림', gold: '미드나잇 골드', drift: '미드나잇 드리프트', cake: '포근 케이크' };
   const BAD_WORDS = ['시발', '씨발', 'ㅅㅂ', '병신', '좆', '개새끼', '애미', '느금'];
+  const PARTY_TAGS = ['#오늘의주인공', '#지각금지령', '#사랑해', '#건강하자', '#인생최고의날', '#축하해'];
+  const PHOTO_STYLES = ['polaroid', 'driftbw'];
+  const MAX_PHOTO_DATAURL = 5600; // 사진 data URL 최대 길이(문자) — 링크가 지나치게 길어지지 않도록
+  const MAX_LINK_LEN = 8500;      // 최종 선물 링크 길이 가드
+
+  /* ───────────── 날짜·생일 계산 ───────────── */
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function validBirth(s) {
+    s = String(s || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    const parts = s.split('-').map(Number);
+    const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+    if (dt.getFullYear() !== parts[0] || dt.getMonth() !== parts[1] - 1 || dt.getDate() !== parts[2]) return false;
+    if (parts[0] < 1900) return false;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return dt.getTime() <= today.getTime();
+  }
+  function daysSinceBirth(s) {
+    if (!validBirth(s)) return 0;
+    const parts = s.split('-').map(Number);
+    const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.max(1, Math.round((today - dt) / 86400000) + 1);
+  }
+  function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function todayYMD() { const d = new Date(); return String(d.getFullYear()) + pad2(d.getMonth() + 1) + pad2(d.getDate()); }
+  function dotDate(ymd) {
+    const s = (ymd && /^\d{8}$/.test(ymd)) ? ymd : todayYMD();
+    return s.slice(0, 4) + '.' + s.slice(4, 6) + '.' + s.slice(6, 8);
+  }
+  function daysBadgeText(birth) {
+    const n = daysSinceBirth(birth);
+    return n ? ('🌱 태어난 지 ' + fmtNum(n) + '일째 빛나는 날 ✨') : '';
+  }
+
+  /* ───────────── 올해의 생일 포춘 (이름+태어난 날짜 시드로 결정적) ───────────── */
+  const FORTUNE = {
+    keywords: ['새로운 시작', '따뜻한 인연', '용기 한 스푼', '느긋한 여유', '반짝이는 영감', '솔직한 마음', '신나는 모험', '포근한 안식', '뜻밖의 선물', '단단한 자신감', '달콤한 변화', '빛나는 도전'],
+    colors: [
+      { name: '살구빛 코랄', hex: '#ff9f7a' }, { name: '로즈 핑크', hex: '#ff8fab' },
+      { name: '민트 그린', hex: '#7fd8c3' }, { name: '레몬 옐로', hex: '#ffd166' },
+      { name: '라벤더 퍼플', hex: '#b8a1ff' }, { name: '스카이 블루', hex: '#7cc7ff' },
+      { name: '체리 레드', hex: '#ff5c7a' }, { name: '크림 베이지', hex: '#f3d9b8' }
+    ],
+    items: ['딸기 우유', '새 운동화', '향 좋은 핸드크림', '노란 우산', '작은 화분', '초콜릿 한 조각', '파스텔 머그컵', '별 모양 스티커', '반짝이는 키링', '달콤한 복숭아', '보들보들 담요', '귀여운 양말'],
+    messages: [
+      '올해는 네가 웃는 날이 더 많은 해가 될 거야.',
+      '작은 시작 하나가 큰 설렘으로 돌아와요.',
+      '기다리던 좋은 소식이 너에게 먼저 닿을 거예요.',
+      '천천히 가도 괜찮아. 네 속도가 제일 예뻐.',
+      '오늘 심은 다정함이 올해 네게 꽃으로 돌아와.',
+      '망설였던 그 한 걸음이 올해의 하이라이트가 돼요.',
+      '네 곁엔 늘 너를 아껴주는 사람들이 있어.',
+      '올해의 너는 작년의 너보다 한 뼘 더 반짝여.',
+      '행운은 네가 웃을 때마다 슬쩍 따라붙어요.',
+      '건강하고 마음 편한 날이 오래오래 이어지길.',
+      '예상 못 한 곳에서 달콤한 선물이 도착해요.',
+      '네가 빛나면 주변까지 환해져. 마음껏 빛나자!'
+    ]
+  };
+  function seedRng(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return function () {
+      h += 0x6D2B79F5;
+      let t = h;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function fortuneFor(payload) {
+    // 받는 사람 이름 + 태어난 날짜(없으면 이름만)로 항상 같은 포춘을 만든다
+    const seed = 'saengil-bureuming-fortune|' + String(payload.to || '') + '|' + String(payload.birth || '');
+    const rnd = seedRng(seed);
+    const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+    return {
+      keyword: pick(FORTUNE.keywords),
+      color: pick(FORTUNE.colors),
+      item: pick(FORTUNE.items),
+      number: 1 + Math.floor(rnd() * 99),
+      message: pick(FORTUNE.messages)
+    };
+  }
+
+  /* ───────────── '축하 팡팡!' 효과음 (Web Audio '팡!') ───────────── */
+  const PopFx = (function () {
+    let ctx = null;
+    function ensure() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        try { ctx = new AC(); } catch (e) { return null; }
+      }
+      if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+      return ctx;
+    }
+    function pop(step) {
+      const c = ensure();
+      if (!c) return;
+      try {
+        const t = c.currentTime + 0.01;
+        const base = 520 + ((step || 1) % 5) * 55;
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(base, t);
+        o.frequency.exponentialRampToValueAtTime(130, t + 0.13);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.30, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + 0.21);
+        // '빵!' 터지는 노이즈 버스트
+        const len = Math.floor(c.sampleRate * 0.12);
+        const buf = c.createBuffer(1, len, c.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+        const n = c.createBufferSource(); n.buffer = buf;
+        const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = 0.8;
+        const ng = c.createGain(); ng.gain.value = 0.26;
+        n.connect(f); f.connect(ng); ng.connect(c.destination);
+        n.start(t);
+      } catch (e) { /* 소리 실패는 조용히 무시 */ }
+    }
+    return { pop: pop };
+  })();
 
   /* ══════════════════════════════════════════════════════════════════
-     오디오 엔진 (MP3 + TTS 네임드롭 + Web Audio 폴백)
+     오디오 엔진 (완성곡 MP3 연속 재생 + Web Audio 폴백)
+     v0.3부터 Web Speech API TTS 이름 끼워읽기는 사용하지 않는다 —
+     노래가 처음부터 끝까지 끊김 없이 자연스럽게 이어지도록 MP3만 재생한다.
      ══════════════════════════════════════════════════════════════════ */
   const Engine = (function () {
     const audio = $('player');
@@ -136,65 +269,12 @@
     let cb = {};
     let rafId = 0;
     let lastLine = -2;
-    let playedCues = {};
-    let nameInfo = { to: '', hon: '' };
     let wantPlay = false;
     let failedIds = {};
     let usingFallback = false;
     let fb = null; // { ctx, master, startedAt, melodyDur, totalDur, playing }
-    let introTimer = 0;
 
     audio.preload = 'auto';
-
-    /* ── Web Speech API 한국어 이름 TTS ── */
-    let voices = [];
-    const hasSpeech = ('speechSynthesis' in window) && (typeof window.SpeechSynthesisUtterance === 'function');
-    function loadVoices() {
-      if (!hasSpeech) return;
-      try { voices = window.speechSynthesis.getVoices() || []; } catch (e) { voices = []; }
-    }
-    function pickKoVoice() {
-      if (!hasSpeech) return null;
-      if (!voices.length) loadVoices();
-      const ko = voices.filter((v) => /^ko/i.test(v.lang || ''));
-      if (!ko.length) return null;
-      return ko.find((v) => /Google|여성|Female|Heami|Yuna/i.test(v.name || '')) || ko[0];
-    }
-    if (hasSpeech) {
-      loadVoices();
-      try { window.speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) {}
-    }
-    function duckAudio() {
-      try { audio.volume = 0.36; } catch (e) {}
-      return setTimeout(() => { try { if (!usingFallback && wantPlay) audio.volume = 1; } catch (e) {} }, 2400);
-    }
-    function speakName(text) {
-      if (!hasSpeech || !text) return;
-      let utter;
-      try {
-        utter = new window.SpeechSynthesisUtterance(text);
-        utter.lang = 'ko-KR';
-        utter.rate = 0.98;
-        utter.pitch = 1.06;
-        utter.volume = 1;
-        const v = pickKoVoice();
-        if (v) utter.voice = v;
-        utter.onend = () => { try { if (!usingFallback) audio.volume = 1; } catch (e) {} };
-        utter.onerror = utter.onend;
-        duckAudio();
-        const synth = window.speechSynthesis;
-        if (synth.speaking || synth.pending) {
-          synth.cancel();
-          setTimeout(() => { try { synth.speak(utter); } catch (e) {} }, 70);
-        } else {
-          synth.speak(utter);
-        }
-      } catch (e) { /* TTS 미지원 기기에서는 조용히 건너뜀 */ }
-    }
-    function introSpeechText() {
-      const base = nameInfo.to ? callName(nameInfo.to) : '';
-      return base ? base + ', 생일 축하해!' : '생일 축하해!';
-    }
 
     /* ── Web Audio API 폴백: '생일 축하' 멜로디(뮤직박스) ── */
     const NOTE_FREQ = { G4: 392.0, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99 };
@@ -310,10 +390,6 @@
         const prev = lastLine;
         lastLine = li;
         cb.onLine && cb.onLine(li, prev);
-        if (!usingFallback && cur.nameCues.indexOf(li) !== -1 && !playedCues[li]) {
-          playedCues[li] = true;
-          if (nameInfo.to) speakName(callName(nameInfo.to) + '!');
-        }
       }
       if (usingFallback && fb && t >= fb.totalDur) finish();
     }
@@ -346,23 +422,18 @@
       if (wantPlay && !usingFallback) startFallback();
     });
 
-    function setSong(songId, info) {
+    function setSong(songId) {
       cur = SONGS[songId] || SONGS.acoustic;
-      if (info) nameInfo = { to: info.to || '', hon: info.hon || (info.to ? honorificFor(info.to) : '') };
       if (audio.dataset.song !== cur.id) {
         audio.dataset.song = cur.id;
         audio.src = cur.src;
         try { audio.load(); } catch (e) {}
       }
       lastLine = -2;
-      playedCues = {};
       usingFallback = false;
       fbNodesPaused = false;
       if (fb) fb.playing = false;
       stopFbNodes();
-    }
-    function setName(info) {
-      if (info) nameInfo = { to: info.to || '', hon: info.hon || (info.to ? honorificFor(info.to) : '') };
     }
     function setVolume(v) {
       v = Math.max(0, Math.min(1, Number(v)));
@@ -383,13 +454,11 @@
         if (k >= 1) clearInterval(fadeTimer);
       }, 40);
     }
-    function sayIntro() { if (hasSpeech) speakName(introSpeechText()); }
     function play(opts) {
       opts = opts || {};
       if (!cur) return;
-      clearTimeout(introTimer);
       wantPlay = true;
-      if (opts.restart) { lastLine = -2; playedCues = {}; }
+      if (opts.restart) { lastLine = -2; }
       if (usingFallback || failedIds[cur.id]) {
         usingFallback = true;
         ensureFb();
@@ -401,7 +470,6 @@
         cb.onFallback && cb.onFallback();
         cb.onState && cb.onState(true);
         startLoop();
-        scheduleIntro(opts.speakIntro);
         return;
       }
       try { if (opts.restart) audio.currentTime = 0; } catch (e) {}
@@ -409,20 +477,14 @@
       const p = audio.play();
       if (p && p.then) {
         p.then(() => { startLoop(); }).catch((err) => {
-          if (audio.error || failedIds[cur.id]) { startFallback(); scheduleIntro(opts.speakIntro); }
+          if (audio.error || failedIds[cur.id]) { startFallback(); }
           else cb.onBlocked && cb.onBlocked(err);
         });
       }
       startLoop();
-      scheduleIntro(opts.speakIntro);
-    }
-    function scheduleIntro(speakIntro) {
-      if (!speakIntro || !hasSpeech) return;
-      introTimer = setTimeout(() => { if (wantPlay && isPlaying()) speakName(introSpeechText()); }, 240);
     }
     function pause() {
       wantPlay = false;
-      clearTimeout(introTimer);
       stopLoop();
       if (usingFallback) {
         if (fb) { try { fb.ctx.suspend(); } catch (e) {} fbNodesPaused = true; fb.playing = false; }
@@ -442,26 +504,25 @@
         startLoop();
         return;
       }
-      if (audio.ended) { try { audio.currentTime = 0; } catch (e) {} lastLine = -2; playedCues = {}; }
+      if (audio.ended) { try { audio.currentTime = 0; } catch (e) {} lastLine = -2; }
       const p = audio.play();
       if (p && p.then) p.catch((err) => { if (audio.error) startFallback(); else cb.onBlocked && cb.onBlocked(err); });
       startLoop();
     }
     function stop() {
       wantPlay = false;
-      clearTimeout(introTimer);
       stopLoop();
       try { audio.pause(); audio.currentTime = 0; } catch (e) {}
       if (fb) { fb.playing = false; stopFbNodes(); try { if (fb.ctx.state === 'suspended') fb.ctx.resume(); } catch (e) {} }
       usingFallback = false;
-      lastLine = -2; playedCues = {};
+      lastLine = -2;
       cb.onState && cb.onState(false);
     }
     function seek(sec) {
       if (!cur) return;
       const d = duration();
       sec = Math.max(0, Math.min(d - 0.05, sec));
-      lastLine = -2; playedCues = {};
+      lastLine = -2;
       if (usingFallback) {
         ensureFb();
         fallbackPlayFrom(sec);
@@ -483,7 +544,6 @@
     return {
       on: function (handlers) { cb = handlers || {}; },
       setSong: setSong,
-      setName: setName,
       play: play,
       pause: pause,
       resume: resume,
@@ -491,7 +551,6 @@
       seek: seek,
       setVolume: setVolume,
       fadeVolume: fadeVolume,
-      sayIntro: sayIntro,
       isPlaying: isPlaying,
       hasEnded: hasEnded,
       time: currentTime,
@@ -529,6 +588,10 @@
   function normalizePayload(p) {
     p = p || {};
     const str = (v, max) => clean(v).trim().slice(0, max);
+    const birth = validBirth(p.birth) ? String(p.birth).trim() : '';
+    const rawPhoto = (typeof p.photo === 'string' && /^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/i.test(p.photo) && p.photo.length <= 9000) ? p.photo : '';
+    const photoStyle = rawPhoto ? (PHOTO_STYLES.indexOf(p.photoStyle) !== -1 ? p.photoStyle : 'polaroid') : '';
+    const tag = PARTY_TAGS.indexOf(p.tag) !== -1 ? p.tag : '';
     return {
       v: 1,
       id: str(p.id, 16),
@@ -536,14 +599,24 @@
       from: str(p.from, 12),
       msg: str(p.msg, 60),
       song: SONG_IDS.indexOf(p.song) !== -1 ? p.song : 'acoustic',
-      theme: THEME_IDS.indexOf(p.theme) !== -1 ? p.theme : 'ruby'
+      theme: THEME_IDS.indexOf(p.theme) !== -1 ? p.theme : 'ruby',
+      birth: birth,
+      photo: rawPhoto,
+      photoStyle: photoStyle,
+      tag: tag,
+      d: /^\d{8}$/.test(String(p.d || '')) ? String(p.d) : ''
     };
   }
   function encodeCard(payload) {
-    return b64urlEncode(JSON.stringify({
+    const o = {
       v: 1, id: payload.id, to: payload.to, from: payload.from,
       msg: payload.msg, song: payload.song, theme: payload.theme
-    }));
+    };
+    if (payload.birth) o.birth = payload.birth;
+    if (payload.photo) { o.photo = payload.photo; o.photoStyle = payload.photoStyle || 'polaroid'; }
+    if (payload.tag) o.tag = payload.tag;
+    if (payload.d) o.d = payload.d;
+    return b64urlEncode(JSON.stringify(o));
   }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -551,35 +624,48 @@
      ══════════════════════════════════════════════════════════════════ */
   const S = {
     to: '', from: '', msg: '', song: 'acoustic', theme: 'ruby',
+    birth: '', photo: '', photoStyle: 'polaroid', tag: '', date: '', photoBusy: false,
     cardId: null, created: false, lastKey: '', remaining: 2, shared: false, link: ''
   };
   let previewState = 'idle'; // idle | playing | paused | ended
 
   // DOM (만들기)
-  const inTo = $('in-to'), inFrom = $('in-from'), inMsg = $('in-msg');
-  const hintTo = $('hint-to'), msgCount = $('msg-count');
+  const inTo = $('in-to'), inFrom = $('in-from'), inMsg = $('in-msg'), inBirth = $('in-birth');
+  const hintTo = $('hint-to'), hintBirth = $('hint-birth'), msgCount = $('msg-count');
   const previewCard = $('preview-card'), gcTo = $('gc-to'), gcTitle = $('gc-title'),
-    gcMsg = $('gc-msg'), gcFrom = $('gc-from'), gcNote = $('gc-note'), gcProgress = $('gc-progress-fill');
+    gcMsg = $('gc-msg'), gcFrom = $('gc-from'), gcNote = $('gc-note'), gcProgress = $('gc-progress-fill'),
+    gcTag = $('gc-tag'), gcPhoto = $('gc-photo'), gcPhotoImg = $('gc-photo-img');
   const btnPreview = $('btn-preview'), pvIco = $('pv-ico'), pvLabel = $('pv-label'), previewStatus = $('preview-status');
   const songList = $('song-list'), themeRow = $('theme-row');
+  const inPhoto = $('in-photo'), photoPick = $('photo-pick'), photoDropTitle = $('photo-drop-title'),
+    photoPreview = $('photo-preview'), photoThumb = $('photo-thumb'), photoInfo = $('photo-info'),
+    btnPhotoRemove = $('btn-photo-remove'), photoStyles = $('photo-styles'), hintPhoto = $('hint-photo');
+  const tagRow = $('tag-row');
   const editBadge = $('edit-badge'), editHint = $('edit-hint'), rewardBox = $('reward-box'), btnShareMini = $('btn-share-mini');
   const sharePanel = $('share-panel'), shareLede = $('share-lede'), linkOut = $('link-out'), btnCopy = $('btn-copy'),
-    btnShare = $('btn-share'), btnOpenLink = $('btn-open-link');
+    btnShare = $('btn-share'), btnOpenLink = $('btn-open-link'), linkGuard = $('link-guard');
   const btnPrimary = $('btn-primary');
-  const modalUpgrade = $('modal-upgrade');
+  const modalUpgrade = $('modal-upgrade'), upModalPersonal = $('up-modal-personal');
 
-  function nameInfo() { return { to: S.to.trim(), hon: S.to.trim() ? honorificFor(S.to.trim()) : '' }; }
-  function contentKey() { return JSON.stringify([S.to.trim(), S.from.trim(), S.msg.trim(), S.song, S.theme]); }
+  function contentKey() {
+    return JSON.stringify([S.to.trim(), S.from.trim(), S.msg.trim(), S.song, S.theme, S.birth, S.tag, S.photoStyle, S.photo]);
+  }
   function contentChanged() { return S.created && contentKey() !== S.lastKey; }
 
   function syncFromState() {
-    inTo.value = S.to; inFrom.value = S.from; inMsg.value = S.msg;
+    inTo.value = S.to; inFrom.value = S.from; inMsg.value = S.msg; inBirth.value = S.birth;
     $$('.song-opt', songList).forEach((b) => b.classList.toggle('is-on', b.dataset.song === S.song));
     $$('.theme-opt', themeRow).forEach((b) => {
       const on = b.dataset.theme === S.theme;
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
+    $$('.tag-opt', tagRow).forEach((b) => {
+      const on = b.dataset.tag === S.tag;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    renderPhotoUi();
     renderPreviewCard();
     renderEditUi();
     updatePrimary();
@@ -598,6 +684,129 @@
       ? '“' + callName(name) + '”라고 다정하게 불러드려요.'
       : '이름을 넣으면 “지민아”처럼 다정하게 불러드려요.';
     msgCount.textContent = String(S.msg.length);
+    // 파티 스티커
+    if (S.tag) { gcTag.textContent = S.tag; gcTag.hidden = false; } else { gcTag.hidden = true; }
+    // 사진 미리보기
+    if (S.photo) {
+      gcPhoto.hidden = false;
+      gcPhotoImg.src = S.photo;
+      gcPhoto.dataset.style = S.photoStyle;
+      previewCard.classList.add('has-photo');
+    } else {
+      gcPhoto.hidden = true;
+      gcPhotoImg.removeAttribute('src');
+      previewCard.classList.remove('has-photo');
+    }
+    // 생일 배지 힌트
+    if (S.birth) {
+      hintBirth.textContent = daysBadgeText(S.birth) + ' 배지가 카드에 붙어요.';
+      hintBirth.classList.add('is-good');
+    } else {
+      hintBirth.textContent = inBirth.value && !validBirth(inBirth.value)
+        ? '태어난 날짜는 오늘 이전의 YYYY-MM-DD로 넣어주세요.'
+        : '태어난 날짜를 넣으면 카드에 “태어난 지 N일째 빛나는 날 ✨” 배지가 붙어요.';
+      hintBirth.classList.remove('is-good');
+    }
+    // 업그레이드 모달 개인화 문구
+    if (upModalPersonal) {
+      if (name || S.birth || S.msg.trim()) {
+        const bits = [name || null, S.birth || null, S.msg.trim() ? '“' + S.msg.trim() + '”' : null].filter(Boolean);
+        upModalPersonal.textContent = '🎤 ' + bits.join(' · ') + ' — 이 정보가 100% 맞춤 AI 노래의 실제 보컬 가사에 들어가요. (지금은 무료 생일 노래만 제공)';
+      } else {
+        upModalPersonal.textContent = '지금은 무료 생일 노래만 제공하고 있어요. 유료 티어에서는 이름과 사연이 실제 가사로 만들어져요.';
+      }
+    }
+  }
+
+  /* ── 사진 UI ── */
+  function dataUrlBytes(u) {
+    const i = String(u || '').indexOf(',');
+    if (i < 0) return 0;
+    return Math.max(0, Math.floor((u.length - i - 1) * 3 / 4));
+  }
+  function fmtBytes(n) { return n >= 1024 ? (n / 1024).toFixed(1) + 'KB' : n + 'B'; }
+  function renderPhotoUi() {
+    const has = !!S.photo;
+    photoPreview.hidden = !has;
+    photoStyles.hidden = !has;
+    photoPick.classList.toggle('has-photo', has);
+    photoDropTitle.textContent = has ? '다른 사진으로 바꾸기' : '사진 올리기';
+    if (has) {
+      photoThumb.src = S.photo;
+      photoInfo.textContent = '압축 완료 · ' + fmtBytes(dataUrlBytes(S.photo)) + ' (' + S.photo.length.toLocaleString() + '자)';
+    } else {
+      photoThumb.removeAttribute('src');
+    }
+    $$('.style-opt', photoStyles).forEach((b) => {
+      const on = b.dataset.photoStyle === S.photoStyle;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    if (S.photoStyle === 'driftbw') {
+      hintPhoto.textContent = '🏎️ 흑백 스냅샷은 미드나잇 드리프트 테마에서 촛불이 꺼진 뒤 흑백 필름 프레임으로 쾅 나타나요.';
+    } else {
+      hintPhoto.textContent = '사진은 최대 180px로 자동 리사이즈·압축되어 링크에 안전하게 담겨요.';
+    }
+  }
+
+  /* ── 사진 리사이즈·압축 (Canvas → WebP/JPEG, 최대 180px, ~수 KB) ── */
+  function loadPhotoImage(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type || '')) { reject(new Error('not-image')); return; }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('decode')); };
+      img.src = url;
+    });
+  }
+  function compressPhoto(img) {
+    const steps = [
+      { s: 180, q: 0.70 }, { s: 180, q: 0.58 }, { s: 180, q: 0.48 },
+      { s: 160, q: 0.46 }, { s: 150, q: 0.42 }, { s: 140, q: 0.38 },
+      { s: 128, q: 0.36 }, { s: 120, q: 0.34 }
+    ];
+    const sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height;
+    const side = Math.min(sw, sh);
+    const sx = (sw - side) / 2, sy = (sh - side) / 2;
+    let best = null;
+    for (let i = 0; i < steps.length; i++) {
+      const st = steps[i];
+      const c = document.createElement('canvas');
+      c.width = st.s; c.height = st.s;
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff6ee'; g.fillRect(0, 0, st.s, st.s);
+      g.drawImage(img, sx, sy, side, side, 0, 0, st.s, st.s);
+      let url = c.toDataURL('image/webp', st.q);
+      if (url.indexOf('data:image/webp') !== 0) url = c.toDataURL('image/jpeg', st.q);
+      best = { dataUrl: url, size: st.s, q: st.q };
+      if (url.length <= MAX_PHOTO_DATAURL) break;
+    }
+    return best;
+  }
+  async function handlePhotoFile(file) {
+    if (!file) return;
+    if (S.photoBusy) return;
+    S.photoBusy = true;
+    hintPhoto.textContent = '🪄 사진을 180px로 줄이고 압축하는 중…';
+    try {
+      const img = await loadPhotoImage(file);
+      const out = compressPhoto(img);
+      if (!out || out.dataUrl.length > MAX_PHOTO_DATAURL + 600) {
+        showToast('사진을 압축했지만 링크에 담기엔 너무 커요. 다른 사진을 골라주세요.', 3200);
+        S.photoBusy = false;
+        renderPhotoUi();
+        return;
+      }
+      S.photo = out.dataUrl;
+      if (!S.photoStyle) S.photoStyle = 'polaroid';
+      renderPhotoUi(); renderPreviewCard(); updatePrimary();
+      showToast('📸 사진을 ' + out.size + '×' + out.size + ' · ' + fmtBytes(dataUrlBytes(out.dataUrl)) + '로 압축했어요', 2600);
+    } catch (e) {
+      showToast('이 사진은 열 수 없어요. JPG·PNG·WebP 사진을 골라주세요.', 3000);
+      renderPhotoUi();
+    }
+    S.photoBusy = false;
   }
 
   function renderEditUi(bump) {
@@ -640,11 +849,11 @@
     pvIco.textContent = playing ? '⏸' : (previewState === 'ended' ? '↻' : '▶');
     pvLabel.textContent = playing ? '일시정지' : previewState === 'paused' ? '이어듣기' : previewState === 'ended' ? '다시 듣기' : '미리듣기';
     btnPreview.classList.toggle('is-playing', playing);
-    const who = S.to.trim() ? callName(S.to.trim()) + ' ♪' : '템플릿 곡 ♪';
+    const who = S.to.trim() ? callName(S.to.trim()) + ' 생일 노래 ♪' : '생일 노래 ♪';
     if (playing) previewStatus.textContent = '미리듣기 중 · ' + who;
     else if (previewState === 'paused') previewStatus.textContent = '일시정지됨 — 다시 누르면 이어서 재생돼요';
     else if (previewState === 'ended') previewStatus.textContent = '노래가 끝났어요. 다시 들으려면 눌러주세요';
-    else previewStatus.textContent = '누르면 이름을 불러주는 인사와 노래가 바로 나와요';
+    else previewStatus.textContent = '누르면 생일 노래가 처음부터 끝까지 자연스럽게 흘러요';
     $$('.song-opt', songList).forEach((b) => {
       const ic = b.querySelector('.song-play');
       if (ic) ic.textContent = (playing && b.dataset.song === S.song) ? '⏸' : '▶';
@@ -652,9 +861,9 @@
   }
 
   function startPreview() {
-    Engine.setSong(S.song, nameInfo());
+    Engine.setSong(S.song);
     gcProgress.style.width = '0%';
-    Engine.play({ restart: true, speakIntro: true });
+    Engine.play({ restart: true });
   }
 
   function loadEdits() {
@@ -692,10 +901,13 @@
     const first = !S.created;
     if (first) {
       S.cardId = randomId();
+      S.date = todayYMD();
       loadEdits();
     }
+    if (!S.date) S.date = todayYMD();
     const payload = normalizePayload({
-      id: S.cardId, to: S.to, from: S.from, msg: S.msg, song: S.song, theme: S.theme
+      id: S.cardId, to: S.to, from: S.from, msg: S.msg, song: S.song, theme: S.theme,
+      birth: S.birth, photo: S.photo, photoStyle: S.photoStyle, tag: S.tag, d: S.date
     });
     const base = location.origin + location.pathname;
     S.link = base + '?card=' + encodeCard(payload);
@@ -707,6 +919,16 @@
     btnOpenLink.href = S.link;
     shareLede.textContent = payload.to + '에게 보낼 선물 링크가 준비됐어요. 카톡으로 보내면 받는 사람이 한 번 탭하는 순간 노래와 케이크가 터져요.';
     sharePanel.hidden = false;
+    // 링크 길이 가드 — 사진이 들어가도 무리 없도록
+    if (S.link.length > MAX_LINK_LEN) {
+      linkGuard.hidden = false;
+      linkGuard.textContent = '📎 링크가 ' + S.link.length.toLocaleString() + '자로조금 길어요. 카톡·브라우저에선 잘 열리지만 일부 앱에서 잘리면 사진 없이 다시 만들어 주세요.';
+    } else if (S.photo) {
+      linkGuard.hidden = false;
+      linkGuard.textContent = '📎 사진 포함 링크 ' + S.link.length.toLocaleString() + '자 — 서버 없이 링크 안에만 안전하게 담겼어요.';
+    } else {
+      linkGuard.hidden = true;
+    }
 
     renderEditUi(!first);
     updatePrimary();
@@ -805,7 +1027,6 @@
     inTo.addEventListener('input', () => {
       S.to = clean(inTo.value).slice(0, 12);
       if (inTo.value !== S.to) inTo.value = S.to;
-      Engine.setName(nameInfo());
       renderPreviewCard(); updatePrimary();
     });
     inFrom.addEventListener('input', () => {
@@ -816,6 +1037,59 @@
     inMsg.addEventListener('input', () => {
       S.msg = clean(inMsg.value).slice(0, 60);
       if (inMsg.value !== S.msg) inMsg.value = S.msg;
+      renderPreviewCard(); updatePrimary();
+    });
+    inBirth.addEventListener('input', () => {
+      const v = inBirth.value;
+      S.birth = validBirth(v) ? v : '';
+      renderPreviewCard(); updatePrimary();
+    });
+    inBirth.addEventListener('change', () => {
+      const v = inBirth.value;
+      S.birth = validBirth(v) ? v : '';
+      renderPreviewCard(); updatePrimary();
+    });
+
+    // 사진 업로드 / 스타일 / 빼기
+    inPhoto.addEventListener('change', () => {
+      const f = inPhoto.files && inPhoto.files[0];
+      inPhoto.value = '';
+      if (f) handlePhotoFile(f);
+    });
+    btnPhotoRemove.addEventListener('click', () => {
+      S.photo = '';
+      renderPhotoUi(); renderPreviewCard(); updatePrimary();
+      showToast('사진을 뺐어요');
+    });
+    photoStyles.addEventListener('click', (e) => {
+      const btn = e.target.closest('.style-opt');
+      if (!btn) return;
+      const st = btn.dataset.photoStyle;
+      if (PHOTO_STYLES.indexOf(st) === -1) return;
+      S.photoStyle = st;
+      if (st === 'driftbw' && S.theme !== 'drift') {
+        S.theme = 'drift';
+        $$('.theme-opt', themeRow).forEach((b) => {
+          const on = b.dataset.theme === S.theme;
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+        showToast('🏎️ 드리프트 흑백 스냅샷에 맞춰 미드나잇 드리프트 테마로 바꿨어요', 2800);
+      }
+      renderPhotoUi(); renderPreviewCard(); updatePrimary();
+    });
+
+    // 파티 스티커 (선택 1개 — 다시 누르면 해제)
+    tagRow.addEventListener('click', (e) => {
+      const btn = e.target.closest('.tag-opt');
+      if (!btn) return;
+      const t = btn.dataset.tag;
+      S.tag = (S.tag === t) ? '' : t;
+      $$('.tag-opt', tagRow).forEach((b) => {
+        const on = b.dataset.tag === S.tag;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
       renderPreviewCard(); updatePrimary();
     });
 
@@ -872,7 +1146,7 @@
     btnShareMini.addEventListener('click', doShare);
 
     // 업그레이드 모달
-    const openModal = () => { modalUpgrade.hidden = false; document.body.style.overflow = 'hidden'; };
+    const openModal = () => { renderPreviewCard(); modalUpgrade.hidden = false; document.body.style.overflow = 'hidden'; };
     const closeModal = () => { modalUpgrade.hidden = true; document.body.style.overflow = ''; };
     $('btn-open-upgrade').addEventListener('click', openModal);
     $('btn-open-upgrade-2').addEventListener('click', openModal);
@@ -888,6 +1162,9 @@
     MODE = 'create';
     R = null;
     try { DriftIntro.stop(); } catch (e) {}
+    try { stopMic(); } catch (e) {}
+    try { closeFortune(true); } catch (e) {}
+    try { resetCandleState(); } catch (e) {}
     storyMode = false; cleanMode = false;
     document.body.classList.remove('story-mode', 'clean-mode', 'controls-peek');
     btnStoryEls.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); b.textContent = '📱 스토리 화면(9:16)'; });
@@ -909,13 +1186,26 @@
      받는 사람 모드
      ══════════════════════════════════════════════════════════════════ */
   const envTo = $('env-to'), envFrom = $('env-from'), envFromIn = $('env-from-in');
+  const envDays = $('env-days'), envTag = $('env-tag');
   const envelope = $('envelope'), btnOpen = $('btn-open');
+  const celMain = document.querySelector('#stage-celebrate .cel-main');
   const celTitle = $('cel-title'), celMsg = $('cel-msg'), celFrom = $('cel-from'), msgCard = $('msg-card');
+  const celDays = $('cel-days'), celTag = $('cel-tag');
+  const cakeWrap = $('cake-wrap'), cakeRow = $('cake-row');
+  const btnBlowCake = $('btn-blow-cake'), candleSmoke = $('candle-smoke');
+  const btnBlow = $('btn-blow'), btnFortuneReopen = $('btn-fortune-reopen'), btnFlap = $('btn-flap'), flapCount = $('flap-count');
+  const celPolaroid = $('cel-polaroid'), celPolaroidImg = $('cel-polaroid-img'), celPolaroidName = $('cel-polaroid-name'), celPolaroidDate = $('cel-polaroid-date');
+  const celFilmbox = $('cel-filmbox'), celFilmboxImg = $('cel-filmbox-img'), celFilmboxCap = $('cel-filmbox-cap');
+  const fortuneModal = $('fortune-modal'), fortuneBackdrop = $('fortune-backdrop'), btnFortuneClose = $('btn-fortune-close');
+  const fEyebrow = $('fortune-eyebrow'), fTitle = $('fortune-title'), fKeyword = $('fortune-keyword'),
+    fColor = $('fortune-color'), fColorDot = $('fortune-color-dot'), fItem = $('fortune-item'),
+    fNumber = $('fortune-number'), fMessage = $('fortune-message'), fDate = $('fortune-date');
   const lyricPrev = $('lyric-prev'), lyricCur = $('lyric-cur'), lyricNext = $('lyric-next');
   const btnPlayPause = $('btn-playpause'), progressEl = $('progress'), progressFill = $('progress-fill'), timeLabel = $('time-label');
   const btnReplay = $('btn-replay');
   const silentBadge = $('silent-badge'), btnCloseSilent = $('btn-close-silent');
   const btnViral = $('btn-viral');
+  let micState = null;
 
   /* ── 스토리 9:16 모드 · 녹화용 깔끔 보기 ── */
   let storyMode = false, cleanMode = false, peekTimer = 0;
@@ -981,15 +1271,15 @@
     if (!R || R.opened) return;
     R.opened = true;
     // ★ 이 클릭(사용자 제스처) 안에서 바로 재생을 시작해야 브라우저 자동재생 차단을 우회한다.
-    Engine.setSong(R.payload.song, { to: R.payload.to, hon: R.hon });
+    Engine.setSong(R.payload.song);
     const cinematic = (R.payload.theme === 'drift') || storyMode;
     envelope.classList.add('opening');
     btnOpen.disabled = true;
     btnOpen.style.opacity = '.0';
 
     if (cinematic) {
-      // 시네마틱 인트로: 소리는 탭과 함께 시작하되 낮은 볼륨 → 컬러 복귀 때 페이드 인
-      Engine.play({ restart: true, speakIntro: false });
+      // 시네마틱 인트로: 소리는 탭과 함께 시작되되 낮은 볼륨 → 컬러 복귀 때 페이드 인
+      Engine.play({ restart: true });
       Engine.setVolume(0.04);
       setTimeout(function () {
         stageEnvelope.hidden = true;
@@ -1006,14 +1296,13 @@
           },
           onDone: function () {
             Engine.setVolume(1);
-            Engine.sayIntro();
           }
         });
       }, 220);
       return;
     }
 
-    Engine.play({ restart: true, speakIntro: true });
+    Engine.play({ restart: true });
     setTimeout(() => {
       stageEnvelope.hidden = true;
       stageCelebrate.hidden = false;
@@ -1056,10 +1345,181 @@
     Confetti.burst(110);
   }
 
+  /* ── v0.3 커스텀 파티 킥: 배지 · 사진 · 촛불 끄기 · 포춘 · 축하 팡팡 ── */
+  function setBadgeTexts(payload) {
+    const dayText = daysBadgeText(payload.birth);
+    [envDays, celDays].forEach(function (el) {
+      if (!el) return;
+      if (dayText) { el.textContent = dayText; el.hidden = false; }
+      else { el.textContent = ''; el.hidden = true; }
+    });
+    [envTag, celTag].forEach(function (el) {
+      if (!el) return;
+      if (payload.tag) { el.textContent = payload.tag; el.hidden = false; }
+      else { el.textContent = ''; el.hidden = true; }
+    });
+  }
+
+  function resetCandleState() {
+    stageCelebrate.classList.remove('candles-out', 'mic-listening');
+    if (cakeWrap) { cakeWrap.classList.remove('candles-out', 'is-breath'); cakeWrap.style.removeProperty('--wind'); }
+    if (candleSmoke) candleSmoke.innerHTML = '';
+    if (btnBlow) {
+      btnBlow.hidden = false;
+      btnBlow.classList.remove('is-listening');
+      btnBlow.innerHTML = '🕯️ 촛불 후~ 불어 끄기 <small>(또는 터치)</small>';
+    }
+    if (btnFortuneReopen) btnFortuneReopen.hidden = true;
+    if (btnBlowCake) btnBlowCake.disabled = false;
+    if (btnFlap) btnFlap.classList.remove('is-pop');
+    if (flapCount) flapCount.textContent = '×0';
+    if (fortuneModal) { fortuneModal.hidden = true; fortuneModal.classList.remove('is-show'); }
+  }
+
+  function stopMic() {
+    if (micState) {
+      try { cancelAnimationFrame(micState.raf); } catch (e) {}
+      try { micState.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      try { micState.ctx.close(); } catch (e) {}
+      micState = null;
+    }
+    stageCelebrate.classList.remove('mic-listening');
+    if (cakeWrap) cakeWrap.classList.remove('is-breath');
+    if (btnBlow) btnBlow.classList.remove('is-listening');
+  }
+
+  function spawnSmoke() {
+    if (!candleSmoke) return;
+    candleSmoke.innerHTML = '';
+    const isCake = stageCelebrate.dataset.theme === 'cake';
+    const tips = isCake ? [[111, 14], [130, 8], [149, 14]] : [[103, 14], [130, 8], [157, 14]];
+    for (let t = 0; t < tips.length; t++) {
+      for (let i = 0; i < 5; i++) {
+        const sp = document.createElement('span');
+        sp.className = 'smoke-puff';
+        sp.style.setProperty('--x', (tips[t][0] / 260 * 100).toFixed(1) + '%');
+        sp.style.setProperty('--y', (tips[t][1] / 230 * 100).toFixed(1) + '%');
+        sp.style.setProperty('--dx', ((Math.random() - 0.5) * 26).toFixed(0) + 'px');
+        sp.style.setProperty('--delay', (i * 130 + Math.random() * 80).toFixed(0) + 'ms');
+        sp.style.setProperty('--sc', (0.8 + Math.random() * 0.6).toFixed(2));
+        candleSmoke.appendChild(sp);
+      }
+    }
+    setTimeout(function () { if (candleSmoke) candleSmoke.innerHTML = ''; }, 2400);
+  }
+
+  function blowCandles(by) {
+    if (MODE !== 'receive' || !R || R.candlesOut) return;
+    R.candlesOut = true;
+    stopMic();
+    if (cakeWrap) cakeWrap.classList.remove('is-breath');
+    stageCelebrate.classList.add('candles-out');
+    if (cakeWrap) cakeWrap.classList.add('candles-out');
+    if (btnBlowCake) btnBlowCake.disabled = true;
+    spawnSmoke();
+    try { Confetti.burst(150); } catch (e) {}
+    if (btnBlow) btnBlow.hidden = true;
+    if (btnFortuneReopen) btnFortuneReopen.hidden = false;
+    if (by === 'mic') showToast('🌬️ 후~ 입바람으로 촛불을 껐어요! 🎉 소원이 이루어질 거예요', 2800);
+    else if (by === 'fallback') showToast('🕯️ 마이크를 쓸 수 없어 터치로 촛불을 껐어요! 🎉', 2800);
+    else showToast('🕯️ 촛불을 껐어요! 🎉 소원이 이루어질 거예요 ✨', 2800);
+    // 연기·폭죽이 피어오른 뒤 올해의 생일 포춘 카드를 팝업
+    setTimeout(function () { if (MODE === 'receive' && R && R.candlesOut) openFortune(); }, 650);
+  }
+
+  async function startMicBlow() {
+    if (MODE !== 'receive' || !R || R.candlesOut || micState) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      blowCandles('fallback');
+      return;
+    }
+    if (btnBlow) {
+      btnBlow.classList.add('is-listening');
+      btnBlow.innerHTML = '🎤 입바람을 듣고 있어요… <small>(또는 터치)</small>';
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+    } catch (e) {
+      // 권한 거부·미지원 환경 → 터치 폴백(즉시 꺼짐)
+      if (btnBlow) { btnBlow.classList.remove('is-listening'); }
+      blowCandles('fallback');
+      return;
+    }
+    if (MODE !== 'receive' || !R || R.candlesOut) {
+      try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      return;
+    }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const actx = new AC();
+      const src = actx.createMediaStreamSource(stream);
+      const an = actx.createAnalyser();
+      an.fftSize = 1024;
+      an.smoothingTimeConstant = 0.35;
+      src.connect(an);
+      const buf = new Uint8Array(an.fftSize);
+      micState = { stream: stream, ctx: actx, analyser: an, buf: buf, raf: 0 };
+      stageCelebrate.classList.add('mic-listening');
+      showToast('🌬️ 마이크로 입바람을 듣고 있어요. 후~ 불어보세요! (케이크 터치로도 꺼져요)', 3200);
+      const detect = function () {
+        if (!micState || MODE !== 'receive' || !R || R.candlesOut) return;
+        micState.analyser.getByteTimeDomainData(micState.buf);
+        let sum = 0;
+        for (let i = 0; i < micState.buf.length; i++) {
+          const v = (micState.buf[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / micState.buf.length);
+        if (cakeWrap) {
+          cakeWrap.classList.toggle('is-breath', rms > 0.055);
+          cakeWrap.style.setProperty('--wind', Math.min(1, rms * 4).toFixed(2));
+        }
+        if (rms > 0.14) { blowCandles('mic'); return; }
+        micState.raf = requestAnimationFrame(detect);
+      };
+      micState.raf = requestAnimationFrame(detect);
+    } catch (e) {
+      stopMic();
+      blowCandles('fallback');
+    }
+  }
+
+  function openFortune() {
+    if (!R) return;
+    const p = R.payload;
+    const f = R.fortune || (R.fortune = fortuneFor(p));
+    if (fEyebrow) fEyebrow.textContent = '🔮 ' + new Date().getFullYear() + ' 올해의 생일 포춘';
+    if (fTitle) fTitle.textContent = R.call + '의 올해';
+    if (fKeyword) fKeyword.textContent = f.keyword;
+    if (fColor) fColor.textContent = f.color.name;
+    if (fColorDot) fColorDot.style.background = f.color.hex;
+    if (fItem) fItem.textContent = f.item;
+    if (fNumber) fNumber.textContent = String(f.number);
+    if (fMessage) fMessage.textContent = f.message;
+    if (fDate) fDate.textContent = dotDate(p.d);
+    if (fortuneModal) {
+      fortuneModal.hidden = false;
+      R.fortuneOpen = true;
+      requestAnimationFrame(function () { fortuneModal.classList.add('is-show'); });
+    }
+  }
+  function closeFortune() {
+    if (!fortuneModal) return;
+    fortuneModal.classList.remove('is-show');
+    fortuneModal.hidden = true;
+    if (R) R.fortuneOpen = false;
+  }
+
   function enterReceive(payload) {
     MODE = 'receive';
     const hon = honorificFor(payload.to);
-    R = { payload: payload, hon: hon, call: payload.to + hon, opened: false };
+    R = {
+      payload: payload, hon: hon, call: payload.to + hon, opened: false,
+      candlesOut: false, flapCount: 0, fortune: null, fortuneOpen: false
+    };
     viewCreate.hidden = true;
     viewReceive.hidden = false;
     stageEnvelope.hidden = false;
@@ -1069,6 +1529,9 @@
     stageEnvelope.dataset.theme = payload.theme;
     stageCelebrate.dataset.theme = payload.theme;
     try { DriftIntro.stop(); } catch (e) {}
+    stopMic();
+    closeFortune();
+    resetCandleState();
     // 미드나잇 드리프트 테마는 9:16 스토리 화면을 자동으로 켠다
     setStoryMode(payload.theme === 'drift', { silent: true });
     setCleanMode(false, true);
@@ -1092,6 +1555,8 @@
       envFrom.textContent = '생일 선물이 도착했어요';
       envFromIn.textContent = '';
     }
+    // 태어난 날짜 배지 + 파티 스티커
+    setBadgeTexts(payload);
 
     // 축하 화면
     celTitle.innerHTML = esc(R.call) + ',<br>생일 축하해!';
@@ -1103,13 +1568,37 @@
     } else {
       msgCard.hidden = true;
     }
+
+    // 사진 연출 (스마일 폴라로이드 / 드리프트 흑백 스냅샷)
+    const pdate = dotDate(payload.d);
+    const hasPolaroid = !!(payload.photo && payload.photoStyle === 'polaroid');
+    const hasFilmbox = !!(payload.photo && payload.photoStyle === 'driftbw');
+    if (hasPolaroid) {
+      celPolaroid.hidden = false;
+      celPolaroidImg.src = payload.photo;
+      celPolaroidName.textContent = callName(payload.to) + ' ♥';
+      celPolaroidDate.textContent = pdate;
+    } else {
+      celPolaroid.hidden = true;
+      celPolaroidImg.removeAttribute('src');
+    }
+    if (hasFilmbox) {
+      celFilmbox.hidden = false;
+      celFilmboxImg.src = payload.photo;
+      celFilmboxCap.innerHTML = 'HAPPY BIRTHDAY, ' + esc(payload.to) + '<em>' + pdate + '</em>';
+    } else {
+      celFilmbox.hidden = true;
+      celFilmboxImg.removeAttribute('src');
+    }
+    if (celMain) celMain.classList.toggle('has-photo', hasPolaroid || hasFilmbox);
+
     lyricPrev.textContent = '';
     lyricNext.textContent = '';
     lyricCur.textContent = '노래를 준비하고 있어요…';
     btnViral.href = './?song=' + payload.song;
 
     // 오디오 미리 로드 (재생은 봉투 열기 탭에서)
-    Engine.setSong(payload.song, { to: payload.to, hon: hon });
+    Engine.setSong(payload.song);
   }
 
   function bindReceiveEvents() {
@@ -1124,18 +1613,40 @@
     // 깔끔 보기 중 화면을 탭하면 컨트롤을 잠깐 보여준다 (3초)
     viewReceive.addEventListener('click', function (e) {
       if (!cleanMode || MODE !== 'receive') return;
-      if (e.target.closest && e.target.closest('.story-row')) return;
+      if (e.target.closest && e.target.closest('.story-row, .kick-row, .fortune-modal')) return;
       peekControls();
+    });
+
+    // 🌬️ 촛불 끄기: 버튼 → 마이크 입바람 감지 (권한 거부 시 터치 폴백) / 케이크 터치 → 즉시
+    btnBlow.addEventListener('click', function () { startMicBlow(); });
+    btnBlowCake.addEventListener('click', function () { blowCandles('touch'); });
+    btnFortuneReopen.addEventListener('click', function () { openFortune(); });
+    btnFortuneClose.addEventListener('click', function () { closeFortune(); });
+    fortuneBackdrop.addEventListener('click', function () { closeFortune(); });
+
+    // 🎉 축하 팡팡! — 탭할 때마다 폭죽·하트 파티클 + Web Audio '팡!' 효과음 + 카운트
+    btnFlap.addEventListener('click', function () {
+      if (MODE !== 'receive' || !R) return;
+      R.flapCount = (R.flapCount || 0) + 1;
+      flapCount.textContent = '×' + R.flapCount;
+      btnFlap.classList.remove('is-pop');
+      void btnFlap.offsetWidth;
+      btnFlap.classList.add('is-pop');
+      try { PopFx.pop(R.flapCount); } catch (e) {}
+      try {
+        const r = btnFlap.getBoundingClientRect();
+        Confetti.popAt(r.left + r.width / 2, r.top + r.height / 2, 46, R.flapCount);
+      } catch (e) {}
     });
 
     btnPlayPause.addEventListener('click', () => {
       if (Engine.isPlaying()) Engine.pause();
-      else if (Engine.hasEnded()) Engine.play({ restart: true, speakIntro: false });
+      else if (Engine.hasEnded()) Engine.play({ restart: true });
       else Engine.resume();
     });
 
     btnReplay.addEventListener('click', () => {
-      Engine.play({ restart: true, speakIntro: false });
+      Engine.play({ restart: true });
     });
 
     btnCloseSilent.addEventListener('click', () => {
@@ -1154,7 +1665,11 @@
       if (e.key === 'ArrowRight') { Engine.seek(Engine.time() + 5); e.preventDefault(); }
       if (e.key === 'ArrowLeft') { Engine.seek(Engine.time() - 5); e.preventDefault(); }
     });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && fortuneModal && !fortuneModal.hidden) closeFortune();
+    });
   }
+
 
   /* ══════════════════════════════════════════════════════════════════
      엔진 콜백 (만들기/받는 사람 공용)
@@ -1210,6 +1725,7 @@
     const cakeBox = $('drift-cake');
     const titleEl = $('drift-title');
     const nameEl = $('drift-name');
+    const photoBox = $('drift-photo'), photoImg = $('drift-photo-img'), photoCap = $('drift-photo-cap');
     const stage = $('stage-celebrate');
     const flashEl = root ? root.querySelector('.drift-flash') : null;
     const ctx = (cvs && cvs.getContext) ? cvs.getContext('2d') : null;
@@ -1219,7 +1735,7 @@
 
     let W = 390, H = 693, dpr = 2, raf = 0, lastNow = 0, t0 = 0;
     let phase = 'idle', frozen = false, timers = [];
-    let smoke = [], sparks = [], wind = [], wisp = [], trail = [], buildings = [], cloned = false;
+    let smoke = [], sparks = [], wind = [], wisp = [], trail = [], buildings = [];
 
     function rand() { return Math.random(); }
     function pushTimer(fn, ms) { timers.push(setTimeout(fn, ms)); }
@@ -1227,14 +1743,17 @@
     function setPhase(p) { phase = p; if (root) root.setAttribute('data-phase', p); }
 
     function ensureCake() {
-      if (cloned || !cakeBox) return;
-      const src = $('cake-wrap');
-      if (!src) return;
-      cakeBox.innerHTML = src.innerHTML
+      if (!cakeBox) return;
+      const wrap = $('cake-wrap');
+      if (!wrap) return;
+      // 현재 테마에 보이는 케이크 SVG 하나만 복제한다 (버튼·스모크 레이어 제외)
+      const useCakeTheme = stage && stage.dataset.theme === 'cake';
+      const srcSvg = wrap.querySelector(useCakeTheme ? '.cake-svg--cake' : '.cake-svg--std');
+      if (!srcSvg) return;
+      cakeBox.innerHTML = srcSvg.outerHTML
         .replace(/id="([^"]+)"/g, 'id="d-$1"')
         .replace(/url\(#/g, 'url(#d-')
         .replace(/aria-label="[^"]*"/g, 'aria-hidden="true"');
-      cloned = true;
     }
 
     function resize() {
@@ -1521,6 +2040,7 @@
       if (cakeBox) cakeBox.classList.remove('is-wind', 'is-out');
       if (titleEl) titleEl.classList.remove('is-slam');
       if (flashEl) flashEl.classList.remove('is-flash');
+      if (photoBox) photoBox.hidden = true;
       phase = 'idle'; frozen = false;
     }
 
@@ -1536,6 +2056,17 @@
       ensureCake();
       resetState();
       if (nameEl) nameEl.textContent = String(payload && payload.to ? payload.to : '');
+      // 🏎️ 드리프트 흑백 스냅샷: 촛불 꺼진 뒤 흑백 프리즈 순간 필름 프레임으로 쫈!
+      if (photoBox) {
+        if (payload && payload.photo && payload.photoStyle === 'driftbw') {
+          photoBox.hidden = false;
+          if (photoImg) photoImg.src = payload.photo;
+          if (photoCap) photoCap.innerHTML = 'Happy Birthday, ' + esc(payload.to) + '<small>' + dotDate(payload.d) + '</small>';
+        } else {
+          photoBox.hidden = true;
+          if (photoImg) photoImg.removeAttribute('src');
+        }
+      }
       root.hidden = false;
       root.classList.remove('is-out');
       stage.classList.add('is-cinematic');
@@ -1590,8 +2121,10 @@
       ruby: ['#ffd166', '#ff8fab', '#ffffff', '#ffb347', '#ff5c8a', '#7df3d8'],
       cream: ['#e5484d', '#ffb347', '#6ec6b8', '#9a7bff', '#ffd166', '#ff8fab'],
       gold: ['#f6c86a', '#ffe6a8', '#ffffff', '#8fa8ff', '#ffd166', '#e0b3ff'],
-      drift: ['#31f2ff', '#ff2ea6', '#ffffff', '#ffe6a8', '#a56bff', '#7df3d8']
+      drift: ['#31f2ff', '#ff2ea6', '#ffffff', '#ffe6a8', '#a56bff', '#7df3d8'],
+      cake: ['#ff8fab', '#ffd166', '#ffb347', '#ff5c8a', '#b8a1ff', '#ffffff', '#7fd8c3']
     };
+    const POP_PALETTE = ['#ff5c8a', '#ffd166', '#31f2ff', '#a56bff', '#7df3d8', '#ff8a3d', '#ffffff', '#ff2ea6', '#ff8fab'];
     function resize() {
       if (!ctx) return;
       dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -1603,10 +2136,10 @@
     }
     window.addEventListener('resize', function () { if (raf) resize(); });
     function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-    function add(x, y, vx, vy, size, shape) {
+    function add(x, y, vx, vy, size, shape, color) {
       parts.push({
         x: x, y: y, vx: vx, vy: vy, size: size,
-        color: pick(colors), shape: shape || pick(['rect', 'circle', 'ribbon']),
+        color: color || pick(colors), shape: shape || pick(['rect', 'circle', 'ribbon']),
         rot: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 0.28,
         sway: Math.random() * Math.PI * 2, sw: 0.4 + Math.random() * 1.1, life: 0
       });
@@ -1625,6 +2158,31 @@
       }
       for (let i = 0; i < Math.round(n * 0.25); i++) {
         add(Math.random() * W, -10 - Math.random() * H * 0.25, (Math.random() - 0.5) * 1.6, 1.2 + Math.random() * 2.2, 5 + Math.random() * 5);
+      }
+      if (!raf) raf = requestAnimationFrame(frame);
+    }
+    /* 🎉 축하 팡팡! — 누른 지점에서 컬러풀한 폭죽·하트 파티클이 터진다 */
+    function popAt(clientX, clientY, n, step) {
+      if (!ctx) return;
+      n = n || 44;
+      resize();
+      const rect = canvas.getBoundingClientRect();
+      const cx = clientX - rect.left;
+      const cy = clientY - rect.top;
+      const base = 270 + ((step || 0) % 4) * 35;
+      for (let i = 0; i < n; i++) {
+        const a = (base - ((i / n) * 320 + Math.random() * 14)) * Math.PI / 180;
+        const sp = 4.5 + Math.random() * 8.5;
+        const isHeart = (i % 5 === 0) || (i % 5 === 1);
+        const shape = isHeart ? 'heart' : pick(['rect', 'circle', 'ribbon']);
+        const size = isHeart ? (8 + Math.random() * 6) : (5 + Math.random() * 5);
+        add(cx + (Math.random() - 0.5) * 8, cy + (Math.random() - 0.5) * 8,
+          Math.cos(a) * sp * 1.15, Math.sin(a) * sp * 1.15, size, shape, pick(POP_PALETTE));
+      }
+      // 하늘에서도 하트·색종이가 한가득
+      for (let i = 0; i < 10; i++) {
+        add(Math.random() * W, -8 - Math.random() * 40, (Math.random() - 0.5) * 1.6, 1.4 + Math.random() * 2.0,
+          7 + Math.random() * 5, i % 2 === 0 ? 'heart' : 'rect', pick(POP_PALETTE));
       }
       if (!raf) raf = requestAnimationFrame(frame);
     }
@@ -1649,7 +2207,15 @@
         ctx.translate(p.x, p.y); ctx.rotate(p.rot);
         ctx.globalAlpha = p.life > 620 ? Math.max(0, (720 - p.life) / 100) : 1;
         ctx.fillStyle = p.color;
-        if (p.shape === 'circle') { ctx.beginPath(); ctx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2); ctx.fill(); }
+        if (p.shape === 'heart') {
+          const s = p.size * 0.9;
+          ctx.beginPath();
+          ctx.moveTo(0, s * 0.38);
+          ctx.bezierCurveTo(s * 0.95, -s * 0.28, s * 0.42, -s * 0.95, 0, -s * 0.36);
+          ctx.bezierCurveTo(-s * 0.42, -s * 0.95, -s * 0.95, -s * 0.28, 0, s * 0.38);
+          ctx.fill();
+        }
+        else if (p.shape === 'circle') { ctx.beginPath(); ctx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2); ctx.fill(); }
         else if (p.shape === 'ribbon') { ctx.fillRect(-p.size * 0.18, -p.size * 1.25, p.size * 0.36, p.size * 2.5); }
         else { ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2); }
         ctx.restore();
@@ -1665,8 +2231,29 @@
       lastSpawn = 0;
       burst(160);
     }
-    return { start: start, burst: function (n) { burst(n); }, refresh: function () { resize(); } };
+    return { start: start, burst: function (n) { burst(n); }, popAt: popAt, refresh: function () { resize(); } };
   })();
+
+  /* ══════════════════════════════════════════════════════════════════
+     포근 케이크 테마 장식 (하트·별빛 파티클) — DOM 생성
+     ══════════════════════════════════════════════════════════════════ */
+  function buildLoveFields() {
+    const glyphs = ['♥', '✦', '♡', '✧', '♥', '✦', '♡', '✧', '♥', '✦', '♡', '✧', '♥', '✦'];
+    $$('.love-field').forEach(function (el) {
+      if (el.childElementCount) return;
+      for (let i = 0; i < glyphs.length; i++) {
+        const s = document.createElement('span');
+        s.className = 'love-i' + (i % 4 === 0 ? ' is-big' : '');
+        s.textContent = glyphs[i];
+        s.style.setProperty('--x', ((i * 37 + 9) % 94 + 2) + '%');
+        s.style.setProperty('--d', (i * 0.63).toFixed(2) + 's');
+        s.style.setProperty('--dur', (6.2 + (i % 5) * 1.1).toFixed(2) + 's');
+        s.style.setProperty('--sz', (10 + (i % 4) * 5) + 'px');
+        s.style.setProperty('--rot', ((i % 5) - 2) * 14 + 'deg');
+        el.appendChild(s);
+      }
+    });
+  }
 
   /* ══════════════════════════════════════════════════════════════════
      진입 라우팅
@@ -1686,7 +2273,9 @@
         mode: 'receive',
         payload: normalizePayload({
           id: '', to: q.get('to'), from: q.get('from') || '', msg: q.get('msg') || '',
-          song: q.get('song') || 'acoustic', theme: q.get('theme') || 'ruby'
+          song: q.get('song') || 'acoustic', theme: q.get('theme') || 'ruby',
+          birth: q.get('birth') || '', tag: q.get('tag') || '',
+          photo: q.get('photo') || '', photoStyle: q.get('photoStyle') || '', d: q.get('d') || ''
         })
       };
     }
@@ -1694,6 +2283,7 @@
   }
 
   function init() {
+    buildLoveFields();
     bindCreateEvents();
     bindReceiveEvents();
     const entry = parseEntry();

@@ -27,7 +27,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름만 넣으면 이름을 불러주는 생일 노래와 케이크 카드가 카톡 링크로 도착하는 무료 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}</script>
 </head>
 <body>
@@ -55,15 +55,18 @@
     <section class="stage" aria-label="카드 미리보기">
       <div id="preview-card" class="gift-card" data-theme="ruby">
         <div class="gc-shine" aria-hidden="true"></div>
+        <div class="love-field" data-love="preview" aria-hidden="true"></div>
         <div class="gc-top">
           <span class="gc-to-label">TO.</span>
           <span class="gc-brand">🎂 생일부르밍</span>
         </div>
         <div class="gc-body">
+          <div class="tag-sticker gc-tag" id="gc-tag" hidden></div>
           <p class="gc-to" id="gc-to">받는 사람</p>
           <h2 class="gc-title" id="gc-title">생일 축하해!</h2>
           <p class="gc-msg" id="gc-msg">한 줄 사연이 여기에 담겨요</p>
         </div>
+        <div class="gc-photo" id="gc-photo" hidden><img id="gc-photo-img" alt=""></div>
         <div class="gc-foot">
           <span class="gc-from" id="gc-from">— 보내는 사람</span>
           <span class="gc-note" id="gc-note">🎵 따뜻한 어쿠스틱 팝</span>
@@ -75,7 +78,7 @@
         <button id="btn-preview" class="btn btn-preview" type="button">
           <span class="pv-ico" id="pv-ico">▶</span><span id="pv-label">미리듣기</span>
         </button>
-        <p class="preview-status" id="preview-status">누르면 이름을 불러주는 인사와 노래가 바로 나와요</p>
+        <p class="preview-status" id="preview-status">누르면 생일 노래가 처음부터 끝까지 자연스럽게 흘러요</p>
       </div>
     </section>
 
@@ -92,8 +95,13 @@
       </div>
       <div class="field">
         <label class="lbl" for="in-msg">한 줄 사연 <span class="opt">선택</span></label>
-        <input id="in-msg" type="text" maxlength="60" placeholder="예: 올해도 건강하고 매일 웃자!" autocomplete="off" enterkeyhint="done">
+        <input id="in-msg" type="text" maxlength="60" placeholder="예: 올해도 건강하고 매일 웃자!" autocomplete="off" enterkeyhint="next">
         <p class="hint hint-right"><span id="msg-count">0</span> / 60</p>
+      </div>
+      <div class="field">
+        <label class="lbl" for="in-birth">태어난 날짜 <span class="opt">선택</span></label>
+        <input id="in-birth" type="date" min="1900-01-01" autocomplete="off">
+        <p class="hint" id="hint-birth">태어난 날짜를 넣으면 카드에 “태어난 지 N일째 빛나는 날 ✨” 배지가 붙어요.</p>
       </div>
     </section>
 
@@ -118,7 +126,7 @@
           <span class="song-play" data-role="song-toggle" aria-hidden="true">▶</span>
         </button>
       </div>
-      <p class="hint song-hint">곡을 누르면 선택되고 <b>바로 미리듣기</b>가 시작돼요.</p>
+      <p class="hint song-hint">곡을 누르면 선택되고 <b>바로 미리듣기</b>가 시작돼요. 노래는 처음부터 끝까지 한 번에 이어져요.</p>
     </section>
 
     <!-- 테마 선택 -->
@@ -134,6 +142,13 @@
         <button class="theme-opt" type="button" data-theme="gold" role="radio" aria-checked="false">
           <span class="sw sw-gold" aria-hidden="true"></span>미드나잇 골드
         </button>
+        <button class="theme-opt theme-opt-wide" type="button" data-theme="cake" role="radio" aria-checked="false">
+          <span class="sw sw-cake" aria-hidden="true"></span>
+          <span class="theme-wide-meta">
+            <b>🧸 포근 케이크 <em class="theme-rec theme-rec-cake">사랑스러운</em></b>
+            <small>파스텔 3단 케이크 · 하트·별빛 · 다정한 손글씨</small>
+          </span>
+        </button>
         <button class="theme-opt theme-opt-wide" type="button" data-theme="drift" role="radio" aria-checked="false">
           <span class="sw sw-drift" aria-hidden="true"></span>
           <span class="theme-wide-meta">
@@ -142,6 +157,46 @@
           </span>
         </button>
       </div>
+    </section>
+
+    <!-- 사진 1장 (선택) -->
+    <section class="panel photo-panel" id="photo-panel">
+      <h2 class="sec-title">📸 사진 한 장 <span class="opt">선택</span></h2>
+      <div class="photo-pick" id="photo-pick">
+        <label class="photo-drop" for="in-photo">
+          <span class="photo-drop-ico" aria-hidden="true">🖼️</span>
+          <span class="photo-drop-copy"><b id="photo-drop-title">사진 올리기</b><small id="photo-drop-sub">스마트폰 사진도 180px·수 KB로 자동 압축돼요</small></span>
+          <input id="in-photo" type="file" accept="image/*">
+        </label>
+      </div>
+      <div class="photo-preview" id="photo-preview" hidden>
+        <img id="photo-thumb" alt="업로드한 사진 미리보기">
+        <div class="photo-meta"><b id="photo-info"></b><small>서버에 올라가지 않고 링크 안에만 압축돼 담겨요</small></div>
+        <button class="photo-remove" id="btn-photo-remove" type="button">사진 빼기</button>
+      </div>
+      <div class="photo-styles" id="photo-styles" role="radiogroup" aria-label="사진 스타일" hidden>
+        <button class="style-opt is-on" type="button" data-photo-style="polaroid" role="radio" aria-checked="true">
+          <b>😊 스마일 폴라로이드</b><small>따뜻한 폴라로이드 프레임 + 반짝이 + 손글씨 날짜·이름</small>
+        </button>
+        <button class="style-opt" type="button" data-photo-style="driftbw" role="radio" aria-checked="false">
+          <b>🏎️ 드리프트 흑백 스냅샷</b><small>드리프트 테마에서 촛불 끄면 흑백 필름 프레임으로 쾅!</small>
+        </button>
+      </div>
+      <p class="hint" id="hint-photo">사진은 최대 180px로 자동 리사이즈·압축되어 링크에 안전하게 담겨요.</p>
+    </section>
+
+    <!-- 파티 스티커 태그 -->
+    <section class="panel">
+      <h2 class="sec-title">🏷️ 파티 스티커 <span class="opt">선택 1개</span></h2>
+      <div class="tag-row" id="tag-row" role="group" aria-label="파티 스티커 태그">
+        <button class="tag-opt" type="button" data-tag="#오늘의주인공" aria-pressed="false">👑 #오늘의주인공</button>
+        <button class="tag-opt" type="button" data-tag="#지각금지령" aria-pressed="false">⏰ #지각금지령</button>
+        <button class="tag-opt" type="button" data-tag="#사랑해" aria-pressed="false">💖 #사랑해</button>
+        <button class="tag-opt" type="button" data-tag="#건강하자" aria-pressed="false">💪 #건강하자</button>
+        <button class="tag-opt" type="button" data-tag="#인생최고의날" aria-pressed="false">🏆 #인생최고의날</button>
+        <button class="tag-opt" type="button" data-tag="#축하해" aria-pressed="false">🎉 #축하해</button>
+      </div>
+      <p class="hint">하나만 골라 붙이는 힙한 스티커 배지예요. 다시 누르면 떼어져요.</p>
     </section>
 
     <!-- 무료 수정 카운터 + 공유 리워드 -->
@@ -169,6 +224,7 @@
         <input id="link-out" type="text" readonly aria-label="선물 링크">
         <button class="btn btn-copy" id="btn-copy" type="button">복사</button>
       </div>
+      <p class="hint link-guard" id="link-guard" hidden></p>
       <button class="btn btn-kakao" id="btn-share" type="button">💬 카톡·링크로 공유하기</button>
       <a class="btn btn-ghost" id="btn-open-link" href="#" target="_blank" rel="noopener">받는 사람 화면 미리보기 →</a>
     </section>
@@ -178,19 +234,19 @@
       <div class="up-head">
         <span class="up-flag">곧 정식 오픈</span>
         <h2>이름만 불렀다면, 이번엔 <span class="txt-grad">진짜 AI 맞춤곡</span>으로</h2>
-        <p>사연을 가사로 써서 노래로 불러주는 프리미엄 티어를 준비하고 있어요. 지금은 무료 생일 노래를 먼저 만나보세요.</p>
+        <p>태어난 날짜 + 이름 + 3줄 사연이 실제 보컬 가사에 들어가는 100% 맞춤 AI 노래를 준비하고 있어요. 지금은 무료 생일 노래를 먼저 만나보세요.</p>
       </div>
       <div class="up-tiers">
         <div class="up-tier"><b>2,900원</b><span>AI 맞춤곡 1곡</span></div>
-        <div class="up-tier is-hot"><em>추천</em><b>4,900원</b><span>사연 3줄·사진</span></div>
+        <div class="up-tier is-hot"><em>추천</em><b>4,900원</b><span>100% 맞춤곡·사연 3줄</span></div>
         <div class="up-tier"><b>9,900원</b><span>영구보관·MP3</span></div>
       </div>
       <button class="btn btn-upgrade-more" id="btn-open-upgrade-2" type="button">티어 자세히 보기</button>
     </section>
 
     <footer class="footer">
-      <p class="foot-ai">🎵 생일부르밍의 노래와 가사는 <b>생성형 AI</b>로 만든 템플릿이며, 받는 사람의 이름은 음성 안내(TTS)로 불러드려요. AI가 만든 콘텐츠임을 안내드립니다.</p>
-      <p class="foot-privacy">🔒 카드 내용은 서버에 저장되지 않고 링크 주소에만 담겨 전달돼요.</p>
+      <p class="foot-ai">🎵 생일부르밍의 노래와 가사는 <b>생성형 AI</b>로 만든 템플릿이고, 받는 사람의 이름은 제목과 가사에 담겨요. AI가 만든 콘텐츠임을 안내드립니다.</p>
+      <p class="foot-privacy">🔒 카드 내용과 사진은 서버에 저장되지 않고 링크 주소에만 담겨 전달돼요.</p>
       <p class="foot-copy">© 2026 생일부르밍</p>
     </footer>
   </main>
@@ -209,9 +265,12 @@
     <div class="env-orb env-orb-a" aria-hidden="true"></div>
     <div class="env-orb env-orb-b" aria-hidden="true"></div>
     <div class="env-sparkles" aria-hidden="true"></div>
+    <div class="love-field" data-love="env" aria-hidden="true"></div>
     <header class="env-brand"><span class="brand-mark">🎂</span> 생일부르밍</header>
     <div class="env-content">
       <p class="env-eyebrow">🎉 생일 카드가 도착했어요</p>
+      <p class="env-days days-badge" id="env-days" hidden></p>
+      <div class="tag-sticker env-tag" id="env-tag" hidden></div>
       <div class="envelope" id="envelope" aria-hidden="true">
         <div class="env-back"></div>
         <div class="env-letter">
@@ -236,6 +295,7 @@
   <!-- 1탭 후: 축하 화면 -->
   <section id="stage-celebrate" class="cel-stage" data-theme="ruby" hidden>
     <canvas id="confetti" aria-hidden="true"></canvas>
+    <div class="love-field" data-love="cel" aria-hidden="true"></div>
 
     <!-- 드리프트 시네마틱 인트로 (미드나잇 드리프트 · 스토리 9:16) -->
     <div id="drift-intro" class="drift-intro" hidden aria-hidden="true">
@@ -244,6 +304,14 @@
       <div class="drift-streaks" aria-hidden="true"></div>
       <div class="drift-cake" id="drift-cake"></div>
       <canvas id="drift-fx" class="drift-fx"></canvas>
+      <div class="drift-photo" id="drift-photo" hidden>
+        <div class="drift-photo-inner">
+          <span class="film-holes top" aria-hidden="true"></span>
+          <img id="drift-photo-img" alt="">
+          <span class="film-holes bottom" aria-hidden="true"></span>
+        </div>
+        <div class="drift-photo-cap" id="drift-photo-cap"></div>
+      </div>
       <div class="drift-title" id="drift-title">Happy Birthday, <span id="drift-name">지민</span>!</div>
       <div class="drift-snap-frame" aria-hidden="true"></div>
       <div class="drift-flash" aria-hidden="true"></div>
@@ -258,87 +326,200 @@
       <p class="cel-eyebrow">🎉 HAPPY BIRTHDAY</p>
       <h1 class="cel-title" id="cel-title">지민아,<br>생일 축하해!</h1>
 
-      <!-- 케이크 -->
-      <div class="cake-wrap" id="cake-wrap" aria-hidden="true">
-        <svg viewBox="0 0 260 230" class="cake-svg" role="img" aria-label="촛불이 켜진 생일 케이크">
-          <defs>
-            <linearGradient id="tier1" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#ffe9cc"/><stop offset="1" stop-color="#f3c489"/>
-            </linearGradient>
-            <linearGradient id="tier2" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#ffd9d2"/><stop offset="1" stop-color="#f2a99e"/>
-            </linearGradient>
-            <linearGradient id="icing" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#fffdf8"/><stop offset="1" stop-color="#ffeeda"/>
-            </linearGradient>
-            <radialGradient id="flame" cx="50%" cy="65%" r="60%">
-              <stop offset="0" stop-color="#fffbe0"/><stop offset=".55" stop-color="#ffb347"/><stop offset="1" stop-color="#ff6a3d"/>
-            </radialGradient>
-            <filter id="flameBlur" x="-80%" y="-80%" width="260%" height="260%">
-              <feGaussianBlur stdDeviation="7"/>
-            </filter>
-          </defs>
-          <!-- 받침 접시와 그림자 -->
-          <ellipse cx="130" cy="208" rx="98" ry="11" fill="rgba(0,0,0,.25)"/>
-          <ellipse cx="130" cy="192" rx="108" ry="17" fill="#efdccb"/>
-          <ellipse cx="130" cy="187" rx="94" ry="12" fill="#fff8ef"/>
-          <!-- 아래 단 -->
-          <rect x="48" y="124" width="164" height="62" rx="14" fill="url(#tier1)"/>
-          <rect x="48" y="158" width="164" height="5" fill="rgba(255,255,255,.45)"/>
-          <!-- 아래 단 아이싱 -->
-          <rect x="46" y="114" width="168" height="26" rx="13" fill="url(#icing)"/>
-          <circle cx="63" cy="137" r="10" fill="#fffaf2"/><circle cx="86" cy="139" r="13" fill="#fffaf2"/>
-          <circle cx="109" cy="136" r="9" fill="#fffaf2"/><circle cx="132" cy="140" r="14" fill="#fffaf2"/>
-          <circle cx="156" cy="137" r="10" fill="#fffaf2"/><circle cx="179" cy="139" r="12" fill="#fffaf2"/>
-          <circle cx="199" cy="136" r="8" fill="#fffaf2"/>
-          <!-- 위 단 -->
-          <rect x="76" y="84" width="108" height="42" rx="12" fill="url(#tier2)"/>
-          <!-- 위 단 아이싱 -->
-          <rect x="74" y="74" width="112" height="22" rx="11" fill="url(#icing)"/>
-          <circle cx="88" cy="93" r="8" fill="#fffaf2"/><circle cx="105" cy="95" r="10" fill="#fffaf2"/>
-          <circle cx="123" cy="92" r="7" fill="#fffaf2"/><circle cx="141" cy="96" r="11" fill="#fffaf2"/>
-          <circle cx="160" cy="93" r="8" fill="#fffaf2"/><circle cx="175" cy="95" r="9" fill="#fffaf2"/>
-          <!-- 스프링클 -->
-          <rect x="64" y="150" width="9" height="4" rx="2" fill="#ff7fa3" transform="rotate(-24 68 152)"/>
-          <rect x="92" y="168" width="9" height="4" rx="2" fill="#6ec6b8" transform="rotate(18 96 170)"/>
-          <rect x="122" y="149" width="9" height="4" rx="2" fill="#ffc24b" transform="rotate(30 126 151)"/>
-          <rect x="153" y="166" width="9" height="4" rx="2" fill="#9a7bff" transform="rotate(-16 157 168)"/>
-          <rect x="180" y="150" width="9" height="4" rx="2" fill="#ff7fa3" transform="rotate(22 184 152)"/>
-          <rect x="90" y="105" width="8" height="4" rx="2" fill="#ffc24b" transform="rotate(-20 94 107)"/>
-          <rect x="120" y="112" width="8" height="4" rx="2" fill="#ff7fa3" transform="rotate(15 124 114)"/>
-          <rect x="150" y="104" width="8" height="4" rx="2" fill="#6ec6b8" transform="rotate(-28 154 106)"/>
-          <!-- 초 3개 -->
-          <g>
-            <rect x="99" y="42" width="8" height="34" rx="3" fill="#ff9fb5"/>
-            <rect x="99" y="49" width="8" height="4" fill="#fff" opacity=".75"/>
-            <rect x="99" y="60" width="8" height="4" fill="#fff" opacity=".75"/>
-            <rect x="126" y="38" width="8" height="38" rx="3" fill="#ffd166"/>
-            <rect x="126" y="46" width="8" height="4" fill="#fff" opacity=".75"/>
-            <rect x="126" y="58" width="8" height="4" fill="#fff" opacity=".75"/>
-            <rect x="153" y="42" width="8" height="34" rx="3" fill="#8fd9cc"/>
-            <rect x="153" y="49" width="8" height="4" fill="#fff" opacity=".75"/>
-            <rect x="153" y="60" width="8" height="4" fill="#fff" opacity=".75"/>
-          </g>
-          <!-- 불꽃 빛 번짐 -->
-          <g filter="url(#flameBlur)" opacity=".85">
-            <circle cx="103" cy="26" r="12" fill="#ffc76e"/>
-            <circle cx="130" cy="22" r="13" fill="#ffc76e"/>
-            <circle cx="157" cy="26" r="12" fill="#ffc76e"/>
-          </g>
-          <!-- 불꽃 (애니메이션) -->
-          <g class="flame flame-a">
-            <path d="M103 42 C94 37 95 26 103 15 C111 26 112 37 103 42 Z" fill="url(#flame)"/>
-            <ellipse cx="103" cy="33" rx="3" ry="5" fill="#fff8cf" opacity=".85"/>
-          </g>
-          <g class="flame flame-b">
-            <path d="M130 38 C120 32 121 20 130 8 C139 20 140 32 130 38 Z" fill="url(#flame)"/>
-            <ellipse cx="130" cy="28" rx="3.4" ry="5.6" fill="#fff8cf" opacity=".85"/>
-          </g>
-          <g class="flame flame-c">
-            <path d="M157 42 C148 37 149 26 157 15 C165 26 166 37 157 42 Z" fill="url(#flame)"/>
-            <ellipse cx="157" cy="33" rx="3" ry="5" fill="#fff8cf" opacity=".85"/>
-          </g>
-        </svg>
+      <div class="cel-badges">
+        <span class="days-badge" id="cel-days" hidden></span>
+        <span class="tag-sticker cel-tag" id="cel-tag" hidden></span>
+      </div>
+
+      <!-- 케이크 + 사진 -->
+      <div class="cake-row" id="cake-row">
+        <div class="cake-wrap" id="cake-wrap">
+          <svg viewBox="0 0 260 230" class="cake-svg cake-svg--std" role="img" aria-label="촛불이 켜진 생일 케이크">
+            <defs>
+              <linearGradient id="tier1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ffe9cc"/><stop offset="1" stop-color="#f3c489"/>
+              </linearGradient>
+              <linearGradient id="tier2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ffd9d2"/><stop offset="1" stop-color="#f2a99e"/>
+              </linearGradient>
+              <linearGradient id="icing" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#fffdf8"/><stop offset="1" stop-color="#ffeeda"/>
+              </linearGradient>
+              <radialGradient id="flame" cx="50%" cy="65%" r="60%">
+                <stop offset="0" stop-color="#fffbe0"/><stop offset=".55" stop-color="#ffb347"/><stop offset="1" stop-color="#ff6a3d"/>
+              </radialGradient>
+              <filter id="flameBlur" x="-80%" y="-80%" width="260%" height="260%">
+                <feGaussianBlur stdDeviation="7"/>
+              </filter>
+            </defs>
+            <!-- 받침 접시와 그림자 -->
+            <ellipse cx="130" cy="208" rx="98" ry="11" fill="rgba(0,0,0,.25)"/>
+            <ellipse cx="130" cy="192" rx="108" ry="17" fill="#efdccb"/>
+            <ellipse cx="130" cy="187" rx="94" ry="12" fill="#fff8ef"/>
+            <!-- 아래 단 -->
+            <rect x="48" y="124" width="164" height="62" rx="14" fill="url(#tier1)"/>
+            <rect x="48" y="158" width="164" height="5" fill="rgba(255,255,255,.45)"/>
+            <!-- 아래 단 아이싱 -->
+            <rect x="46" y="114" width="168" height="26" rx="13" fill="url(#icing)"/>
+            <circle cx="63" cy="137" r="10" fill="#fffaf2"/><circle cx="86" cy="139" r="13" fill="#fffaf2"/>
+            <circle cx="109" cy="136" r="9" fill="#fffaf2"/><circle cx="132" cy="140" r="14" fill="#fffaf2"/>
+            <circle cx="156" cy="137" r="10" fill="#fffaf2"/><circle cx="179" cy="139" r="12" fill="#fffaf2"/>
+            <circle cx="199" cy="136" r="8" fill="#fffaf2"/>
+            <!-- 위 단 -->
+            <rect x="76" y="84" width="108" height="42" rx="12" fill="url(#tier2)"/>
+            <!-- 위 단 아이싱 -->
+            <rect x="74" y="74" width="112" height="22" rx="11" fill="url(#icing)"/>
+            <circle cx="88" cy="93" r="8" fill="#fffaf2"/><circle cx="105" cy="95" r="10" fill="#fffaf2"/>
+            <circle cx="123" cy="92" r="7" fill="#fffaf2"/><circle cx="141" cy="96" r="11" fill="#fffaf2"/>
+            <circle cx="160" cy="93" r="8" fill="#fffaf2"/><circle cx="175" cy="95" r="9" fill="#fffaf2"/>
+            <!-- 스프링클 -->
+            <rect x="64" y="150" width="9" height="4" rx="2" fill="#ff7fa3" transform="rotate(-24 68 152)"/>
+            <rect x="92" y="168" width="9" height="4" rx="2" fill="#6ec6b8" transform="rotate(18 96 170)"/>
+            <rect x="122" y="149" width="9" height="4" rx="2" fill="#ffc24b" transform="rotate(30 126 151)"/>
+            <rect x="153" y="166" width="9" height="4" rx="2" fill="#9a7bff" transform="rotate(-16 157 168)"/>
+            <rect x="180" y="150" width="9" height="4" rx="2" fill="#ff7fa3" transform="rotate(22 184 152)"/>
+            <rect x="90" y="105" width="8" height="4" rx="2" fill="#ffc24b" transform="rotate(-20 94 107)"/>
+            <rect x="120" y="112" width="8" height="4" rx="2" fill="#ff7fa3" transform="rotate(15 124 114)"/>
+            <rect x="150" y="104" width="8" height="4" rx="2" fill="#6ec6b8" transform="rotate(-28 154 106)"/>
+            <!-- 초 3개 -->
+            <g>
+              <rect x="99" y="42" width="8" height="34" rx="3" fill="#ff9fb5"/>
+              <rect x="99" y="49" width="8" height="4" fill="#fff" opacity=".75"/>
+              <rect x="99" y="60" width="8" height="4" fill="#fff" opacity=".75"/>
+              <rect x="126" y="38" width="8" height="38" rx="3" fill="#ffd166"/>
+              <rect x="126" y="46" width="8" height="4" fill="#fff" opacity=".75"/>
+              <rect x="126" y="58" width="8" height="4" fill="#fff" opacity=".75"/>
+              <rect x="153" y="42" width="8" height="34" rx="3" fill="#8fd9cc"/>
+              <rect x="153" y="49" width="8" height="4" fill="#fff" opacity=".75"/>
+              <rect x="153" y="60" width="8" height="4" fill="#fff" opacity=".75"/>
+            </g>
+            <!-- 불꽃 빛 번짐 -->
+            <g class="flame-glow" filter="url(#flameBlur)" opacity=".85">
+              <circle cx="103" cy="26" r="12" fill="#ffc76e"/>
+              <circle cx="130" cy="22" r="13" fill="#ffc76e"/>
+              <circle cx="157" cy="26" r="12" fill="#ffc76e"/>
+            </g>
+            <!-- 불꽃 (애니메이션) -->
+            <g class="flame flame-a">
+              <path d="M103 42 C94 37 95 26 103 15 C111 26 112 37 103 42 Z" fill="url(#flame)"/>
+              <ellipse cx="103" cy="33" rx="3" ry="5" fill="#fff8cf" opacity=".85"/>
+            </g>
+            <g class="flame flame-b">
+              <path d="M130 38 C120 32 121 20 130 8 C139 20 140 32 130 38 Z" fill="url(#flame)"/>
+              <ellipse cx="130" cy="28" rx="3.4" ry="5.6" fill="#fff8cf" opacity=".85"/>
+            </g>
+            <g class="flame flame-c">
+              <path d="M157 42 C148 37 149 26 157 15 C165 26 166 37 157 42 Z" fill="url(#flame)"/>
+              <ellipse cx="157" cy="33" rx="3" ry="5" fill="#fff8cf" opacity=".85"/>
+            </g>
+          </svg>
+
+          <!-- 🧸 포근 케이크 전용: 반짝이는 파스텔 3단 케이크 -->
+          <svg viewBox="0 0 260 230" class="cake-svg cake-svg--cake" role="img" aria-label="반짝이는 파스텔 3단 생일 케이크">
+            <defs>
+              <linearGradient id="ct1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe4cc"/><stop offset="1" stop-color="#f6b48f"/></linearGradient>
+              <linearGradient id="ct2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6df"/><stop offset="1" stop-color="#f3a3b9"/></linearGradient>
+              <linearGradient id="ct3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1d2"/><stop offset="1" stop-color="#f6d697"/></linearGradient>
+              <linearGradient id="cicing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#fff1e4"/></linearGradient>
+              <radialGradient id="cflame" cx="50%" cy="65%" r="60%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".55" stop-color="#ffb347"/><stop offset="1" stop-color="#ff6a3d"/></radialGradient>
+              <filter id="cblur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="7"/></filter>
+            </defs>
+            <ellipse cx="130" cy="212" rx="98" ry="10" fill="rgba(150,80,60,.22)"/>
+            <ellipse cx="130" cy="198" rx="114" ry="16" fill="#f7e2d4"/>
+            <ellipse cx="130" cy="194" rx="100" ry="12" fill="#fffaf4"/>
+            <!-- 아래 단 (살구) -->
+            <rect x="34" y="142" width="192" height="48" rx="14" fill="url(#ct1)"/>
+            <rect x="34" y="176" width="192" height="5" fill="rgba(255,255,255,.4)"/>
+            <g fill="#fff7ef">
+              <circle cx="52" cy="172" r="3.4"/><circle cx="80" cy="172" r="3.4"/><circle cx="108" cy="172" r="3.4"/><circle cx="136" cy="172" r="3.4"/><circle cx="164" cy="172" r="3.4"/><circle cx="192" cy="172" r="3.4"/>
+            </g>
+            <rect x="32" y="132" width="196" height="24" rx="12" fill="url(#cicing)"/>
+            <g fill="#fffaf3">
+              <circle cx="50" cy="154" r="10"/><circle cx="72" cy="156" r="11"/><circle cx="96" cy="153" r="9"/><circle cx="118" cy="157" r="12"/><circle cx="142" cy="154" r="10"/><circle cx="164" cy="157" r="12"/><circle cx="186" cy="154" r="9"/><circle cx="208" cy="156" r="10"/>
+            </g>
+            <!-- 중간 단 (로즈) -->
+            <rect x="58" y="102" width="144" height="46" rx="13" fill="url(#ct2)"/>
+            <rect x="58" y="132" width="144" height="4" fill="rgba(255,255,255,.38)"/>
+            <rect x="56" y="93" width="148" height="22" rx="11" fill="url(#cicing)"/>
+            <g fill="#fffaf3">
+              <circle cx="72" cy="113" r="8"/><circle cx="91" cy="115" r="9"/><circle cx="110" cy="112" r="7"/><circle cx="130" cy="116" r="10"/><circle cx="150" cy="113" r="8"/><circle cx="169" cy="115" r="9"/><circle cx="188" cy="112" r="7"/>
+            </g>
+            <!-- 윗 단 (바닐라) -->
+            <rect x="86" y="66" width="88" height="38" rx="12" fill="url(#ct3)"/>
+            <rect x="84" y="57" width="92" height="20" rx="10" fill="url(#cicing)"/>
+            <g fill="#fffaf3">
+              <circle cx="98" cy="75" r="7"/><circle cx="114" cy="77" r="8"/><circle cx="130" cy="74" r="6"/><circle cx="146" cy="77" r="8"/><circle cx="162" cy="75" r="7"/>
+            </g>
+            <!-- 하트·스프링클 장식 -->
+            <path d="M0,3 C-1,-1 -6,-1 -6,3 C-6,6 0,9 0,9 C0,9 6,6 6,3 C6,-1 1,-1 0,3 Z" transform="translate(70,162) rotate(-14) scale(.95)" fill="#ff8fab"/>
+            <path d="M0,3 C-1,-1 -6,-1 -6,3 C-6,6 0,9 0,9 C0,9 6,6 6,3 C6,-1 1,-1 0,3 Z" transform="translate(196,160) rotate(12) scale(.95)" fill="#ff8fab"/>
+            <path d="M0,3 C-1,-1 -6,-1 -6,3 C-6,6 0,9 0,9 C0,9 6,6 6,3 C6,-1 1,-1 0,3 Z" transform="translate(130,137) rotate(-6) scale(.9)" fill="#fff1f4"/>
+            <circle cx="96" cy="143" r="4" fill="#ffd166"/><circle cx="164" cy="143" r="4" fill="#a8e0d0"/>
+            <circle cx="112" cy="120" r="3.4" fill="#ffd166"/><circle cx="148" cy="120" r="3.4" fill="#b8a1ff"/>
+            <rect x="76" y="128" width="10" height="4" rx="2" fill="#ffd166" transform="rotate(-24 81 130)"/>
+            <rect x="176" y="127" width="10" height="4" rx="2" fill="#7fd8c3" transform="rotate(20 181 129)"/>
+            <rect x="104" y="82" width="7" height="3.6" rx="1.8" fill="#ff8fab" transform="rotate(-18 107 84)"/>
+            <rect x="150" y="82" width="7" height="3.6" rx="1.8" fill="#ffd166" transform="rotate(16 153 84)"/>
+            <!-- 반짝이는 별 -->
+            <g class="cake-spark" fill="#fff6cf">
+              <path d="M42 92 l2.4 5.2 5.2 2.4 -5.2 2.4 -2.4 5.2 -2.4 -5.2 -5.2 -2.4 5.2 -2.4 z"/>
+              <path d="M218 82 l2.2 4.6 4.6 2.2 -4.6 2.2 -2.2 4.6 -2.2 -4.6 -4.6 -2.2 4.6 -2.2 z"/>
+              <path d="M222 132 l1.8 3.8 3.8 1.8 -3.8 1.8 -1.8 3.8 -1.8 -3.8 -3.8 -1.8 3.8 -1.8 z"/>
+              <path d="M34 126 l1.8 3.8 3.8 1.8 -3.8 1.8 -1.8 3.8 -1.8 -3.8 -3.8 -1.8 3.8 -1.8 z"/>
+            </g>
+            <!-- 초 3개 -->
+            <g>
+              <rect x="107" y="42" width="8" height="26" rx="3" fill="#ff9fb5"/>
+              <rect x="107" y="48" width="8" height="4" fill="#fff" opacity=".8"/>
+              <rect x="107" y="56" width="8" height="4" fill="#fff" opacity=".8"/>
+              <rect x="126" y="38" width="8" height="30" rx="3" fill="#ffd166"/>
+              <rect x="126" y="45" width="8" height="4" fill="#fff" opacity=".8"/>
+              <rect x="126" y="54" width="8" height="4" fill="#fff" opacity=".8"/>
+              <rect x="145" y="42" width="8" height="26" rx="3" fill="#8fd9cc"/>
+              <rect x="145" y="48" width="8" height="4" fill="#fff" opacity=".8"/>
+              <rect x="145" y="56" width="8" height="4" fill="#fff" opacity=".8"/>
+            </g>
+            <g class="flame-glow" filter="url(#cblur)" opacity=".9">
+              <circle cx="111" cy="26" r="11" fill="#ffc76e"/>
+              <circle cx="130" cy="20" r="12" fill="#ffc76e"/>
+              <circle cx="149" cy="26" r="11" fill="#ffc76e"/>
+            </g>
+            <g class="flame flame-a"><path d="M111 38 C103 33 104 22 111 12 C118 22 119 33 111 38 Z" fill="url(#cflame)"/><ellipse cx="111" cy="29" rx="2.8" ry="4.6" fill="#fff8cf" opacity=".85"/></g>
+            <g class="flame flame-b"><path d="M130 34 C121 28 122 16 130 6 C138 16 139 28 130 34 Z" fill="url(#cflame)"/><ellipse cx="130" cy="24" rx="3.2" ry="5.2" fill="#fff8cf" opacity=".85"/></g>
+            <g class="flame flame-c"><path d="M149 38 C141 33 142 22 149 12 C156 22 157 33 149 38 Z" fill="url(#cflame)"/><ellipse cx="149" cy="29" rx="2.8" ry="4.6" fill="#fff8cf" opacity=".85"/></g>
+          </svg>
+
+          <button class="blow-hit" id="btn-blow-cake" type="button" aria-label="케이크 촛불을 터치로 끄기"></button>
+          <div class="candle-smoke" id="candle-smoke" aria-hidden="true"></div>
+          <span class="cake-sparkles" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></span>
+        </div>
+
+        <figure class="polaroid" id="cel-polaroid" hidden>
+          <div class="pola-img"><img id="cel-polaroid-img" alt="생일 사진"></div>
+          <figcaption>
+            <span class="pola-name" id="cel-polaroid-name"></span>
+            <span class="pola-date" id="cel-polaroid-date"></span>
+          </figcaption>
+          <i class="pola-spark s1" aria-hidden="true">✨</i>
+          <i class="pola-spark s2" aria-hidden="true">✨</i>
+          <i class="pola-spark s3" aria-hidden="true">✨</i>
+        </figure>
+
+        <figure class="filmbox" id="cel-filmbox" hidden>
+          <div class="filmbox-inner">
+            <span class="film-holes top" aria-hidden="true"></span>
+            <img id="cel-filmbox-img" alt="흑백 생일 사진">
+            <span class="film-holes bottom" aria-hidden="true"></span>
+          </div>
+          <figcaption id="cel-filmbox-cap"></figcaption>
+        </figure>
+      </div>
+
+      <!-- 촛불 끄기 · 축하 팡팡 -->
+      <div class="kick-row" id="kick-row">
+        <button class="btn btn-blow" id="btn-blow" type="button">🕯️ 촛불 후~ 불어 끄기 <small>(또는 터치)</small></button>
+        <button class="tool-chip fortune-reopen" id="btn-fortune-reopen" type="button" hidden>🔮 올해의 생일 포춘 보기</button>
+        <button class="btn btn-flap" id="btn-flap" type="button"><span class="flap-txt">🎉 축하 팡팡!</span><span class="flap-count" id="flap-count">×0</span></button>
       </div>
 
       <!-- 한 줄 사연 -->
@@ -369,12 +550,34 @@
         <button class="tool-chip tool-chip-clean btn-clean" type="button" aria-pressed="false" hidden>🧹 녹화용 깔끔 보기</button>
       </div>
 
-      <p class="cel-ai-note">🎵 노래와 가사는 생성형 AI로 만든 템플릿이에요. 받는 사람 이름은 음성 안내로 불러드려요.</p>
+      <p class="cel-ai-note">🎵 노래와 가사는 생성형 AI로 만든 템플릿이에요. 받는 사람 이름은 제목과 가사에 담겨요.</p>
     </main>
 
     <!-- 하단 상시 바이럴 버튼 -->
     <div class="viral-bar">
       <a class="btn btn-viral" id="btn-viral" href="./">🎂 나도 친구에게 생일 노래 만들어주기</a>
+    </div>
+
+    <!-- 🔮 촛불을 끄면 등장하는 올해의 생일 포춘 카드 -->
+    <div class="fortune-modal" id="fortune-modal" hidden>
+      <div class="fortune-backdrop" id="fortune-backdrop"></div>
+      <div class="fortune-card" role="dialog" aria-modal="true" aria-labelledby="fortune-title">
+        <button class="fortune-close" id="btn-fortune-close" type="button" aria-label="포춘 카드 닫기">×</button>
+        <div class="fortune-deco" aria-hidden="true">✦ ♥ ✦</div>
+        <p class="fortune-eyebrow" id="fortune-eyebrow">🔮 2026 올해의 생일 포춘</p>
+        <h2 class="fortune-title" id="fortune-title">지민아의 올해</h2>
+        <div class="fortune-keyword-wrap">
+          <span class="fortune-label">올해의 행운 키워드</span>
+          <p class="fortune-keyword" id="fortune-keyword">새로운 시작</p>
+        </div>
+        <div class="fortune-rows">
+          <div class="fortune-row"><span class="f-ico" aria-hidden="true">🎨</span><span class="f-k">럭키 컬러</span><span class="f-v"><i class="f-dot" id="fortune-color-dot"></i><b id="fortune-color">살구빛 코랄</b></span></div>
+          <div class="fortune-row"><span class="f-ico" aria-hidden="true">🍀</span><span class="f-k">럭키 아이템</span><span class="f-v"><b id="fortune-item">딸기 우유</b></span></div>
+          <div class="fortune-row"><span class="f-ico" aria-hidden="true">🔢</span><span class="f-k">행운의 숫자</span><span class="f-v"><b id="fortune-number">7</b></span></div>
+        </div>
+        <p class="fortune-message" id="fortune-message"></p>
+        <div class="fortune-foot"><span>🎂 생일부르밍</span><span id="fortune-date"></span></div>
+      </div>
     </div>
   </section>
 
@@ -387,7 +590,11 @@
     <button class="modal-close" type="button" data-close="modal-upgrade" aria-label="닫기">×</button>
     <p class="modal-eyebrow">✨ 곧 정식 오픈 예정</p>
     <h2 class="modal-title" id="up-modal-title">진짜 그 사람만의 노래,<br>AI 맞춤곡 티어</h2>
-    <p class="modal-desc">사연을 가사로 쓰고 노래로 불러주는 유료 티어를 준비하고 있어요. v0.1에서는 결제를 받지 않아요.</p>
+    <div class="ai-song-callout">
+      <b>🎤 태어난 날짜 + 이름 + 3줄 사연이 실제 보컬 가사에 들어가는 100% 맞춤 AI 노래</b>
+      <small>템플릿 곡이 아니라, 그 사람의 이야기로 새로 만든 노래를 불러드려요.</small>
+    </div>
+    <p class="modal-desc" id="up-modal-personal">지금은 무료 생일 노래만 제공하고 있어요. 유료 티어에서는 이름과 사연이 실제 가사로 만들어져요.</p>
     <div class="tier-list">
       <div class="tier-card">
         <div class="tier-head"><b>라이트</b><span class="tier-price">2,900원</span></div>
@@ -396,7 +603,7 @@
       <div class="tier-card is-hot">
         <span class="tier-badge">⭐ 추천</span>
         <div class="tier-head"><b>스탠다드</b><span class="tier-price">4,900원</span></div>
-        <p>AI 맞춤곡 2안 중 1곡 · 사연 3줄 · 사진 3장 · 장르 선택</p>
+        <p>100% 맞춤 AI 노래 · 태어난 날짜 + 이름 + 3줄 사연이 실제 보컬 가사에 들어가요 · 사진 3장 · 장르 선택</p>
       </div>
       <div class="tier-card">
         <div class="tier-head"><b>프리미엄</b><span class="tier-price">9,900원</span></div>
@@ -411,6 +618,6 @@
 <audio id="player" preload="auto" playsinline></audio>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

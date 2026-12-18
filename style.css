@@ -52,6 +52,14 @@ a{color:inherit}
   --t-glow:rgba(255,46,166,.46);--t-glow-soft:rgba(49,242,255,.30);
   --t-btn-bg:#31f2ff;--t-btn-ink:#0a0520;
 }
+[data-theme="cake"]{
+  --t-bg1:#fff6ee;--t-bg2:#ffe6d6;--t-bg3:#f8cfc8;
+  --t-ink:#5a2c2a;--t-ink-soft:rgba(90,44,42,.72);
+  --t-accent:#e0707f;--t-accent2:#ffb98a;
+  --t-card:rgba(255,255,255,.62);--t-line:rgba(200,120,100,.22);
+  --t-glow:rgba(255,170,150,.55);--t-glow-soft:rgba(255,220,196,.75);
+  --t-btn-bg:#b85e6a;--t-btn-ink:#fff8f0;
+}
 
 /* ── 공용 버튼 ───────────────────────────────────────────── */
 .btn{
@@ -183,13 +191,14 @@ a{color:inherit}
 .lbl{display:flex;align-items:center;gap:6px;margin-bottom:7px;font-size:13.5px;font-weight:800;color:#3a2420;letter-spacing:-.01em}
 .req{font-size:10.5px;font-weight:800;color:#c2184a;background:#ffe9ee;padding:2px 6px;border-radius:6px}
 .opt{font-size:10.5px;font-weight:700;color:#a38a82;background:#f5ede8;padding:2px 6px;border-radius:6px}
-input[type="text"]{
+input[type="text"],input[type="date"]{
   width:100%;height:52px;padding:0 15px;font-size:16.5px;font-weight:600;border-radius:14px;
   border:1.5px solid #eedfd6;background:#fffaf7;outline:none;
   transition:border-color .15s,background .15s,box-shadow .15s;
 }
+input[type="date"]{display:block;color-scheme:light;min-width:0;-webkit-appearance:none;appearance:none}
 input[type="text"]::placeholder{color:#c2aea7;font-weight:500}
-input[type="text"]:focus{border-color:#e5486f;background:#fff;box-shadow:0 0 0 4px rgba(229,72,111,.12)}
+input[type="text"]:focus,input[type="date"]:focus{border-color:#e5486f;background:#fff;box-shadow:0 0 0 4px rgba(229,72,111,.12)}
 input[type="text"]:disabled{background:#f7f1ed;color:#a38a82}
 .hint{margin:7px 2px 0;font-size:12px;color:#937b74;line-height:1.45}
 .hint b{color:#5f4740}
@@ -650,6 +659,7 @@ body.story-mode .silent-badge{position:absolute;top:8px;max-width:calc(100% - 16
 
 /* 녹화용 깔끔 보기 */
 body.clean-mode .story-row,
+body.clean-mode .kick-row,
 body.clean-mode .viral-bar,
 body.clean-mode .silent-badge,
 body.clean-mode .player-row,
@@ -657,7 +667,8 @@ body.clean-mode .btn-replay,
 body.clean-mode .cel-ai-note,
 body.clean-mode .env-brand,
 body.clean-mode .env-note{opacity:0 !important;visibility:hidden !important;pointer-events:none !important}
-body.clean-mode.controls-peek .story-row{opacity:1 !important;visibility:visible !important;pointer-events:auto !important}
+body.clean-mode.controls-peek .story-row,
+body.clean-mode.controls-peek .kick-row{opacity:1 !important;visibility:visible !important;pointer-events:auto !important}
 
 /* 드리프트 시네마틱 인트로 */
 .cel-stage{transition:filter .32s ease}
@@ -772,3 +783,293 @@ body.clean-mode.controls-peek .story-row{opacity:1 !important;visibility:visible
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important}
 }
+
+/* ══════════════════════════════════════════════════════════
+   v0.3 · 커스텀 생일 파티 킥
+   🧸 포근 케이크 테마 · 사진 폴라로이드/드리프트 흑백 스냅샷 ·
+   🌬️ 촛불 끄기(마이크+터치) · 🔮 올해의 생일 포춘 · 🎉 축하 팡팡!
+   ══════════════════════════════════════════════════════════ */
+
+/* ── 신규 테마: 🧸 포근 케이크 ─────────────────────────────── */
+.sw-cake{background:radial-gradient(70% 110% at 84% 0%,#ffb3a7 0%,transparent 60%),radial-gradient(70% 100% at 6% 100%,#ffe08a 0%,transparent 55%),linear-gradient(150deg,#fff5ea,#ffe2d2 55%,#f7c9c4)}
+.theme-rec-cake{background:linear-gradient(100deg,#ffb3c1,#ffd9a0);color:#5a2030}
+[data-theme="cake"] .gift-card::before{opacity:0}
+[data-theme="cake"] .gift-card{box-shadow:0 20px 42px -16px rgba(190,100,90,.5), inset 0 0 0 1px var(--t-line)}
+[data-theme="cake"] .progress{background:rgba(90,44,42,.14)}
+[data-theme="cake"] .env-sparkles{opacity:0}
+
+/* 일렁이는 따뜻한 조명 */
+[data-theme="cake"].env-stage,
+[data-theme="cake"].cel-stage{
+  background:
+    radial-gradient(70% 40% at 50% 0%, rgba(255,226,190,.9) 0%, transparent 70%),
+    radial-gradient(90% 60% at 100% 100%, rgba(255,180,180,.45) 0%, transparent 70%),
+    linear-gradient(172deg,#fff8f0 0%,#ffe9da 52%,#f7d2cc 100%);
+}
+[data-theme="cake"].env-stage::before,
+[data-theme="cake"].cel-stage::before{
+  content:"";position:absolute;inset:-24%;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(28% 22% at 22% 20%, rgba(255,240,196,.85) 0%, transparent 70%),
+    radial-gradient(26% 20% at 78% 26%, rgba(255,196,186,.60) 0%, transparent 70%),
+    radial-gradient(36% 26% at 50% 88%, rgba(255,208,170,.55) 0%, transparent 70%);
+  filter:blur(6px);animation:warmGlow 7s ease-in-out infinite alternate;
+}
+@keyframes warmGlow{from{transform:translate3d(-2%,-1%,0) scale(1);opacity:.72}to{transform:translate3d(2%,2%,0) scale(1.09);opacity:1}}
+
+/* 다정한 손글씨 느낌 */
+[data-theme="cake"] .cel-eyebrow{font-family:'Pacifico',cursive;font-size:15px;letter-spacing:.01em;text-transform:none;color:#c65f6c;font-weight:400}
+[data-theme="cake"] .cel-title{font-family:'Nanum Pen Script','Pretendard Variable',cursive;font-weight:400;font-size:44px;line-height:1.02;letter-spacing:0;color:#8c3944}
+[data-theme="cake"] .gc-title{font-family:'Nanum Pen Script','Pretendard Variable',cursive;font-weight:400;font-size:32px;line-height:1.08;letter-spacing:0;color:#8c3944}
+[data-theme="cake"] .gc-to{color:#b06a6a;opacity:.9}
+[data-theme="cake"] .gc-msg{background:rgba(255,255,255,.55)}
+[data-theme="cake"] .lyric-cur .nm{color:#c75061}
+[data-theme="cake"] .env-letter{border:1px solid rgba(224,112,127,.32)}
+
+/* 반짝이는 3단 파스텔 케이크 */
+.cake-svg--cake{display:none}
+[data-theme="cake"] .cake-svg--std{display:none}
+[data-theme="cake"] .cake-svg--cake{display:block}
+[data-theme="cake"] .cake-wrap{
+  filter:drop-shadow(0 16px 22px rgba(190,110,100,.30)) drop-shadow(0 0 16px rgba(255,214,168,.85));
+  animation:cakeIn .75s cubic-bezier(.2,.9,.3,1.18) both, cakeGlow 2.8s ease-in-out .9s infinite alternate;
+}
+@keyframes cakeGlow{from{filter:drop-shadow(0 16px 22px rgba(190,110,100,.30)) drop-shadow(0 0 9px rgba(255,214,168,.55))}to{filter:drop-shadow(0 16px 22px rgba(190,110,100,.30)) drop-shadow(0 0 24px rgba(255,214,168,1))}}
+.cake-sparkles{display:none;position:absolute;inset:0;pointer-events:none;z-index:4}
+[data-theme="cake"] .cake-sparkles{display:block}
+.cake-sparkles i{position:absolute;font-style:normal;font-size:16px;color:#fff3b8;text-shadow:0 0 10px rgba(255,214,140,.95);animation:sparkleTw 1.8s ease-in-out infinite alternate}
+.cake-sparkles i:nth-child(1){left:6%;top:36%}
+.cake-sparkles i:nth-child(2){right:5%;top:24%;font-size:13px;animation-delay:-.6s}
+.cake-sparkles i:nth-child(3){right:12%;top:58%;font-size:11px;animation-delay:-1.1s}
+@keyframes sparkleTw{from{opacity:.25;transform:scale(.7) rotate(0)}to{opacity:1;transform:scale(1.15) rotate(16deg)}}
+.cake-spark{transform-box:fill-box;transform-origin:center}
+[data-theme="cake"] .cake-spark{animation:sparkleTw 1.6s ease-in-out infinite alternate}
+[data-theme="cake"] .cake-spark:nth-child(2){animation-delay:-.5s}
+[data-theme="cake"] .cake-spark:nth-child(3){animation-delay:-.9s}
+[data-theme="cake"] .cake-spark:nth-child(4){animation-delay:-1.3s}
+
+/* 하트·별빛 파티클 */
+.love-field{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;display:none;--rise:840px}
+[data-theme="cake"] .love-field{display:block}
+.gift-card .love-field{--rise:320px}
+.gc-top,.gc-body,.gc-foot{position:relative;z-index:2}
+.love-i{position:absolute;bottom:-26px;left:var(--x);font-size:var(--sz);line-height:1;color:rgba(224,112,127,.72);text-shadow:0 0 9px rgba(255,214,170,.9);animation:loveFloat var(--dur) linear var(--d) infinite}
+.love-i:nth-child(3n){color:rgba(255,178,110,.8)}
+.love-i:nth-child(4n){color:rgba(255,214,130,.85)}
+.love-i.is-big{font-size:22px}
+@keyframes loveFloat{
+  0%{transform:translateY(0) translateX(0) rotate(var(--rot));opacity:0}
+  12%{opacity:.9}
+  85%{opacity:.55}
+  100%{transform:translateY(calc(-1 * var(--rise))) translateX(22px) rotate(calc(var(--rot) + 50deg));opacity:0}
+}
+
+/* ── 태어난 날짜 배지 · 파티 스티커 ─────────────────────────── */
+.days-badge{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:-.01em;line-height:1.35;white-space:nowrap;background:var(--t-card);border:1px solid var(--t-line);color:var(--t-ink);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:fadeUp .6s .2s both}
+[data-theme="cream"] .days-badge,[data-theme="cake"] .days-badge{background:rgba(255,255,255,.62)}
+.env-days{margin:6px 0 0}
+.cel-badges{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:7px 0 0;max-width:100%}
+.tag-sticker{display:inline-flex;align-items:center;justify-content:center;padding:5px 11px;border-radius:11px;border:2px solid #fff;background:linear-gradient(100deg,#ffe066,#ff9fb5 55%,#b0a4ff);color:#2a1020;font-size:12px;font-weight:900;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;transform:rotate(-3deg);box-shadow:0 6px 14px -6px rgba(120,20,60,.5);animation:stickerWig 3.2s ease-in-out infinite alternate}
+@keyframes stickerWig{from{transform:rotate(-3.4deg) translateY(0)}to{transform:rotate(-1.2deg) translateY(-2px)}}
+.env-tag{margin:9px 0 0}
+.gc-tag{align-self:flex-start;margin:0 0 7px;font-size:11.5px;padding:4px 10px}
+
+/* 미리보기 카드의 사진 썸네일 */
+.gc-photo{position:absolute;z-index:3;right:14px;top:44px;width:58px;height:58px;border-radius:10px;background:#fff;box-shadow:0 8px 16px -8px rgba(0,0,0,.45);transform:rotate(5deg);overflow:hidden}
+.gc-photo img{width:100%;height:100%;object-fit:cover;border-radius:7px;display:block}
+.gc-photo[data-style="driftbw"]{background:#111;width:64px;height:52px;border-radius:5px}
+.gc-photo[data-style="driftbw"] img{filter:grayscale(1) contrast(1.12);border-radius:3px}
+.gift-card.has-photo .gc-title{padding-right:58px}
+
+/* ── 만들기: 사진 업로드 패널 ─────────────────────────────── */
+.photo-drop{position:relative;display:flex;align-items:center;gap:11px;width:100%;padding:12px 13px;border-radius:16px;border:1.5px dashed #f0b8a8;background:linear-gradient(120deg,#fff8f1,#fff1f4);cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+.photo-drop:hover{border-color:#e5486f}
+.photo-drop:focus-within{border-color:#e5486f;box-shadow:0 0 0 4px rgba(229,72,111,.12)}
+#in-photo{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.photo-drop-ico{flex:none;width:42px;height:42px;display:grid;place-items:center;font-size:20px;border-radius:12px;background:#fff;border:1px solid #f5e5dc}
+.photo-drop-copy{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
+.photo-drop-copy b{font-size:14px;font-weight:800;color:#2a1512}
+.photo-drop-copy small{font-size:11.5px;color:#937b74;line-height:1.35}
+.photo-pick.has-photo .photo-drop{padding:9px 12px;background:#fffaf7;border-style:solid;border-color:#f0e2da}
+.photo-pick.has-photo .photo-drop-ico{width:34px;height:34px;font-size:16px}
+.photo-preview{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 10px;border-radius:14px;background:#fffaf7;border:1.5px solid #f0e2da}
+.photo-preview img{flex:none;width:60px;height:60px;object-fit:cover;border-radius:10px;border:1px solid #f0e2da;background:#fff}
+.photo-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left}
+.photo-meta b{font-size:12px;font-weight:800;color:#3a2420;line-height:1.35}
+.photo-meta small{font-size:10.5px;color:#937b74;line-height:1.35}
+.photo-remove{flex:none;height:32px;padding:0 10px;border-radius:9px;background:#ffe9ee;color:#b3123f;font-size:11.5px;font-weight:800;border:1px solid #f7c9d4}
+.photo-styles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.style-opt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 11px;border-radius:14px;border:1.5px solid #f0e2da;background:#fffaf7;text-align:left;transition:border-color .15s,background .15s,box-shadow .15s}
+.style-opt b{font-size:12.5px;font-weight:800;color:#2a1512;letter-spacing:-.01em;line-height:1.3}
+.style-opt small{font-size:10.5px;color:#937b74;line-height:1.35}
+.style-opt.is-on{border-color:#e5486f;background:#fff1f4;box-shadow:0 0 0 3px rgba(229,72,111,.10)}
+.hint.is-good{color:#0e7a5f;font-weight:700}
+.link-guard{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff8e8;border:1px dashed #f0cfa0;color:#7a5a2a;font-size:11.5px;line-height:1.45}
+
+/* ── 만들기: 파티 스티커 칩 ───────────────────────────────── */
+.tag-row{display:flex;flex-wrap:wrap;gap:7px}
+.tag-opt{display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 12px;border-radius:999px;border:1.5px solid #f0e2da;background:#fffaf7;font-size:12.5px;font-weight:800;color:#5f4740;letter-spacing:-.01em;white-space:nowrap;transition:border-color .15s,background .15s,box-shadow .15s,transform .12s}
+.tag-opt:active{transform:scale(.97)}
+.tag-opt.is-on{border-color:#e5486f;background:linear-gradient(100deg,#ffe9b8,#ffe1ea);color:#8c1232;box-shadow:0 0 0 3px rgba(229,72,111,.10)}
+
+/* ── 업그레이드 모달 콜아웃 ───────────────────────────────── */
+.ai-song-callout{margin:0 0 12px;padding:12px 13px;border-radius:15px;background:linear-gradient(120deg,#fff1e0,#ffe7ee);border:1.5px solid #f7c9d4;display:flex;flex-direction:column;gap:4px}
+.ai-song-callout b{font-size:13px;font-weight:800;color:#8c1232;line-height:1.4;letter-spacing:-.01em}
+.ai-song-callout small{font-size:11.5px;color:#8a6a62;line-height:1.4}
+
+/* ── 받는 사람: 케이크 + 사진 행 ──────────────────────────── */
+.cake-row{display:flex;align-items:center;justify-content:center;gap:4px;position:relative;width:100%}
+.cake-row .cake-wrap{margin:4px 0 0}
+.cake-wrap{position:relative}
+.blow-hit{position:absolute;inset:4% 8% 6%;z-index:6;border-radius:26px;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.blow-hit:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px}
+.cake-wrap.candles-out .blow-hit{pointer-events:none}
+.cel-main.has-photo .cake-wrap{width:min(42vw,150px)}
+
+.cel-stage.candles-out .flame,
+.cake-wrap.candles-out .flame{animation:none !important;opacity:0 !important;transform:scale(.18,.08) translateY(6px);transition:opacity .16s ease,transform .2s ease}
+.cel-stage.candles-out .flame-glow,
+.cake-wrap.candles-out .flame-glow{opacity:0 !important;transition:opacity .3s ease}
+.cake-wrap.is-breath .flame{animation:windFlick .11s ease-in-out infinite alternate}
+.candle-smoke{position:absolute;inset:0;z-index:5;pointer-events:none}
+.smoke-puff{position:absolute;left:var(--x);top:var(--y);width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(circle at 42% 40%,rgba(255,255,255,.95) 0%,rgba(240,238,245,.55) 45%,rgba(230,228,238,0) 72%);opacity:0;animation:puffUp 1.5s ease-out var(--delay) forwards}
+@keyframes puffUp{
+  0%{opacity:0;transform:translate(0,0) scale(.4)}
+  15%{opacity:.85}
+  100%{opacity:0;transform:translate(var(--dx),-58px) scale(calc(var(--sc) * 2.4))}
+}
+
+/* 스마일 폴라로이드 */
+.polaroid{position:relative;flex:none;width:112px;margin:0;padding:6px 6px 5px;border-radius:4px;background:linear-gradient(165deg,#fffdf8,#fff3e2);box-shadow:0 12px 24px -10px rgba(90,40,30,.45), inset 0 2px 0 rgba(255,255,255,.9);transform:rotate(4deg);animation:polaIn .6s cubic-bezier(.2,1.25,.3,1) .2s both, polaFloat 4s ease-in-out 1s infinite alternate}
+.pola-img{overflow:hidden;border-radius:2px;background:#f2e6da;aspect-ratio:1/1}
+.pola-img img{display:block;width:100%;height:100%;object-fit:cover}
+.polaroid figcaption{display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 2px 1px;text-align:center}
+.pola-name{font-family:'Nanum Pen Script','Pacifico',cursive;font-weight:400;font-size:17px;line-height:1.1;color:#5a2c2a}
+.pola-date{font-family:'Nanum Pen Script','Pacifico',cursive;font-size:12px;line-height:1.2;color:#a3706a}
+.pola-spark{position:absolute;font-style:normal;font-size:15px;pointer-events:none;animation:sparkleTw 1.7s ease-in-out infinite alternate;text-shadow:0 0 8px rgba(255,230,160,.95)}
+.pola-spark.s1{top:-9px;right:-8px}
+.pola-spark.s2{top:18%;left:-11px;font-size:11px;animation-delay:-.7s}
+.pola-spark.s3{bottom:10%;right:-10px;font-size:12px;animation-delay:-1.1s}
+@keyframes polaIn{from{opacity:0;transform:rotate(10deg) scale(.7) translateY(10px)}to{opacity:1;transform:rotate(4deg) scale(1)}}
+@keyframes polaFloat{from{transform:rotate(4deg) translateY(0)}to{transform:rotate(3deg) translateY(-4px)}}
+
+/* 드리프트 흑백 스냅샷 — 필름 프레임 */
+.filmbox{position:relative;flex:none;width:116px;margin:0;filter:drop-shadow(0 12px 20px rgba(0,0,0,.5));animation:filmIn .6s cubic-bezier(.2,1.25,.3,1) .25s both}
+.filmbox-inner{position:relative;background:#0c0b10;border-radius:5px;padding:13px 5px;border:1px solid rgba(255,255,255,.22);overflow:hidden}
+.filmbox-inner img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;filter:grayscale(1) contrast(1.15) brightness(1.03);border-radius:2px}
+.film-holes{position:absolute;left:3px;right:3px;height:7px;background:repeating-linear-gradient(90deg, rgba(255,255,255,.85) 0 6px, transparent 6px 12px);opacity:.8;pointer-events:none}
+.film-holes.top{top:3px}
+.film-holes.bottom{bottom:3px}
+.filmbox figcaption{margin-top:4px;text-align:center;font-size:9.5px;font-weight:800;letter-spacing:.04em;line-height:1.25;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);word-break:keep-all}
+.filmbox figcaption em{display:block;font-style:normal;font-weight:700;font-size:8.5px;letter-spacing:.1em;opacity:.85}
+@keyframes filmIn{from{opacity:0;transform:rotate(-9deg) scale(.7) translateY(10px)}to{opacity:1;transform:rotate(-3deg) scale(1)}}
+.filmbox{transform:rotate(-3deg)}
+
+/* ── 촛불 끄기 · 축하 팡팡 · 포춘 다시보기 버튼 ───────────── */
+.kick-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;margin:6px 0 2px;width:100%;max-width:350px}
+.btn-blow{height:38px;padding:0 13px;border-radius:999px;font-size:12.5px;font-weight:800;letter-spacing:-.01em;color:#3a1220;background:linear-gradient(100deg,#ff8fa8,#ffb26b);box-shadow:0 10px 22px -10px rgba(190,60,90,.55);animation:blowPulse 2.2s ease-in-out infinite;white-space:nowrap}
+.btn-blow small{font-size:10.5px;font-weight:700;opacity:.82}
+.btn-blow.is-listening{background:linear-gradient(100deg,#7cc7ff,#7df3d8);color:#0a3340;animation:blowListen .5s ease-in-out infinite alternate}
+@keyframes blowPulse{0%,100%{box-shadow:0 10px 22px -10px rgba(190,60,90,.55),0 0 0 0 rgba(255,143,168,.5)}55%{box-shadow:0 10px 22px -10px rgba(190,60,90,.55),0 0 0 10px rgba(255,143,168,0)}}
+@keyframes blowListen{from{transform:scale(1)}to{transform:scale(1.04)}}
+.btn-flap{height:38px;padding:0 13px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;letter-spacing:-.01em;color:#4a1424;background:linear-gradient(100deg,#ffd166,#ff8fab);box-shadow:0 10px 22px -10px rgba(190,60,90,.5);white-space:nowrap}
+.flap-count{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:22px;padding:0 7px;border-radius:999px;background:rgba(255,255,255,.62);font-size:11px;font-weight:900;color:#8c1232;font-variant-numeric:tabular-nums}
+.btn-flap.is-pop{animation:flapPop .34s cubic-bezier(.2,1.5,.4,1)}
+@keyframes flapPop{0%{transform:scale(1)}40%{transform:scale(1.16) rotate(-3deg)}100%{transform:scale(1)}}
+.fortune-reopen{height:34px !important;font-size:11.5px !important}
+
+/* ── 드리프트 시네마틱: 흑백 필름 프레임 스냅샷 ───────────── */
+.drift-photo{position:absolute;z-index:7;left:50%;top:60%;width:min(58%,228px);transform:translate(-50%,-50%) rotate(-3.5deg);opacity:0;pointer-events:none;text-align:center}
+.drift-intro[data-phase="freeze"] .drift-photo,
+.drift-intro[data-phase="slam"] .drift-photo,
+.drift-intro[data-phase="color"] .drift-photo{opacity:1}
+.drift-intro[data-phase="freeze"] .drift-photo-inner{animation:photoSlam .3s cubic-bezier(.16,1.5,.3,1) both}
+@keyframes photoSlam{0%{opacity:0;transform:scale(2.3)}60%{opacity:1;transform:scale(.94)}100%{opacity:1;transform:scale(1)}}
+.drift-photo-inner{position:relative;background:#0a090f;border-radius:7px;padding:17px 7px;border:1.5px solid rgba(255,255,255,.85);box-shadow:0 18px 40px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.2);overflow:hidden}
+.drift-photo-inner img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;filter:grayscale(1) contrast(1.18) brightness(1.04);border-radius:3px}
+.drift-photo-cap{margin-top:6px;font-family:'Nanum Pen Script','Pacifico',cursive;font-size:21px;line-height:1.05;color:#fff;letter-spacing:.04em;text-shadow:0 2px 8px rgba(0,0,0,.75)}
+.drift-photo-cap small{display:block;font-size:15px;letter-spacing:.12em;opacity:.85;margin-top:1px}
+.drift-photo .film-holes{height:8px}
+.drift-photo .film-holes.top{top:4px}
+.drift-photo .film-holes.bottom{bottom:4px}
+
+/* ── 🔮 올해의 생일 포춘 카드 (인스타 스토리 캡처용) ───────── */
+.fortune-modal{position:fixed;inset:0;z-index:44;display:flex;align-items:center;justify-content:center;padding:18px}
+.fortune-backdrop{position:absolute;inset:0;background:rgba(34,12,24,.55);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);opacity:0;transition:opacity .3s ease}
+.fortune-modal.is-show .fortune-backdrop{opacity:1}
+.fortune-card{position:relative;z-index:2;width:min(88vw,330px);max-height:calc(100dvh - 36px);overflow:hidden auto;padding:22px 18px 14px;border-radius:28px;text-align:center;color:#4a2230;background:radial-gradient(90% 60% at 88% 0%,rgba(255,214,170,.9) 0%,transparent 60%),radial-gradient(80% 50% at 6% 100%,rgba(255,180,200,.55) 0%,transparent 62%),linear-gradient(162deg,#fffaf4 0%,#ffeaf0 52%,#ffe0cf 100%);border:2.5px solid #fff;box-shadow:0 26px 60px -16px rgba(90,20,50,.55), inset 0 0 0 1px rgba(224,112,127,.22);opacity:0;transform:translateY(18px) scale(.88);transition:opacity .3s ease,transform .38s cubic-bezier(.2,1.3,.3,1)}
+.fortune-modal.is-show .fortune-card{opacity:1;transform:none}
+.fortune-card::before{content:"";position:absolute;inset:8px;border-radius:21px;border:1.5px dashed rgba(224,112,127,.42);pointer-events:none}
+.fortune-close{position:absolute;top:10px;right:10px;z-index:3;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.82);border:1px solid rgba(200,120,100,.25);color:#8a5a5a;font-size:18px;line-height:1;display:grid;place-items:center}
+.fortune-deco{font-size:12px;letter-spacing:.4em;color:#e0707f;opacity:.85;margin-bottom:2px}
+.fortune-eyebrow{margin:0 0 2px;font-size:11px;font-weight:800;letter-spacing:.12em;color:#c65f6c}
+.fortune-title{margin:0 0 8px;font-family:'Nanum Pen Script','Pretendard Variable',cursive;font-weight:400;font-size:27px;line-height:1.15;color:#8c3944}
+.fortune-keyword-wrap{margin:2px 0 10px;padding:10px 8px 12px;border-radius:18px;background:rgba(255,255,255,.66);border:1.5px solid rgba(224,112,127,.22);box-shadow:0 8px 18px -14px rgba(140,60,70,.45)}
+.fortune-label{display:block;font-size:10.5px;font-weight:800;letter-spacing:.14em;color:#b06a6a;margin-bottom:2px}
+.fortune-keyword{margin:0;font-family:'Nanum Pen Script','Pretendard Variable',cursive;font-size:38px;line-height:1.05;color:#c75061;letter-spacing:.01em}
+.fortune-rows{display:flex;flex-direction:column;gap:6px}
+.fortune-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:13px;background:rgba(255,255,255,.7);border:1px solid rgba(200,120,100,.16);font-size:12px;text-align:left}
+.f-ico{flex:none;font-size:14px;line-height:1}
+.f-k{flex:none;width:64px;font-size:11px;font-weight:800;color:#a3706a;letter-spacing:-.01em}
+.f-v{flex:1;min-width:0;display:flex;align-items:center;gap:5px;justify-content:flex-end;font-weight:800;color:#4a2230;font-size:12.5px}
+.f-dot{flex:none;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1.5px #fff, 0 1px 4px rgba(0,0,0,.25)}
+.fortune-message{margin:11px 2px 8px;padding:10px 10px;border-radius:14px;background:rgba(255,255,255,.55);border:1px dashed rgba(224,112,127,.4);font-size:12.5px;font-weight:700;line-height:1.5;color:#5a2c2a;word-break:keep-all}
+.fortune-foot{display:flex;align-items:center;justify-content:space-between;padding:0 4px;font-size:10.5px;font-weight:700;color:#a3706a}
+
+/* ── 스토리 9:16 · 320px 컴팩트 보정 ───────────────────────── */
+body.story-mode .cel-badges{margin-top:4px}
+body.story-mode .days-badge{font-size:10.5px;padding:4px 9px}
+body.story-mode .tag-sticker{font-size:10.5px;padding:4px 9px}
+body.story-mode .cake-row .cake-wrap{width:min(36vw,140px)}
+body.story-mode .cel-main.has-photo .cake-wrap{width:min(30vw,112px)}
+body.story-mode .polaroid{width:92px}
+body.story-mode .filmbox{width:96px}
+body.story-mode .kick-row{margin-top:4px}
+body.story-mode .btn-blow,body.story-mode .btn-flap{height:34px;font-size:11px;padding:0 10px}
+body.story-mode .fortune-reopen{height:30px !important;font-size:10.5px !important}
+body.story-mode .fortune-modal{position:absolute;padding:12px}
+body.story-mode .fortune-card{width:min(84%,290px);max-height:calc(100% - 24px);padding:16px 14px 10px}
+body.story-mode .fortune-title{font-size:23px}
+body.story-mode .fortune-keyword{font-size:32px}
+body.story-mode .fortune-row{padding:6px 9px}
+body.story-mode .fortune-message{font-size:11.5px;margin:8px 2px 6px;padding:8px}
+
+@media (max-width:360px){
+  .theme-opt-wide{padding:8px 9px;gap:9px}
+  .theme-opt-wide .sw{width:52px;height:40px}
+  [data-theme="cake"] .cel-title{font-size:36px}
+  [data-theme="cake"] .gc-title{font-size:27px}
+  .cel-badges{gap:5px;margin-top:5px}
+  .days-badge{font-size:10.5px;padding:4px 9px}
+  .tag-sticker{font-size:10.5px;padding:4px 9px}
+  .kick-row{gap:6px}
+  .btn-blow,.btn-flap{height:34px;font-size:11px;padding:0 10px}
+  .btn-blow small{font-size:9.5px}
+  .cel-main.has-photo .cake-wrap{width:min(38vw,124px)}
+  .polaroid{width:92px}
+  .filmbox{width:96px}
+  .style-opt{padding:9px 9px}
+  .style-opt b{font-size:11.5px}
+  .style-opt small{font-size:10px}
+  .tag-opt{height:33px;font-size:11.5px;padding:0 10px}
+  .fortune-modal{padding:12px}
+  .fortune-card{width:min(92vw,300px);padding:18px 14px 12px}
+  .fortune-keyword{font-size:32px}
+  .fortune-title{font-size:23px}
+  .drift-photo{width:min(62%,200px)}
+  body.story-mode .cel-main.has-photo .cake-wrap{width:min(28vw,96px)}
+  body.story-mode .polaroid{width:78px}
+  body.story-mode .filmbox{width:80px}
+}
+
+/* v0.3 · 스토리 9:16 높이 컴팩트(킥 행 추가분 흡수) */
+body.story-mode .cel-main{padding-top:10px;padding-bottom:0}
+body.story-mode .cake-row .cake-wrap{margin-top:2px}
+body.story-mode .msg-card{margin-top:6px;padding:8px 12px}
+body.story-mode .lyric-box{min-height:66px;margin:6px 0 0}
+body.story-mode .player-row{margin-top:2px}
+body.story-mode .btn-replay{margin-top:4px;height:28px}
+body.story-mode .story-row{margin-top:5px}
+body.story-mode .cel-ai-note{margin-top:4px}
+body.story-mode .filmbox figcaption{font-size:8.5px;letter-spacing:.02em}
+body.story-mode .filmbox figcaption em{font-size:8px}
