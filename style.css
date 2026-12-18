@@ -660,7 +660,7 @@ body.clean-mode .env-note{opacity:0 !important;visibility:hidden !important;poin
 body.clean-mode.controls-peek .story-row{opacity:1 !important;visibility:visible !important;pointer-events:auto !important}
 
 /* 드리프트 시네마틱 인트로 */
-.cel-stage{transition:filter .5s ease}
+.cel-stage{transition:filter .32s ease}
 .cel-stage.is-freeze{filter:grayscale(1) contrast(1.16) brightness(1.02)}
 .cel-stage.is-cinematic .cel-main,
 .cel-stage.is-cinematic .viral-bar,
@@ -702,7 +702,7 @@ body.clean-mode.controls-peek .story-row{opacity:1 !important;visibility:visible
   50%{transform:scale(1.15,.85) skewX(22deg) translateX(3px)}
   100%{transform:scale(.8,1.25) skewX(-34deg) translateX(-4px)}
 }
-.drift-cake.is-out .flame{animation:none !important;opacity:0;transform:scale(.18,.08) translateY(6px);transition:opacity .14s ease,transform .18s ease}
+.drift-cake.is-out .flame{animation:none !important;opacity:0;transform:scale(.18,.08) translateY(6px);transition:opacity .11s ease,transform .16s ease}
 .drift-cake.is-out g[filter]{opacity:0;transition:opacity .2s ease}
 .drift-title{
   position:absolute;z-index:7;left:50%;top:31%;width:92%;
