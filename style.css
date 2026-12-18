@@ -348,22 +348,23 @@ body.receive{background:var(--t-bg1)}
 }
 .env-eyebrow{margin:0 0 4px;font-size:13px;font-weight:700;opacity:.82;letter-spacing:-.01em;animation:fadeUp .6s .05s both}
 .envelope{
-  position:relative;width:min(76vw,292px);aspect-ratio:1.52;margin:18px 0 20px;
+  position:relative;width:min(76vw,292px);aspect-ratio:1.52;margin:64px 0 22px;
   perspective:900px;animation:envFloat 3.4s ease-in-out infinite alternate;
   filter:drop-shadow(0 26px 34px rgba(0,0,0,.38));
 }
 @keyframes envFloat{from{transform:translateY(0) rotate(-.6deg)}to{transform:translateY(-9px) rotate(.6deg)}}
 .env-back{position:absolute;inset:0;border-radius:18px;background:linear-gradient(160deg,#fff8ef,#ffe2cd)}
 .env-letter{
-  position:absolute;left:7%;right:7%;top:5%;height:82%;z-index:1;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  position:absolute;left:7%;right:7%;top:-30%;height:90%;z-index:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;
+  padding-top:7px;
   border-radius:13px;color:#3a1f1a;background:linear-gradient(180deg,#ffffff,#fff6ea);
   box-shadow:0 10px 22px -12px rgba(80,30,10,.45);
   transition:transform .6s cubic-bezier(.2,.85,.25,1.05);
 }
-.env-letter-to{font-size:10.5px;font-weight:800;letter-spacing:.16em;color:#b08b7a}
-.env-letter-name{font-size:27px;font-weight:800;letter-spacing:-.03em;color:#2a1512;line-height:1.2}
-.env-letter-from{font-size:11px;font-weight:600;color:#9a7a6c}
+.env-letter-to{font-size:9.5px;font-weight:800;letter-spacing:.16em;color:#b08b7a;line-height:1.2}
+.env-letter-name{font-size:22px;font-weight:800;letter-spacing:-.03em;color:#2a1512;line-height:1.2}
+.env-letter-from{font-size:10.5px;font-weight:600;color:#9a7a6c;line-height:1.3}
 .env-front{
   position:absolute;inset:0;z-index:2;border-radius:18px;
   background:linear-gradient(168deg,#fff5e8 0%,#ffe2cd 100%);
@@ -420,7 +421,9 @@ body.receive{background:var(--t-bg1)}
 .cel-main{
   position:relative;z-index:5;max-width:420px;margin:0 auto;padding:26px 20px 0;
   display:flex;flex-direction:column;align-items:center;text-align:center;
+  transition:padding-top .35s ease;
 }
+.cel-stage.badge-on .cel-main{padding-top:88px}
 .cel-eyebrow{margin:4px 0 6px;font-size:11.5px;font-weight:800;letter-spacing:.22em;color:var(--t-accent);animation:fadeUp .5s .05s both}
 .cel-title{margin:0;font-size:30px;line-height:1.28;font-weight:800;letter-spacing:-.035em;animation:fadeUp .55s .12s both}
 .cake-wrap{

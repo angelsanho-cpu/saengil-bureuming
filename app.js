@@ -923,8 +923,14 @@
   function showSilentBadge() {
     if (store.raw('sb_silent_hidden') === '1') return;
     silentBadge.classList.remove('is-hide');
+    stageCelebrate.classList.add('badge-on');
     clearTimeout(showSilentBadge.t);
-    showSilentBadge.t = setTimeout(() => silentBadge.classList.add('is-hide'), 9000);
+    showSilentBadge.t = setTimeout(hideSilentBadge, 9000);
+  }
+  function hideSilentBadge() {
+    silentBadge.classList.add('is-hide');
+    stageCelebrate.classList.remove('badge-on');
+    clearTimeout(showSilentBadge.t);
   }
 
   function syncReceivePlayerUi() {
@@ -1011,9 +1017,8 @@
     });
 
     btnCloseSilent.addEventListener('click', () => {
-      silentBadge.classList.add('is-hide');
+      hideSilentBadge();
       store.rawSet('sb_silent_hidden', '1');
-      clearTimeout(showSilentBadge.t);
     });
 
     progressEl.addEventListener('click', (e) => {
