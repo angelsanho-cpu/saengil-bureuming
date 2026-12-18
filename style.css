@@ -403,7 +403,7 @@ body.receive{background:var(--t-bg1)}
   background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.55) 50%,transparent 68%);
   transform:translateX(-130%);animation:shine 2.6s ease-in-out infinite;
 }
-@keyframes openPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@keyframes openPulse{0%,100%{box-shadow:0 16px 34px -12px rgba(0,0,0,.5), 0 0 0 0 rgba(255,255,255,.42)} 55%{box-shadow:0 16px 34px -12px rgba(0,0,0,.5), 0 0 0 14px rgba(255,255,255,0)}}
 @keyframes shine{0%,52%{transform:translateX(-130%)}86%,100%{transform:translateX(130%)}}
 .env-note{margin:12px 0 0;font-size:12px;opacity:.62}
 @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
