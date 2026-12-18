@@ -28,7 +28,11 @@
   }
   // 이름을 다정하게 부르는 호칭: 받침 있음 지민·민준 → "아" / 받침 없음 수아·현우·Mia → "야"
   function honorificFor(name) { return hasBatchim(name) ? '아' : '야'; }
-  function callName(name) { const n = String(name || '').trim(); return n ? n + honorificFor(n) : ''; }
+  function callName(name) {
+    // 끝의 문장부호·기호는 떼고 호칭을 붙인다 (예: "지민!" → "지민아", "Mia~" → "Mia야")
+    const n = String(name || '').trim().replace(/[^0-9A-Za-z\uAC00-\uD7A3]+$/g, '');
+    return n ? n + honorificFor(n) : '';
+  }
   // 이/가 조사: 수아 → 수아가 / 지훈 → 지훈이
   function josaIga(name) { return hasBatchim(name) ? '이' : '가'; }
 

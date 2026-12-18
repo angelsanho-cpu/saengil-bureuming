@@ -729,6 +729,23 @@ body.clean-mode.controls-peek .story-row{opacity:1 !important;visibility:visible
 @keyframes cameraFlash{0%{opacity:0}12%{opacity:.92}100%{opacity:0}}
 
 @media (max-width:360px){
+  body.receive:not(.story-mode) .cel-main{padding:14px 16px 0}
+  body.receive:not(.story-mode) .cel-stage.badge-on .cel-main{padding-top:72px}
+  body.receive:not(.story-mode) .cel-eyebrow{font-size:10px;margin:2px 0 3px}
+  body.receive:not(.story-mode) .cel-title{font-size:25px;line-height:1.22}
+  body.receive:not(.story-mode) .cake-wrap{width:min(48vw,156px);margin:4px auto 0}
+  body.receive:not(.story-mode) .msg-card{margin-top:8px;padding:10px 12px;border-radius:15px}
+  body.receive:not(.story-mode) .msg-text{font-size:14px;line-height:1.42}
+  body.receive:not(.story-mode) .msg-from{font-size:11px;margin-top:4px}
+  body.receive:not(.story-mode) .lyric-box{min-height:66px;margin:6px 0 0;gap:2px}
+  body.receive:not(.story-mode) .lyric-prev,body.receive:not(.story-mode) .lyric-next{font-size:11px;min-height:14px}
+  body.receive:not(.story-mode) .lyric-cur{font-size:16px}
+  body.receive:not(.story-mode) .player-row{margin-top:2px}
+  body.receive:not(.story-mode) .btn-round{width:38px;height:38px}
+  body.receive:not(.story-mode) .btn-replay{margin-top:4px;height:32px;font-size:11px}
+  body.receive:not(.story-mode) .story-row{margin-top:6px}
+  body.receive:not(.story-mode) .tool-chip{height:30px;font-size:11px;padding:0 10px}
+  body.receive:not(.story-mode) .cel-ai-note{margin-top:4px;font-size:10px;line-height:1.45}
   body.story-mode .cel-eyebrow{display:none}
   body.story-mode .cel-title{font-size:22px}
   body.story-mode .cake-wrap{width:min(32vw,104px);margin-top:3px}
