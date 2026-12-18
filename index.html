@@ -26,7 +26,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
+<link rel="stylesheet" href="style.css?v=5">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름만 넣으면 이름을 불러주는 생일 노래와 케이크 카드가 카톡 링크로 도착하는 무료 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}</script>
 </head>
 <body>
@@ -133,6 +134,13 @@
         <button class="theme-opt" type="button" data-theme="gold" role="radio" aria-checked="false">
           <span class="sw sw-gold" aria-hidden="true"></span>미드나잇 골드
         </button>
+        <button class="theme-opt theme-opt-wide" type="button" data-theme="drift" role="radio" aria-checked="false">
+          <span class="sw sw-drift" aria-hidden="true"></span>
+          <span class="theme-wide-meta">
+            <b>🏎️ 미드나잇 드리프트 <em class="theme-rec">스토리 추천</em></b>
+            <small>네온 드리프트 오프닝 · 9:16 스토리 자동</small>
+          </span>
+        </button>
       </div>
     </section>
 
@@ -218,12 +226,28 @@
       <p class="env-from" id="env-from">수아가 보낸 생일 선물</p>
       <button id="btn-open" class="btn btn-open" type="button">🎁 봉투 열기</button>
       <p class="env-note">한 번 탭하면 생일 노래가 시작돼요</p>
+      <div class="story-row" id="story-row-env">
+        <button class="tool-chip btn-story" type="button" aria-pressed="false">📱 스토리 화면(9:16)</button>
+        <button class="tool-chip tool-chip-clean btn-clean" type="button" aria-pressed="false" hidden>🧹 녹화용 깔끔 보기</button>
+      </div>
     </div>
   </section>
 
   <!-- 1탭 후: 축하 화면 -->
   <section id="stage-celebrate" class="cel-stage" data-theme="ruby" hidden>
     <canvas id="confetti" aria-hidden="true"></canvas>
+
+    <!-- 드리프트 시네마틱 인트로 (미드나잇 드리프트 · 스토리 9:16) -->
+    <div id="drift-intro" class="drift-intro" hidden aria-hidden="true">
+      <canvas id="drift-canvas" class="drift-canvas"></canvas>
+      <div class="drift-neon" aria-hidden="true"></div>
+      <div class="drift-streaks" aria-hidden="true"></div>
+      <div class="drift-cake" id="drift-cake"></div>
+      <canvas id="drift-fx" class="drift-fx"></canvas>
+      <div class="drift-title" id="drift-title">Happy Birthday, <span id="drift-name">지민</span>!</div>
+      <div class="drift-snap-frame" aria-hidden="true"></div>
+      <div class="drift-flash" aria-hidden="true"></div>
+    </div>
 
     <div class="silent-badge" id="silent-badge" role="note">
       <span>🔇 아이폰 무음 모드면 소리가 안 들려요 — 옆면 무음 스위치를 켜 주세요</span>
@@ -340,6 +364,11 @@
       </div>
       <button class="btn btn-replay" id="btn-replay" type="button">↻ 처음부터 다시 듣기</button>
 
+      <div class="story-row" id="story-row-cel">
+        <button class="tool-chip btn-story" type="button" aria-pressed="false">📱 스토리 화면(9:16)</button>
+        <button class="tool-chip tool-chip-clean btn-clean" type="button" aria-pressed="false" hidden>🧹 녹화용 깔끔 보기</button>
+      </div>
+
       <p class="cel-ai-note">🎵 노래와 가사는 생성형 AI로 만든 템플릿이에요. 받는 사람 이름은 음성 안내로 불러드려요.</p>
     </main>
 
@@ -348,6 +377,7 @@
       <a class="btn btn-viral" id="btn-viral" href="./">🎂 나도 친구에게 생일 노래 만들어주기</a>
     </div>
   </section>
+
 </div>
 
 <!-- ═══════════════ 유료 업그레이드 안내 모달 ═══════════════ -->
@@ -381,6 +411,6 @@
 <audio id="player" preload="auto" playsinline></audio>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

@@ -19,13 +19,14 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function hasBatchim(str) {
-    const s = String(str || '').trim();
+    // 끝의 문장부호·공백은 무시하고 마지막 한글 음절로 받침 유무를 판단 (영문·기타 문자는 받침 없음으로 "야")
+    const s = String(str || '').trim().replace(/[^0-9A-Za-z\uAC00-\uD7A3]+$/g, '');
     if (!s) return false;
     const c = s.charCodeAt(s.length - 1);
     if (c < 0xAC00 || c > 0xD7A3) return false;
     return ((c - 0xAC00) % 28) !== 0;
   }
-  // 이름을 다정하게 부르는 호칭: 지민 → 지민아 / 현우 → 현우야
+  // 이름을 다정하게 부르는 호칭: 받침 있음 지민·민준 → "아" / 받침 없음 수아·현우·Mia → "야"
   function honorificFor(name) { return hasBatchim(name) ? '아' : '야'; }
   function callName(name) { const n = String(name || '').trim(); return n ? n + honorificFor(n) : ''; }
   // 이/가 조사: 수아 → 수아가 / 지훈 → 지훈이
@@ -118,8 +119,8 @@
     }
   };
   const SONG_IDS = ['acoustic', 'musicbox'];
-  const THEME_IDS = ['ruby', 'cream', 'gold'];
-  const THEME_NAMES = { ruby: '루비 파티', cream: '포근 크림', gold: '미드나잇 골드' };
+  const THEME_IDS = ['ruby', 'cream', 'gold', 'drift'];
+  const THEME_NAMES = { ruby: '루비 파티', cream: '포근 크림', gold: '미드나잇 골드', drift: '미드나잇 드리프트' };
   const BAD_WORDS = ['시발', '씨발', 'ㅅㅂ', '병신', '좆', '개새끼', '애미', '느금'];
 
   /* ══════════════════════════════════════════════════════════════════
@@ -359,6 +360,26 @@
     function setName(info) {
       if (info) nameInfo = { to: info.to || '', hon: info.hon || (info.to ? honorificFor(info.to) : '') };
     }
+    function setVolume(v) {
+      v = Math.max(0, Math.min(1, Number(v)));
+      if (!isFinite(v)) v = 1;
+      try { audio.volume = v; } catch (e) {}
+      if (fb && fb.master) { try { fb.master.gain.value = 0.55 * v; } catch (e) {} }
+    }
+    let fadeTimer = 0;
+    function fadeVolume(to, ms) {
+      clearInterval(fadeTimer);
+      const from = (typeof audio.volume === 'number' ? audio.volume : 1);
+      const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      ms = Math.max(60, ms || 800);
+      const nowFn = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      fadeTimer = setInterval(() => {
+        const k = Math.min(1, (nowFn() - t0) / ms);
+        setVolume(from + (to - from) * k);
+        if (k >= 1) clearInterval(fadeTimer);
+      }, 40);
+    }
+    function sayIntro() { if (hasSpeech) speakName(introSpeechText()); }
     function play(opts) {
       opts = opts || {};
       if (!cur) return;
@@ -372,6 +393,7 @@
         if (opts.restart || !fb.playing) fallbackPlayFrom(0);
         else if (fbNodesPaused) { fb.ctx.resume(); fbNodesPaused = false; }
         fb.playing = true;
+        setVolume(typeof opts.startVolume === 'number' ? opts.startVolume : 1);
         cb.onFallback && cb.onFallback();
         cb.onState && cb.onState(true);
         startLoop();
@@ -379,7 +401,7 @@
         return;
       }
       try { if (opts.restart) audio.currentTime = 0; } catch (e) {}
-      try { audio.volume = 1; } catch (e) {}
+      try { audio.volume = (typeof opts.startVolume === 'number' ? opts.startVolume : 1); } catch (e) {}
       const p = audio.play();
       if (p && p.then) {
         p.then(() => { startLoop(); }).catch((err) => {
@@ -463,6 +485,9 @@
       resume: resume,
       stop: stop,
       seek: seek,
+      setVolume: setVolume,
+      fadeVolume: fadeVolume,
+      sayIntro: sayIntro,
       isPlaying: isPlaying,
       hasEnded: hasEnded,
       time: currentTime,
@@ -676,7 +701,7 @@
 
     linkOut.value = S.link;
     btnOpenLink.href = S.link;
-    shareLede.textContent = callName(payload.to) + '에게 보낼 선물 링크가 준비됐어요. 카톡으로 보내면 받는 사람이 한 번 탭하는 순간 노래와 케이크가 터져요.';
+    shareLede.textContent = payload.to + '에게 보낼 선물 링크가 준비됐어요. 카톡으로 보내면 받는 사람이 한 번 탭하는 순간 노래와 케이크가 터져요.';
     sharePanel.hidden = false;
 
     renderEditUi(!first);
@@ -748,7 +773,7 @@
     }
     const to = S.to.trim();
     const title = callName(to) + ' 생일 축하해! 🎂';
-    const text = S.msg.trim() || (callName(to) + '의 생일을 생일부르밍으로 축하해 주세요!');
+    const text = S.msg.trim() || (to + '의 생일을 생일부르밍으로 축하해 주세요!');
     let acted = false;
     if (navigator.share) {
       try {
@@ -858,6 +883,11 @@
   function enterCreate(songParam) {
     MODE = 'create';
     R = null;
+    try { DriftIntro.stop(); } catch (e) {}
+    storyMode = false; cleanMode = false;
+    document.body.classList.remove('story-mode', 'clean-mode', 'controls-peek');
+    btnStoryEls.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); b.textContent = '📱 스토리 화면(9:16)'; });
+    btnCleanEls.forEach(function (b) { b.hidden = true; b.setAttribute('aria-pressed', 'false'); b.textContent = '🧹 녹화용 깔끔 보기'; });
     viewReceive.hidden = true;
     stageEnvelope.hidden = false;
     stageCelebrate.hidden = true;
@@ -883,6 +913,48 @@
   const silentBadge = $('silent-badge'), btnCloseSilent = $('btn-close-silent');
   const btnViral = $('btn-viral');
 
+  /* ── 스토리 9:16 모드 · 녹화용 깔끔 보기 ── */
+  let storyMode = false, cleanMode = false, peekTimer = 0;
+  const btnStoryEls = $$('.btn-story');
+  const btnCleanEls = $$('.btn-clean');
+  function setStoryMode(on, opts) {
+    opts = opts || {};
+    storyMode = !!on;
+    document.body.classList.toggle('story-mode', storyMode);
+    btnStoryEls.forEach(function (b) {
+      b.setAttribute('aria-pressed', storyMode ? 'true' : 'false');
+      b.textContent = storyMode ? '📱 스토리 화면(9:16) · 켜짐' : '📱 스토리 화면(9:16)';
+    });
+    btnCleanEls.forEach(function (b) { b.hidden = !storyMode; });
+    if (!storyMode) setCleanMode(false, true);
+    try { Confetti.refresh(); } catch (e) {}
+    if (!opts.silent) {
+      showToast(storyMode
+        ? '📱 9:16 스토리 화면 모드 — ‘녹화용 깔끔 보기’로 버튼을 숨길 수 있어요'
+        : '스토리 화면 모드를 껐어요', 2600);
+    }
+  }
+  function setCleanMode(on, silent) {
+    cleanMode = !!on;
+    document.body.classList.toggle('clean-mode', cleanMode);
+    if (!cleanMode) { document.body.classList.remove('controls-peek'); clearTimeout(peekTimer); }
+    btnCleanEls.forEach(function (b) {
+      b.setAttribute('aria-pressed', cleanMode ? 'true' : 'false');
+      b.textContent = cleanMode ? '🧹 녹화용 깔끔 보기 · 켜짐' : '🧹 녹화용 깔끔 보기';
+    });
+    if (!silent) {
+      showToast(cleanMode
+        ? '🧹 녹화용 깔끔 보기 — 화면을 탭하면 컨트롤이 잠깐 보여요'
+        : '🧹 깔끔 보기를 껐어요', 2400);
+    }
+  }
+  function peekControls() {
+    if (!cleanMode) return;
+    document.body.classList.add('controls-peek');
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(function () { document.body.classList.remove('controls-peek'); }, 2600);
+  }
+
   function setMeta(attr, key, val) {
     let el = document.head.querySelector('meta[' + attr + '="' + key + '"]');
     if (!el) { el = document.createElement('meta'); el.setAttribute(attr, key); document.head.appendChild(el); }
@@ -906,10 +978,38 @@
     R.opened = true;
     // ★ 이 클릭(사용자 제스처) 안에서 바로 재생을 시작해야 브라우저 자동재생 차단을 우회한다.
     Engine.setSong(R.payload.song, { to: R.payload.to, hon: R.hon });
-    Engine.play({ restart: true, speakIntro: true });
+    const cinematic = (R.payload.theme === 'drift') || storyMode;
     envelope.classList.add('opening');
     btnOpen.disabled = true;
     btnOpen.style.opacity = '.0';
+
+    if (cinematic) {
+      // 시네마틱 인트로: 소리는 탭과 함께 시작하되 낮은 볼륨 → 컬러 복귀 때 페이드 인
+      Engine.play({ restart: true, speakIntro: false });
+      Engine.setVolume(0.04);
+      setTimeout(function () {
+        stageEnvelope.hidden = true;
+        stageCelebrate.hidden = false;
+        window.scrollTo(0, 0);
+        var payloadRef = R.payload;
+        DriftIntro.start(payloadRef, {
+          onColor: function () { Engine.fadeVolume(1, 900); },
+          onReveal: function () {
+            Confetti.start(payloadRef.theme);
+            showSilentBadge();
+            fillLyric(0);
+            syncReceivePlayerUi();
+          },
+          onDone: function () {
+            Engine.setVolume(1);
+            Engine.sayIntro();
+          }
+        });
+      }, 220);
+      return;
+    }
+
+    Engine.play({ restart: true, speakIntro: true });
     setTimeout(() => {
       stageEnvelope.hidden = true;
       stageCelebrate.hidden = false;
@@ -964,6 +1064,10 @@
     document.body.dataset.theme = payload.theme;
     stageEnvelope.dataset.theme = payload.theme;
     stageCelebrate.dataset.theme = payload.theme;
+    try { DriftIntro.stop(); } catch (e) {}
+    // 미드나잇 드리프트 테마는 9:16 스토리 화면을 자동으로 켠다
+    setStoryMode(payload.theme === 'drift', { silent: true });
+    setCleanMode(false, true);
 
     // 동적 메타 (OG 제목·설명)
     document.title = R.call + ', 생일 축하해! 🎂';
@@ -1006,6 +1110,19 @@
 
   function bindReceiveEvents() {
     btnOpen.addEventListener('click', onOpenTap);
+
+    btnStoryEls.forEach(function (b) {
+      b.addEventListener('click', function () { setStoryMode(!storyMode); });
+    });
+    btnCleanEls.forEach(function (b) {
+      b.addEventListener('click', function () { setCleanMode(!cleanMode); });
+    });
+    // 깔끔 보기 중 화면을 탭하면 컨트롤을 잠깐 보여준다 (3초)
+    viewReceive.addEventListener('click', function (e) {
+      if (!cleanMode || MODE !== 'receive') return;
+      if (e.target.closest && e.target.closest('.story-row')) return;
+      peekControls();
+    });
 
     btnPlayPause.addEventListener('click', () => {
       if (Engine.isPlaying()) Engine.pause();
@@ -1077,6 +1194,388 @@
   });
 
   /* ══════════════════════════════════════════════════════════════════
+     드리프트 시네마틱 인트로 (미드나잇 드리프트 · 스토리 9:16)
+     1탭 → 네온 밤거리 스포츠카 드리프트(타이어 연기) → 촛불이 바람에 흔들리다 훅 꺼짐
+     → 흑백(B&W) 스냅샷 1초 프리즈 → 흰 필기체 "Happy Birthday, 이름!" 쾅!
+     → 다시 컬러 + 생일 노래 (총 약 6초)
+     ══════════════════════════════════════════════════════════════════ */
+  const DriftIntro = (function () {
+    const root = $('drift-intro');
+    const cvs = $('drift-canvas');
+    const fx = $('drift-fx');
+    const cakeBox = $('drift-cake');
+    const titleEl = $('drift-title');
+    const nameEl = $('drift-name');
+    const stage = $('stage-celebrate');
+    const flashEl = root ? root.querySelector('.drift-flash') : null;
+    const ctx = (cvs && cvs.getContext) ? cvs.getContext('2d') : null;
+    const fxc = (fx && fx.getContext) ? fx.getContext('2d') : null;
+
+    const T = { CAKE: 1900, BLOW: 2900, FREEZE: 3180, SLAM: 4180, COLOR: 4680, OUT: 5400, DONE: 6000 };
+
+    let W = 390, H = 693, dpr = 2, raf = 0, lastNow = 0, t0 = 0;
+    let phase = 'idle', frozen = false, timers = [];
+    let smoke = [], sparks = [], wind = [], wisp = [], trail = [], buildings = [], cloned = false;
+
+    function rand() { return Math.random(); }
+    function pushTimer(fn, ms) { timers.push(setTimeout(fn, ms)); }
+    function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+    function setPhase(p) { phase = p; if (root) root.setAttribute('data-phase', p); }
+
+    function ensureCake() {
+      if (cloned || !cakeBox) return;
+      const src = $('cake-wrap');
+      if (!src) return;
+      cakeBox.innerHTML = src.innerHTML
+        .replace(/id="([^"]+)"/g, 'id="d-$1"')
+        .replace(/url\(#/g, 'url(#d-')
+        .replace(/aria-label="[^"]*"/g, 'aria-hidden="true"');
+      cloned = true;
+    }
+
+    function resize() {
+      if (!root) return;
+      const r = root.getBoundingClientRect();
+      W = Math.round(r.width) || 390;
+      H = Math.round(r.height) || 693;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      [cvs, fx].forEach(function (c) {
+        if (!c) return;
+        c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+        const x = c.getContext('2d');
+        if (x) x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      });
+      buildBuildings();
+    }
+
+    function buildBuildings() {
+      buildings = [];
+      let seed = 11;
+      const rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+      const cols = ['#31f2ff', '#ff2ea6', '#a56bff', '#ffd166'];
+      let x = -12;
+      while (x < W + 16) {
+        const w = 24 + rnd() * 36;
+        const h = 54 + rnd() * 128;
+        const b = { x: x, w: w, h: h, col: cols[Math.floor(rnd() * cols.length)], lights: [] };
+        for (let i = 0; i < 9; i++) b.lights.push({ dx: 4 + rnd() * (w - 8), dy: 8 + rnd() * (h - 18), on: rnd() > 0.32 });
+        buildings.push(b);
+        x += w + 3 + rnd() * 8;
+      }
+    }
+
+    function carPoint(px, py, ang, ox, oy, s) {
+      return { x: ox + (px * Math.cos(ang) - py * Math.sin(ang)) * s, y: oy + (px * Math.sin(ang) + py * Math.cos(ang)) * s };
+    }
+
+    function drawCar(g, x, y, ang, s) {
+      g.save();
+      g.translate(x, y);
+      g.rotate(ang);
+      g.scale(s, s);
+      // 언더 네온
+      g.save(); g.globalCompositeOperation = 'lighter';
+      const ug = g.createLinearGradient(-76, 0, 76, 0);
+      ug.addColorStop(0, 'rgba(255,46,166,0)'); ug.addColorStop(.28, 'rgba(255,46,166,.55)');
+      ug.addColorStop(.72, 'rgba(49,242,255,.55)'); ug.addColorStop(1, 'rgba(49,242,255,0)');
+      g.fillStyle = ug; g.beginPath(); g.ellipse(0, 26, 78, 9, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+      // 헤드라이트 빛줄기
+      g.save(); g.globalCompositeOperation = 'lighter';
+      const hg = g.createLinearGradient(66, 0, 190, 0);
+      hg.addColorStop(0, 'rgba(255,244,190,.34)'); hg.addColorStop(1, 'rgba(255,244,190,0)');
+      g.fillStyle = hg; g.beginPath(); g.moveTo(62, 2); g.lineTo(190, -16); g.lineTo(190, 34); g.lineTo(62, 12); g.closePath(); g.fill();
+      g.restore();
+      // 차체 실루엣
+      g.beginPath();
+      g.moveTo(-72, 12);
+      g.quadraticCurveTo(-76, 2, -56, 0);
+      g.lineTo(-38, -1);
+      g.quadraticCurveTo(-26, -20, 0, -22);
+      g.quadraticCurveTo(24, -22, 38, -4);
+      g.lineTo(60, -1);
+      g.quadraticCurveTo(74, 2, 72, 11);
+      g.lineTo(62, 16);
+      g.lineTo(-62, 16);
+      g.closePath();
+      g.fillStyle = '#06030f'; g.fill();
+      g.save();
+      g.shadowColor = '#31f2ff'; g.shadowBlur = 14;
+      const rim = g.createLinearGradient(-72, 0, 72, 0);
+      rim.addColorStop(0, '#ff2ea6'); rim.addColorStop(.55, '#b06bff'); rim.addColorStop(1, '#31f2ff');
+      g.strokeStyle = rim; g.lineWidth = 1.8; g.stroke();
+      g.restore();
+      // 스포일러
+      g.fillStyle = '#0b0620';
+      g.fillRect(-76, -8, 14, 4);
+      g.fillRect(-68, -8, 4, 10);
+      // 창문
+      g.beginPath();
+      g.moveTo(-24, -4); g.quadraticCurveTo(-14, -18, 2, -18);
+      g.quadraticCurveTo(20, -18, 32, -4); g.closePath();
+      g.fillStyle = 'rgba(49,242,255,.20)'; g.fill();
+      g.strokeStyle = 'rgba(49,242,255,.55)'; g.lineWidth = 1; g.stroke();
+      // 바퀴
+      [[-42, 16], [42, 16]].forEach(function (w) {
+        g.beginPath(); g.arc(w[0], w[1], 12, 0, Math.PI * 2);
+        g.fillStyle = '#020108'; g.fill();
+        g.strokeStyle = 'rgba(255,46,166,.75)'; g.lineWidth = 1.6; g.stroke();
+        g.beginPath(); g.arc(w[0], w[1], 4.5, 0, Math.PI * 2);
+        g.strokeStyle = 'rgba(49,242,255,.65)'; g.lineWidth = 1.4; g.stroke();
+      });
+      // 테일램프
+      g.save(); g.shadowColor = '#ff2ea6'; g.shadowBlur = 12; g.fillStyle = '#ff2ea6';
+      g.fillRect(-73, 0, 5, 5); g.restore();
+      g.restore();
+    }
+
+    function drawStreet(t, step) {
+      const g = ctx;
+      const hz = H * 0.58;
+      const sky = g.createLinearGradient(0, 0, 0, hz);
+      sky.addColorStop(0, '#050014'); sky.addColorStop(.55, '#1c0539'); sky.addColorStop(1, '#4c0f66');
+      g.fillStyle = sky; g.fillRect(0, 0, W, hz);
+      const glow = g.createRadialGradient(W * 0.72, hz * 0.72, 4, W * 0.72, hz * 0.72, W * 0.58);
+      glow.addColorStop(0, 'rgba(255,46,166,.55)'); glow.addColorStop(.42, 'rgba(255,46,166,.16)'); glow.addColorStop(1, 'rgba(255,46,166,0)');
+      g.fillStyle = glow; g.fillRect(0, 0, W, hz);
+      g.fillStyle = 'rgba(255,255,255,.55)';
+      for (let i = 0; i < 18; i++) {
+        const sx = ((i * 73) % 97) / 97 * W, sy = ((i * 31) % 41) / 41 * hz * 0.55;
+        g.fillRect(sx, sy, 1.4, 1.4);
+      }
+      for (let i = 0; i < buildings.length; i++) {
+        const b = buildings[i];
+        const by = hz - b.h;
+        g.fillStyle = '#0a0420'; g.fillRect(b.x, by, b.w, b.h);
+        g.save(); g.shadowColor = b.col; g.shadowBlur = 9; g.strokeStyle = b.col; g.globalAlpha = .85; g.lineWidth = 1.4;
+        g.beginPath(); g.moveTo(b.x, by); g.lineTo(b.x + b.w, by); g.stroke();
+        g.restore();
+        for (let j = 0; j < b.lights.length; j++) {
+          const l = b.lights[j]; if (!l.on) continue;
+          g.globalAlpha = .5; g.fillStyle = b.col;
+          g.fillRect(b.x + l.dx, by + l.dy, 3, 4);
+        }
+        g.globalAlpha = 1;
+      }
+      const road = g.createLinearGradient(0, hz, 0, H);
+      road.addColorStop(0, '#1d0b35'); road.addColorStop(.5, '#0b0418'); road.addColorStop(1, '#04020a');
+      g.fillStyle = road; g.fillRect(0, hz, W, H - hz);
+      g.save(); g.shadowColor = '#31f2ff'; g.shadowBlur = 16; g.strokeStyle = 'rgba(49,242,255,.75)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0, hz); g.lineTo(W, hz); g.stroke(); g.restore();
+      const cxp = W * 0.5;
+      for (let i = 0; i < 7; i++) {
+        const p = ((i / 7) + ((t / 1300) % (1 / 7)));
+        const yy = hz + (H - hz) * p * p;
+        const hh = 2 + 12 * p * p;
+        const ww = 3 + 54 * p;
+        g.globalAlpha = 0.12 + 0.5 * p;
+        g.fillStyle = '#ffe6a8';
+        g.fillRect(cxp - ww / 2, yy, ww, hh);
+      }
+      g.globalAlpha = 1;
+      g.strokeStyle = 'rgba(255,46,166,.42)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(cxp - 10, hz); g.lineTo(-24, H); g.moveTo(cxp + 10, hz); g.lineTo(W + 24, H); g.stroke();
+      // 스키드 마크(뒤바퀴 자취)
+      if (trail.length > 1) {
+        g.lineCap = 'round';
+        for (let pass = 0; pass < 2; pass++) {
+          g.beginPath();
+          for (let i = 0; i < trail.length; i++) {
+            const pt = trail[i][pass];
+            if (i === 0) g.moveTo(pt.x, pt.y); else g.lineTo(pt.x, pt.y);
+          }
+          g.strokeStyle = 'rgba(10,6,20,.55)'; g.lineWidth = 7; g.stroke();
+          g.strokeStyle = 'rgba(255,46,166,.20)'; g.lineWidth = 2; g.stroke();
+        }
+      }
+      // 스포츠카
+      const p = Math.min(1, t / T.CAKE);
+      const ease = 1 - Math.pow(1 - p, 2.2);
+      const s = Math.min(1.05, Math.max(.78, W / 390));
+      const carX = W * (-0.10 + 1.10 * ease);
+      const carY = H * 0.735 + Math.sin(t / 62) * 1.4;
+      const ang = (-7 + 30 * Math.sin(Math.min(1, p * 1.02) * Math.PI)) * Math.PI / 180;
+      drawCar(g, carX, carY, ang, s);
+      const rw1 = carPoint(-42, 16, ang, carX, carY, s);
+      const rw2 = carPoint(42, 16, ang, carX, carY, s);
+      trail.push([rw1, rw2]);
+      if (trail.length > 26) trail.shift();
+      // 타이어 연기
+      if (p < 0.96) {
+        const emit = 3 + Math.floor(rand() * 3);
+        for (let i = 0; i < emit; i++) {
+          const rw = (i % 2 === 0) ? rw1 : rw2;
+          smoke.push({
+            x: rw.x + (rand() - .5) * 12, y: rw.y + (rand() - .5) * 8,
+            vx: -1.0 - rand() * 2.4, vy: -0.25 - rand() * 1.2,
+            r: 5 + rand() * 9, gr: 0.32 + rand() * 0.5,
+            a: 0.30 + rand() * 0.26, life: 0, max: 480 + rand() * 520,
+            hue: rand() < 0.22 ? 'pink' : (rand() < 0.22 ? 'cyan' : 'white')
+          });
+        }
+        if (smoke.length > 260) smoke.splice(0, smoke.length - 260);
+        if (rand() < 0.5) sparks.push({ x: rw2.x, y: rw2.y, vx: -2 - rand() * 3, vy: -1 - rand() * 2.4, life: 0, max: 240 + rand() * 200 });
+      }
+      for (let i = smoke.length - 1; i >= 0; i--) {
+        const q = smoke[i];
+        q.life += step * 16.7;
+        q.x += q.vx * step; q.y += q.vy * step;
+        q.vx *= Math.pow(.986, step); q.vy -= 0.004 * step;
+        q.r += q.gr * step;
+        if (q.life > q.max || q.x < -60) { smoke.splice(i, 1); continue; }
+        const a = q.a * Math.max(0, 1 - q.life / q.max);
+        g.fillStyle = q.hue === 'pink' ? 'rgba(255,120,220,' + a.toFixed(3) + ')'
+          : q.hue === 'cyan' ? 'rgba(120,236,255,' + a.toFixed(3) + ')'
+          : 'rgba(228,230,252,' + a.toFixed(3) + ')';
+        g.beginPath(); g.arc(q.x, q.y, q.r, 0, Math.PI * 2); g.fill();
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const q = sparks[i];
+        q.life += step * 16.7;
+        q.x += q.vx * step; q.y += q.vy * step; q.vy += 0.05 * step;
+        if (q.life > q.max) { sparks.splice(i, 1); continue; }
+        g.globalAlpha = Math.max(0, 1 - q.life / q.max);
+        g.fillStyle = '#ffd166';
+        g.fillRect(q.x, q.y, 2.2, 2.2);
+      }
+      g.globalAlpha = 1;
+    }
+
+    function spawnCandleSmoke() {
+      wisp = [];
+      if (!root || !cakeBox) return;
+      const rr = root.getBoundingClientRect();
+      const cr = cakeBox.getBoundingClientRect();
+      const tips = [[103, 12], [130, 6], [157, 12]];
+      for (let k = 0; k < tips.length; k++) {
+        const tx = (cr.left - rr.left) + (tips[k][0] / 260) * cr.width;
+        const ty = (cr.top - rr.top) + (tips[k][1] / 230) * cr.height;
+        for (let i = 0; i < 15; i++) {
+          wisp.push({
+            x: tx + (rand() - .5) * 5, y: ty,
+            vx: 0.15 + (rand() - .5) * 0.5, vy: -0.6 - rand() * 0.9,
+            r: 2.4 + rand() * 3.6, gr: 0.075 + rand() * 0.12,
+            a: 0.45 + rand() * 0.32, life: 0, max: 420 + rand() * 420, delay: i * 16 + rand() * 40
+          });
+        }
+      }
+    }
+
+    function stepWindFx(step, t) {
+      const g = fxc; if (!g) return;
+      g.clearRect(0, 0, W, H);
+      if (phase === 'cake') {
+        if (rand() < 0.75) wind.push({ x: W + 30, y: H * 0.18 + rand() * H * 0.52, len: 30 + rand() * 70, v: 15 + rand() * 18, a: 0.10 + rand() * 0.22 });
+        if (wind.length > 30) wind.splice(0, wind.length - 30);
+      }
+      for (let i = wind.length - 1; i >= 0; i--) {
+        const q = wind[i];
+        q.x -= q.v * step;
+        if (q.x + q.len < -10) { wind.splice(i, 1); continue; }
+        g.globalAlpha = q.a;
+        g.strokeStyle = '#c8f6ff'; g.lineWidth = 1.3;
+        g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + q.len, q.y + 3); g.stroke();
+      }
+      g.globalAlpha = 1;
+      for (let i = wisp.length - 1; i >= 0; i--) {
+        const q = wisp[i];
+        if (q.delay > 0) { q.delay -= step * 16.7; continue; }
+        q.life += step * 16.7;
+        q.x += q.vx * step; q.y += q.vy * step;
+        q.vy *= Math.pow(.992, step); q.r += q.gr * step;
+        if (q.life > q.max) { wisp.splice(i, 1); continue; }
+        const a = q.a * Math.max(0, 1 - q.life / q.max) * Math.min(1, q.life / 90);
+        g.fillStyle = 'rgba(236,238,250,' + a.toFixed(3) + ')';
+        g.beginPath(); g.arc(q.x, q.y, q.r, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    function frame(now) {
+      raf = requestAnimationFrame(frame);
+      if (frozen || phase === 'idle') { lastNow = now; return; }
+      const t = now - t0;
+      const step = Math.max(0.2, Math.min(3.2, ((now - lastNow) / 16.7) || 1));
+      lastNow = now;
+      if (ctx) {
+        ctx.clearRect(0, 0, W, H);
+        if (phase === 'drive') drawStreet(t, step);
+      }
+      if (phase === 'drive' || phase === 'cake') stepWindFx(step, t);
+    }
+
+    function resetState() {
+      smoke = []; sparks = []; wind = []; wisp = []; trail = [];
+      frozen = false;
+    }
+
+    function finish() {
+      clearTimers();
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      if (root) { root.hidden = true; root.classList.remove('is-out'); root.removeAttribute('data-phase'); }
+      if (stage) stage.classList.remove('is-cinematic', 'is-freeze');
+      if (cakeBox) cakeBox.classList.remove('is-wind', 'is-out');
+      if (titleEl) titleEl.classList.remove('is-slam');
+      if (flashEl) flashEl.classList.remove('is-flash');
+      phase = 'idle'; frozen = false;
+    }
+
+    function stop() {
+      finish();
+      resetState();
+    }
+
+    function start(payload, opts) {
+      opts = opts || {};
+      if (!root || !ctx) { if (opts.onDone) opts.onDone(); return; }
+      stop();
+      ensureCake();
+      resetState();
+      if (nameEl) nameEl.textContent = String(payload && payload.to ? payload.to : '');
+      root.hidden = false;
+      root.classList.remove('is-out');
+      stage.classList.add('is-cinematic');
+      setPhase('drive');
+      resize();
+      t0 = performance.now(); lastNow = t0;
+      raf = requestAnimationFrame(frame);
+
+      pushTimer(function () { setPhase('cake'); if (cakeBox) cakeBox.classList.add('is-wind'); }, T.CAKE);
+      pushTimer(function () {
+        if (cakeBox) { cakeBox.classList.remove('is-wind'); cakeBox.classList.add('is-out'); }
+        spawnCandleSmoke();
+      }, T.BLOW);
+      pushTimer(function () {
+        setPhase('freeze'); frozen = true;
+        stage.classList.add('is-freeze');
+        if (flashEl) { flashEl.classList.remove('is-flash'); void flashEl.offsetWidth; flashEl.classList.add('is-flash'); }
+      }, T.FREEZE);
+      pushTimer(function () {
+        setPhase('slam'); if (titleEl) titleEl.classList.add('is-slam');
+      }, T.SLAM);
+      pushTimer(function () {
+        setPhase('color'); stage.classList.remove('is-freeze');
+        if (opts.onColor) opts.onColor();
+      }, T.COLOR);
+      pushTimer(function () {
+        if (root) root.classList.add('is-out');
+        stage.classList.remove('is-cinematic');
+        if (opts.onReveal) opts.onReveal();
+      }, T.OUT);
+      pushTimer(function () {
+        finish();
+        if (opts.onDone) opts.onDone();
+      }, T.DONE);
+    }
+
+    window.addEventListener('resize', function () {
+      if (phase === 'drive' || phase === 'cake') resize();
+    });
+
+    return { start: start, stop: stop };
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════
      컨페티 (canvas)
      ══════════════════════════════════════════════════════════════════ */
   const Confetti = (function () {
@@ -1086,12 +1585,15 @@
     const PALETTES = {
       ruby: ['#ffd166', '#ff8fab', '#ffffff', '#ffb347', '#ff5c8a', '#7df3d8'],
       cream: ['#e5484d', '#ffb347', '#6ec6b8', '#9a7bff', '#ffd166', '#ff8fab'],
-      gold: ['#f6c86a', '#ffe6a8', '#ffffff', '#8fa8ff', '#ffd166', '#e0b3ff']
+      gold: ['#f6c86a', '#ffe6a8', '#ffffff', '#8fa8ff', '#ffd166', '#e0b3ff'],
+      drift: ['#31f2ff', '#ff2ea6', '#ffffff', '#ffe6a8', '#a56bff', '#7df3d8']
     };
     function resize() {
       if (!ctx) return;
       dpr = Math.min(2, window.devicePixelRatio || 1);
-      W = window.innerWidth; H = window.innerHeight;
+      const r = canvas.getBoundingClientRect();
+      W = Math.round(r.width) || window.innerWidth;
+      H = Math.round(r.height) || window.innerHeight;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
@@ -1159,7 +1661,7 @@
       lastSpawn = 0;
       burst(160);
     }
-    return { start: start, burst: function (n) { burst(n); } };
+    return { start: start, burst: function (n) { burst(n); }, refresh: function () { resize(); } };
   })();
 
   /* ══════════════════════════════════════════════════════════════════
