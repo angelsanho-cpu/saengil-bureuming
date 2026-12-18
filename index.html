@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c2184a">
+<meta name="description" content="이름만 넣으면 세상에 하나뿐인 생일 노래가 도착합니다. 카톡 링크 한 번으로 열리는, 이름을 불러주는 생일 노래 카드 — 생일부르밍.">
+<title>생일부르밍 · 이름을 불러주는 생일 노래 카드</title>
+<link rel="canonical" href="https://angelsanho-cpu.github.io/saengil-bureuming/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="생일부르밍">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="생일부르밍 · 이름을 불러주는 생일 노래 카드">
+<meta property="og:description" content="이름만 넣으면, 세상에 하나뿐인 생일 노래가 도착합니다. 한 번 탭하면 노래와 케이크가 터져요.">
+<meta property="og:url" content="https://angelsanho-cpu.github.io/saengil-bureuming/">
+<meta property="og:image" content="https://angelsanho-cpu.github.io/saengil-bureuming/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="촛불이 켜진 케이크와 함께 '생일부르밍 — 이름만 넣으면, 세상에 하나뿐인 생일 노래가 도착합니다' 문구가 적힌 배너">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="생일부르밍 · 이름을 불러주는 생일 노래 카드">
+<meta name="twitter:description" content="이름만 넣으면, 세상에 하나뿐인 생일 노래가 도착합니다.">
+<meta name="twitter:image" content="https://angelsanho-cpu.github.io/saengil-bureuming/og.png">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="fonts/pretendard/pretendard.css">
+<link rel="stylesheet" href="style.css?v=1">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름만 넣으면 이름을 불러주는 생일 노래와 케이크 카드가 카톡 링크로 도착하는 무료 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}</script>
+</head>
+<body>
+
+<!-- ═══════════════ 만들기 모드 ═══════════════ -->
+<div id="view-create" class="view" hidden>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="생일부르밍 홈">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 20h16a1 1 0 0 0 1-1v-4H3v4a1 1 0 0 0 1 1Zm1-7h14v-2.2a2 2 0 0 0-1.6-1.96V7a1 1 0 0 0-1-1h-1V4a1 1 0 0 0-2 0v2h-1V4a1 1 0 0 0-2 0v2H9V4a1 1 0 0 0-2 0v2H6a1 1 0 0 0-1 1v1.84A2 2 0 0 0 3.4 10.8V13h1.6Z" fill="currentColor"/><circle cx="8.5" cy="14.5" r="1" fill="#c2184a"/><circle cx="12" cy="13.6" r="1" fill="#c2184a"/><circle cx="15.5" cy="14.5" r="1" fill="#c2184a"/></svg>
+      </span>
+      <span class="brand-name">생일부르밍</span>
+    </a>
+    <button id="btn-open-upgrade" class="pill-btn" type="button">✨ AI 맞춤곡 <span class="tag-soon">준비 중</span></button>
+  </header>
+
+  <main class="create-main">
+    <section class="hero">
+      <p class="eyebrow"><span class="eyebrow-dot"></span>이름을 불러주는 생일 노래 카드</p>
+      <h1>이름만 넣으면,<br><span class="txt-grad">세상에 하나뿐인<br>생일 노래</span>가 도착해요</h1>
+      <p class="hero-sub">받는 사람은 앱 설치 없이 <b>한 번 탭</b>으로 노래·케이크·편지를 만나요.</p>
+    </section>
+
+    <!-- 실시간 카드 미리보기 + 미리듣기 -->
+    <section class="stage" aria-label="카드 미리보기">
+      <div id="preview-card" class="gift-card" data-theme="ruby">
+        <div class="gc-shine" aria-hidden="true"></div>
+        <div class="gc-top">
+          <span class="gc-to-label">TO.</span>
+          <span class="gc-brand">🎂 생일부르밍</span>
+        </div>
+        <div class="gc-body">
+          <p class="gc-to" id="gc-to">받는 사람</p>
+          <h2 class="gc-title" id="gc-title">생일 축하해!</h2>
+          <p class="gc-msg" id="gc-msg">한 줄 사연이 여기에 담겨요</p>
+        </div>
+        <div class="gc-foot">
+          <span class="gc-from" id="gc-from">— 보내는 사람</span>
+          <span class="gc-note" id="gc-note">🎵 따뜻한 어쿠스틱 팝</span>
+        </div>
+        <div class="gc-progress" aria-hidden="true"><span id="gc-progress-fill"></span></div>
+      </div>
+
+      <div class="preview-row">
+        <button id="btn-preview" class="btn btn-preview" type="button">
+          <span class="pv-ico" id="pv-ico">▶</span><span id="pv-label">미리듣기</span>
+        </button>
+        <p class="preview-status" id="preview-status">누르면 이름을 불러주는 인사와 노래가 바로 나와요</p>
+      </div>
+    </section>
+
+    <!-- 입력 -->
+    <section class="panel">
+      <div class="field">
+        <label class="lbl" for="in-to">받는 사람 이름 <span class="req">필수</span></label>
+        <input id="in-to" type="text" maxlength="12" placeholder="예: 지민, 엄마" autocomplete="off" enterkeyhint="next">
+        <p class="hint" id="hint-to">이름을 넣으면 “지민아”처럼 다정하게 불러드려요.</p>
+      </div>
+      <div class="field">
+        <label class="lbl" for="in-from">보내는 사람 <span class="opt">선택</span></label>
+        <input id="in-from" type="text" maxlength="12" placeholder="예: 수아" autocomplete="off" enterkeyhint="next">
+      </div>
+      <div class="field">
+        <label class="lbl" for="in-msg">한 줄 사연 <span class="opt">선택</span></label>
+        <input id="in-msg" type="text" maxlength="60" placeholder="예: 올해도 건강하고 매일 웃자!" autocomplete="off" enterkeyhint="done">
+        <p class="hint hint-right"><span id="msg-count">0</span> / 60</p>
+      </div>
+    </section>
+
+    <!-- 노래 선택 -->
+    <section class="panel">
+      <h2 class="sec-title">🎵 생일 노래 고르기</h2>
+      <div class="song-list" id="song-list">
+        <button class="song-opt is-on" type="button" data-song="acoustic">
+          <span class="song-ico">🎸</span>
+          <span class="song-meta">
+            <b>따뜻한 어쿠스틱 팝</b>
+            <small>우쿨렐레·기타, 밝고 사랑스러운 82초</small>
+          </span>
+          <span class="song-play" data-role="song-toggle" aria-hidden="true">▶</span>
+        </button>
+        <button class="song-opt" type="button" data-song="musicbox">
+          <span class="song-ico">🌙</span>
+          <span class="song-meta">
+            <b>몽글몽글 오르골·로파이</b>
+            <small>오르골·피아노, 포근한 밤의 100초</small>
+          </span>
+          <span class="song-play" data-role="song-toggle" aria-hidden="true">▶</span>
+        </button>
+      </div>
+      <p class="hint song-hint">곡을 누르면 선택되고 <b>바로 미리듣기</b>가 시작돼요.</p>
+    </section>
+
+    <!-- 테마 선택 -->
+    <section class="panel">
+      <h2 class="sec-title">🎨 카드 테마</h2>
+      <div class="theme-row" id="theme-row" role="radiogroup" aria-label="카드 테마">
+        <button class="theme-opt is-on" type="button" data-theme="ruby" role="radio" aria-checked="true">
+          <span class="sw sw-ruby" aria-hidden="true"></span>루비 파티
+        </button>
+        <button class="theme-opt" type="button" data-theme="cream" role="radio" aria-checked="false">
+          <span class="sw sw-cream" aria-hidden="true"></span>포근 크림
+        </button>
+        <button class="theme-opt" type="button" data-theme="gold" role="radio" aria-checked="false">
+          <span class="sw sw-gold" aria-hidden="true"></span>미드나잇 골드
+        </button>
+      </div>
+    </section>
+
+    <!-- 무료 수정 카운터 + 공유 리워드 -->
+    <section class="panel edit-panel" id="edit-panel">
+      <div class="edit-row">
+        <div class="edit-copy">
+          <b class="edit-title">무료 수정 <span class="edit-badge" id="edit-badge">2회 남음</span></b>
+          <p class="hint" id="edit-hint">선물 링크를 만든 뒤에도 이름·사연·테마를 2번까지 고칠 수 있어요.</p>
+        </div>
+      </div>
+      <div class="reward-box" id="reward-box">
+        <div class="reward-copy">
+          <span class="reward-emoji" aria-hidden="true">💌</span>
+          <span><b>카톡·링크로 공유하면 수정 +1회</b><small>공유할 때마다가 아니라, 이 카드에 딱 한 번 충전돼요.</small></span>
+        </div>
+        <button class="btn btn-mini" id="btn-share-mini" type="button">공유하고 +1 받기</button>
+      </div>
+    </section>
+
+    <!-- 링크 결과 / 공유 -->
+    <section class="panel share-panel" id="share-panel" hidden>
+      <h2 class="sec-title">🎁 선물 링크가 준비됐어요!</h2>
+      <p class="hint share-lede" id="share-lede">이 링크를 카톡으로 보내면, 받는 사람이 한 번 탭하는 순간 노래와 케이크가 터져요.</p>
+      <div class="link-box">
+        <input id="link-out" type="text" readonly aria-label="선물 링크">
+        <button class="btn btn-copy" id="btn-copy" type="button">복사</button>
+      </div>
+      <button class="btn btn-kakao" id="btn-share" type="button">💬 카톡·링크로 공유하기</button>
+      <a class="btn btn-ghost" id="btn-open-link" href="#" target="_blank" rel="noopener">받는 사람 화면 미리보기 →</a>
+    </section>
+
+    <!-- 유료 업그레이드 티저 -->
+    <section class="upgrade-card" id="upgrade-card">
+      <div class="up-head">
+        <span class="up-flag">곧 정식 오픈</span>
+        <h2>이름만 불렀다면, 이번엔 <span class="txt-grad">진짜 AI 맞춤곡</span>으로</h2>
+        <p>사연을 가사로 써서 노래로 불러주는 프리미엄 티어를 준비하고 있어요. 지금은 무료 생일 노래를 먼저 만나보세요.</p>
+      </div>
+      <div class="up-tiers">
+        <div class="up-tier"><b>2,900원</b><span>AI 맞춤곡 1곡</span></div>
+        <div class="up-tier is-hot"><em>추천</em><b>4,900원</b><span>사연 3줄·사진</span></div>
+        <div class="up-tier"><b>9,900원</b><span>영구보관·MP3</span></div>
+      </div>
+      <button class="btn btn-upgrade-more" id="btn-open-upgrade-2" type="button">티어 자세히 보기</button>
+    </section>
+
+    <footer class="footer">
+      <p class="foot-ai">🎵 생일부르밍의 노래와 가사는 <b>생성형 AI</b>로 만든 템플릿이며, 받는 사람의 이름은 음성 안내(TTS)로 불러드려요. AI가 만든 콘텐츠임을 안내드립니다.</p>
+      <p class="foot-privacy">🔒 카드 내용은 서버에 저장되지 않고 링크 주소에만 담겨 전달돼요.</p>
+      <p class="foot-copy">© 2026 생일부르밍</p>
+    </footer>
+  </main>
+
+  <!-- 하단 고정 버튼 -->
+  <div class="action-bar" id="action-bar">
+    <button class="btn btn-primary btn-lg" id="btn-primary" type="button">🎁 선물 링크 만들기</button>
+  </div>
+</div>
+
+<!-- ═══════════════ 받는 사람 모드 ═══════════════ -->
+<div id="view-receive" class="view" hidden>
+
+  <!-- 1탭 전: 봉투 -->
+  <section id="stage-envelope" class="env-stage" data-theme="ruby">
+    <div class="env-orb env-orb-a" aria-hidden="true"></div>
+    <div class="env-orb env-orb-b" aria-hidden="true"></div>
+    <div class="env-sparkles" aria-hidden="true"></div>
+    <header class="env-brand"><span class="brand-mark">🎂</span> 생일부르밍</header>
+    <div class="env-content">
+      <p class="env-eyebrow">🎉 생일 카드가 도착했어요</p>
+      <div class="envelope" id="envelope" aria-hidden="true">
+        <div class="env-back"></div>
+        <div class="env-letter">
+          <span class="env-letter-to">To.</span>
+          <span class="env-letter-name" id="env-to">지민</span>
+          <span class="env-letter-from" id="env-from-in">from. 수아</span>
+        </div>
+        <div class="env-front"></div>
+        <div class="env-flap"></div>
+        <div class="env-seal">🎂</div>
+      </div>
+      <p class="env-from" id="env-from">수아가 보낸 생일 선물</p>
+      <button id="btn-open" class="btn btn-open" type="button">🎁 봉투 열기</button>
+      <p class="env-note">한 번 탭하면 생일 노래가 시작돼요</p>
+    </div>
+  </section>
+
+  <!-- 1탭 후: 축하 화면 -->
+  <section id="stage-celebrate" class="cel-stage" data-theme="ruby" hidden>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+
+    <div class="silent-badge" id="silent-badge" role="note">
+      <span>🔇 아이폰 무음 모드면 소리가 안 들려요 — 옆면 무음 스위치를 켜 주세요</span>
+      <button id="btn-close-silent" type="button" aria-label="안내 닫기">×</button>
+    </div>
+
+    <main class="cel-main">
+      <p class="cel-eyebrow">🎉 HAPPY BIRTHDAY</p>
+      <h1 class="cel-title" id="cel-title">지민아,<br>생일 축하해!</h1>
+
+      <!-- 케이크 -->
+      <div class="cake-wrap" id="cake-wrap" aria-hidden="true">
+        <svg viewBox="0 0 260 230" class="cake-svg" role="img" aria-label="촛불이 켜진 생일 케이크">
+          <defs>
+            <linearGradient id="tier1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffe9cc"/><stop offset="1" stop-color="#f3c489"/>
+            </linearGradient>
+            <linearGradient id="tier2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffd9d2"/><stop offset="1" stop-color="#f2a99e"/>
+            </linearGradient>
+            <linearGradient id="icing" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fffdf8"/><stop offset="1" stop-color="#ffeeda"/>
+            </linearGradient>
+            <radialGradient id="flame" cx="50%" cy="65%" r="60%">
+              <stop offset="0" stop-color="#fffbe0"/><stop offset=".55" stop-color="#ffb347"/><stop offset="1" stop-color="#ff6a3d"/>
+            </radialGradient>
+            <filter id="flameBlur" x="-80%" y="-80%" width="260%" height="260%">
+              <feGaussianBlur stdDeviation="7"/>
+            </filter>
+          </defs>
+          <!-- 받침 접시와 그림자 -->
+          <ellipse cx="130" cy="208" rx="98" ry="11" fill="rgba(0,0,0,.25)"/>
+          <ellipse cx="130" cy="192" rx="108" ry="17" fill="#efdccb"/>
+          <ellipse cx="130" cy="187" rx="94" ry="12" fill="#fff8ef"/>
+          <!-- 아래 단 -->
+          <rect x="48" y="124" width="164" height="62" rx="14" fill="url(#tier1)"/>
+          <rect x="48" y="158" width="164" height="5" fill="rgba(255,255,255,.45)"/>
+          <!-- 아래 단 아이싱 -->
+          <rect x="46" y="114" width="168" height="26" rx="13" fill="url(#icing)"/>
+          <circle cx="63" cy="137" r="10" fill="#fffaf2"/><circle cx="86" cy="139" r="13" fill="#fffaf2"/>
+          <circle cx="109" cy="136" r="9" fill="#fffaf2"/><circle cx="132" cy="140" r="14" fill="#fffaf2"/>
+          <circle cx="156" cy="137" r="10" fill="#fffaf2"/><circle cx="179" cy="139" r="12" fill="#fffaf2"/>
+          <circle cx="199" cy="136" r="8" fill="#fffaf2"/>
+          <!-- 위 단 -->
+          <rect x="76" y="84" width="108" height="42" rx="12" fill="url(#tier2)"/>
+          <!-- 위 단 아이싱 -->
+          <rect x="74" y="74" width="112" height="22" rx="11" fill="url(#icing)"/>
+          <circle cx="88" cy="93" r="8" fill="#fffaf2"/><circle cx="105" cy="95" r="10" fill="#fffaf2"/>
+          <circle cx="123" cy="92" r="7" fill="#fffaf2"/><circle cx="141" cy="96" r="11" fill="#fffaf2"/>
+          <circle cx="160" cy="93" r="8" fill="#fffaf2"/><circle cx="175" cy="95" r="9" fill="#fffaf2"/>
+          <!-- 스프링클 -->
+          <rect x="64" y="150" width="9" height="4" rx="2" fill="#ff7fa3" transform="rotate(-24 68 152)"/>
+          <rect x="92" y="168" width="9" height="4" rx="2" fill="#6ec6b8" transform="rotate(18 96 170)"/>
+          <rect x="122" y="149" width="9" height="4" rx="2" fill="#ffc24b" transform="rotate(30 126 151)"/>
+          <rect x="153" y="166" width="9" height="4" rx="2" fill="#9a7bff" transform="rotate(-16 157 168)"/>
+          <rect x="180" y="150" width="9" height="4" rx="2" fill="#ff7fa3" transform="rotate(22 184 152)"/>
+          <rect x="90" y="105" width="8" height="4" rx="2" fill="#ffc24b" transform="rotate(-20 94 107)"/>
+          <rect x="120" y="112" width="8" height="4" rx="2" fill="#ff7fa3" transform="rotate(15 124 114)"/>
+          <rect x="150" y="104" width="8" height="4" rx="2" fill="#6ec6b8" transform="rotate(-28 154 106)"/>
+          <!-- 초 3개 -->
+          <g>
+            <rect x="99" y="42" width="8" height="34" rx="3" fill="#ff9fb5"/>
+            <rect x="99" y="49" width="8" height="4" fill="#fff" opacity=".75"/>
+            <rect x="99" y="60" width="8" height="4" fill="#fff" opacity=".75"/>
+            <rect x="126" y="38" width="8" height="38" rx="3" fill="#ffd166"/>
+            <rect x="126" y="46" width="8" height="4" fill="#fff" opacity=".75"/>
+            <rect x="126" y="58" width="8" height="4" fill="#fff" opacity=".75"/>
+            <rect x="153" y="42" width="8" height="34" rx="3" fill="#8fd9cc"/>
+            <rect x="153" y="49" width="8" height="4" fill="#fff" opacity=".75"/>
+            <rect x="153" y="60" width="8" height="4" fill="#fff" opacity=".75"/>
+          </g>
+          <!-- 불꽃 빛 번짐 -->
+          <g filter="url(#flameBlur)" opacity=".85">
+            <circle cx="103" cy="26" r="12" fill="#ffc76e"/>
+            <circle cx="130" cy="22" r="13" fill="#ffc76e"/>
+            <circle cx="157" cy="26" r="12" fill="#ffc76e"/>
+          </g>
+          <!-- 불꽃 (애니메이션) -->
+          <g class="flame flame-a">
+            <path d="M103 42 C94 37 95 26 103 15 C111 26 112 37 103 42 Z" fill="url(#flame)"/>
+            <ellipse cx="103" cy="33" rx="3" ry="5" fill="#fff8cf" opacity=".85"/>
+          </g>
+          <g class="flame flame-b">
+            <path d="M130 38 C120 32 121 20 130 8 C139 20 140 32 130 38 Z" fill="url(#flame)"/>
+            <ellipse cx="130" cy="28" rx="3.4" ry="5.6" fill="#fff8cf" opacity=".85"/>
+          </g>
+          <g class="flame flame-c">
+            <path d="M157 42 C148 37 149 26 157 15 C165 26 166 37 157 42 Z" fill="url(#flame)"/>
+            <ellipse cx="157" cy="33" rx="3" ry="5" fill="#fff8cf" opacity=".85"/>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 한 줄 사연 -->
+      <div class="msg-card" id="msg-card" hidden>
+        <p class="msg-text" id="cel-msg"></p>
+        <p class="msg-from" id="cel-from"></p>
+      </div>
+
+      <!-- 가사 윈도우 -->
+      <div class="lyric-box" id="lyric-box" aria-live="off">
+        <p class="lyric-prev" id="lyric-prev"></p>
+        <p class="lyric-cur" id="lyric-cur">노래를 준비하고 있어요…</p>
+        <p class="lyric-next" id="lyric-next"></p>
+      </div>
+
+      <!-- 플레이어 -->
+      <div class="player-row">
+        <button class="btn btn-round" id="btn-playpause" type="button" aria-label="일시정지">⏸</button>
+        <div class="progress" id="progress" role="slider" aria-label="재생 위치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <span class="time-label" id="time-label">0:00</span>
+      </div>
+      <button class="btn btn-replay" id="btn-replay" type="button">↻ 처음부터 다시 듣기</button>
+
+      <p class="cel-ai-note">🎵 노래와 가사는 생성형 AI로 만든 템플릿이에요. 받는 사람 이름은 음성 안내로 불러드려요.</p>
+    </main>
+
+    <!-- 하단 상시 바이럴 버튼 -->
+    <div class="viral-bar">
+      <a class="btn btn-viral" id="btn-viral" href="./">🎂 나도 친구에게 생일 노래 만들어주기</a>
+    </div>
+  </section>
+</div>
+
+<!-- ═══════════════ 유료 업그레이드 안내 모달 ═══════════════ -->
+<div class="modal" id="modal-upgrade" hidden>
+  <div class="modal-backdrop" data-close="modal-upgrade"></div>
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="up-modal-title">
+    <button class="modal-close" type="button" data-close="modal-upgrade" aria-label="닫기">×</button>
+    <p class="modal-eyebrow">✨ 곧 정식 오픈 예정</p>
+    <h2 class="modal-title" id="up-modal-title">진짜 그 사람만의 노래,<br>AI 맞춤곡 티어</h2>
+    <p class="modal-desc">사연을 가사로 쓰고 노래로 불러주는 유료 티어를 준비하고 있어요. v0.1에서는 결제를 받지 않아요.</p>
+    <div class="tier-list">
+      <div class="tier-card">
+        <div class="tier-head"><b>라이트</b><span class="tier-price">2,900원</span></div>
+        <p>AI 맞춤곡 1곡 · 이름과 사연 1줄을 가사에 반영</p>
+      </div>
+      <div class="tier-card is-hot">
+        <span class="tier-badge">⭐ 추천</span>
+        <div class="tier-head"><b>스탠다드</b><span class="tier-price">4,900원</span></div>
+        <p>AI 맞춤곡 2안 중 1곡 · 사연 3줄 · 사진 3장 · 장르 선택</p>
+      </div>
+      <div class="tier-card">
+        <div class="tier-head"><b>프리미엄</b><span class="tier-price">9,900원</span></div>
+        <p>재생성 3회 포함 · 사진 10장 · MP3 다운로드 · 영구 보관</p>
+      </div>
+    </div>
+    <p class="modal-fine">AI 맞춤곡은 생성형 AI가 가사와 보컬을 만들며, 이름 발음이 틀린 경우 횟수와 무관하게 다시 만들어 드릴 예정이에요.</p>
+    <button class="btn btn-primary btn-lg" type="button" data-close="modal-upgrade">무료 생일 노래 먼저 만들어보기</button>
+  </div>
+</div>
+
+<audio id="player" preload="auto" playsinline></audio>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js?v=1"></script>
+</body>
+</html>
