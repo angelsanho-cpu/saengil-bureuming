@@ -1073,3 +1073,14 @@ body.story-mode .story-row{margin-top:5px}
 body.story-mode .cel-ai-note{margin-top:4px}
 body.story-mode .filmbox figcaption{font-size:8.5px;letter-spacing:.02em}
 body.story-mode .filmbox figcaption em{font-size:8px}
+
+/* v0.3 · ≤360px 초소형: 킥 버튼 한 줄 정렬 + 케이크 미세 축소 */
+@media (max-width:360px){
+  .kick-row{gap:5px}
+  .btn-blow{padding:0 8px;font-size:10.5px;gap:3px}
+  .btn-blow small{font-size:9px}
+  .btn-flap{padding:0 8px;font-size:10.5px;gap:4px}
+  .flap-count{min-width:26px;height:20px;padding:0 5px;font-size:10px}
+  body.receive:not(.story-mode) .cake-wrap{width:min(44vw,140px)}
+  body.receive:not(.story-mode) .cel-main.has-photo .cake-wrap{width:min(36vw,116px)}
+}
