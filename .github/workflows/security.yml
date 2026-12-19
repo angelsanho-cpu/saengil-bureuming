@@ -1,0 +1,73 @@
+# 🎂 생일부르밍 무료 보안 자동 점검 — 푸시할 때마다 자동 실행 (외부 유료 서비스·키 없음)
+#  self-check: 호칭 테스트(vocative.test.js) · JS 문법(node --check) · 자체 보안 스캔(비밀값·위험한 JS·개인정보)
+#  zap:        OWASP ZAP 기본(passive) 점검 — 저장소를 로컬 http 서버로 띄워 검사 (공격 요청 없음)
+#              규칙별 처리(FAIL/WARN/IGNORE)는 .github/zap-rules.tsv 에서 고친다
+# 결과: Actions 실행 화면의 요약(Summary)과 첨부 파일(zap-report 아티팩트)
+name: 보안 자동 점검
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  self-check:
+    name: 자체 점검 (테스트·문법·정적 보안)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: 호칭 판별 테스트
+        run: node tests/vocative.test.js
+      - name: 자바스크립트 문법 확인
+        run: |
+          node --check vocative.js
+          node --check app.js
+      - name: 자체 보안 점검
+        run: python3 tests/security/static_check.py
+
+  zap:
+    name: OWASP ZAP 기본 점검
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: 정적 서버 켜기
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 > /tmp/http.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/index.html > /dev/null && break; sleep 1; done
+      - name: ZAP 이미지 받기
+        run: docker pull ghcr.io/zaproxy/zaproxy:stable
+      - name: ZAP 기본 점검 (passive)
+        id: zap
+        continue-on-error: true
+        run: |
+          mkdir -p zap && cp .github/zap-rules.tsv zap/rules.tsv && chmod -R 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:8080/index.html -c rules.tsv -I -m 1 \
+            -r saengil-bureuming.html -J saengil-bureuming.json
+      - name: 결과 요약
+        if: always()
+        run: python3 tests/security/zap_summary.py "생일부르밍" zap/saengil-bureuming.json .github/zap-rules.tsv
+      - name: 보고서 첨부 (zap-report)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report
+          path: |
+            zap/saengil-bureuming.html
+            zap/saengil-bureuming.json
+          if-no-files-found: ignore
+      - name: 실패 판정
+        if: steps.zap.outcome == 'failure'
+        run: |
+          echo "ZAP에서 FAIL 규칙에 걸린 항목이 있습니다. 위 요약과 zap-report 첨부를 확인하세요."
+          exit 1
