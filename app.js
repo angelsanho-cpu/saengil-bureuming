@@ -1,10 +1,14 @@
 /* ══════════════════════════════════════════════════════════════════
-   생일부르밍 v0.3.1 · app.js
+   생일부르밍 v0.4.0 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
    백엔드 없이 URL 파라미터(Base64) 로만 동작하는 생일 노래 카드 앱
-   - 만들기 모드 : 이름·사연·태어난 날짜·템플릿 곡·테마(5종)·사진 1장·파티 스티커 → 미리듣기 → 선물 링크
-   - 받는 사람 모드 : ?card=… 또는 ?to=… 로 진입 → 1탭 봉투 열기
-   - 오디오 : 사전 생성한 완성곡 MP3 2종을 처음부터 끝까지 자연스럽게 재생 (TTS 이름 끼워읽기 없음)
-              이름 클립이 등록된 이름은 NameMix(Web Audio)로 이름 슬롯에 얹는다 (덕킹 -4dB·공통 리버브)
+   - 랜딩 : 로그인·결제 없이 완성곡 샘플 3곡(연인·찐친·부모님) 미리듣기 + 카드 연출 체험
+   - 만들기 모드 : 이름·보내는 사람·생일(월·일)·사연(1~3줄)·노래 분위기(샘플 3곡)·테마(5종)·사진 1장·파티 스티커
+                   → 미리듣기 → 선물 링크 (지금은 샘플 곡으로 카드가 완성됨)
+   - 유료 티어 : 라이트 2,900원 / 스탠다드 4,900원 ⭐추천 / 프리미엄 9,900원
+                 → 간편결제(카카오페이·토스페이 PG 연동 준비 중) 모달 · 사전 오픈 알림 · 샘플 곡으로 카드 미리보기
+   - 받는 사람 모드 : ?card=… / ?demo=… / ?to=… 로 진입 → 1탭 봉투 열기 → 무료 감상 + "나도 만들어 보내기"
+   - 오디오 : 샘플 곡 MP3 3종(약 50초)을 처음부터 끝까지 자연스럽게 재생 (이름 클립 합성 없음)
+              구버전(v0.1~v0.3) 링크의 템플릿 곡 2종은 호환용으로만 유지
               (MP3 로드 실패 시 Web Audio API '생일 축하' 멜로디 폴백)
    - v0.3 킥 : 커스텀 생일 파티 — 포근 케이크 테마 · 사진 폴라로이드/드리프트 흑백 스냅샷 ·
                 촛불 불어 끄기(마이크 + 터치) · 올해의 생일 포춘 · 축하 팡팡!
@@ -32,6 +36,16 @@
     return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
   }
   function clean(v) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ''); }
+  // 사연(1~3줄): 줄바꿈만 남기고 최대 3줄·180자로 다듬는다
+  function normalizeMsg(raw) {
+    let s = String(raw == null ? '' : raw).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '');
+    let truncated = false;
+    const lines = s.split('\n');
+    if (lines.length > 3) { s = lines.slice(0, 3).join('\n'); truncated = true; }
+    if (s.length > 180) { s = s.slice(0, 180); truncated = true; }
+    return { value: s, truncated: truncated };
+  }
+  function cleanMsg(v) { return normalizeMsg(v).value.replace(/\s+$/, ''); }
   function randomId() {
     const a = new Uint8Array(6);
     (window.crypto || window.msCrypto).getRandomValues(a);
@@ -57,8 +71,50 @@
     toastTimer = setTimeout(() => toastEl.classList.remove('is-show'), ms || 2500);
   }
 
-  /* ───────────── 템플릿 곡 정의 ───────────── */
+  /* ───────────── 샘플 곡 정의 (v0.4.0 B안) ─────────────
+     무료 카드는 '샘플 곡(연인·찐친·부모님)'으로 열고,
+     이름·사연이 실제 보컬 가사에 들어가는 AI 맞춤곡은 유료 티어 전용이다. */
   const SONGS = {
+    lover: {
+      id: 'lover', sample: true, rel: '연인', emoji: '💕',
+      name: '달콤한 어쿠스틱 인디 팝', short: '연인 · 어쿠스틱 인디 팝',
+      src: 'audio/samples/sample-lover.mp3',
+      duration: 50.18, intro: 1.4, activeEnd: 48.2,
+      quote: '민준아 생일 축하해', desc: '달콤한 어쿠스틱 인디 팝 · “민준아 생일 축하해”',
+      lines: [
+        '민준아 생일 축하해', '오늘 네가 제일 빛나',
+        '햇살보다 눈부신 너의 웃음', '내 하루를 가득 채워',
+        '민준아 생일 축하해', '사랑해 오늘도 내일도',
+        '네가 있어서 난 참 다행이야', '영원히 함께하자 우리'
+      ]
+    },
+    friend: {
+      id: 'friend', sample: true, rel: '찐친', emoji: '🎉',
+      name: '경쾌한 밴드 시티팝', short: '찐친 · 밴드 시티팝',
+      src: 'audio/samples/sample-friend.mp3',
+      duration: 50.33, intro: 1.4, activeEnd: 48.4,
+      quote: '지민아 오늘 네 날이야', desc: '경쾌한 밴드 시티팝 · “지민아 오늘 네 날이야”',
+      lines: [
+        '지민아 오늘 네 날이야', '케이크 앞에 촛불 켜고',
+        '세상에서 제일 멋진 너', '오늘만큼은 다 이뤄져',
+        '생일 축하해 지민아', '우리 우정 영원히',
+        '웃고 떠들던 그 날들처럼', '오늘도 신나게 놀자'
+      ]
+    },
+    parents: {
+      id: 'parents', sample: true, rel: '부모님·가족', emoji: '🧡',
+      name: '따뜻한 피아노 발라드', short: '부모님·가족 · 피아노 발라드',
+      src: 'audio/samples/sample-parents.mp3',
+      duration: 50.26, intro: 1.4, activeEnd: 48.3,
+      quote: '엄마 늘 감사하고 사랑해요', desc: '따뜻한 피아노 발라드 · “엄마 늘 감사하고 사랑해요”',
+      lines: [
+        '엄마 늘 감사하고 사랑해요', '말로 다 못 한 마음이지만',
+        '오늘만큼은 꼭 전하고 싶어요', '고맙고 사랑해요',
+        '생일 축하해요 엄마', '건강하고 오래오래',
+        '당신의 웃음이 내 하루를', '환하게 비춰줘요'
+      ]
+    },
+    // 구버전(v0.1~v0.3) 선물 링크 호환용 — 새 UI에는 노출하지 않는다
     acoustic: {
       id: 'acoustic',
       name: '따뜻한 어쿠스틱 팝',
@@ -67,12 +123,6 @@
       duration: 81.68,
       intro: 1.2,
       activeEnd: 78.9,
-      nameCues: [4, 12],
-      // 이름 슬롯(초): 무보컬 인트로(0~4초) 안에서 1번 — 첫 5초 안에 이름을 불러준다
-      nameSlots: [1.0],
-      // 후렴 이름 슬롯: 이름 자리만 반주로 비운 MR(gapSrc)이 있을 때만 쓴다. 지금 MR은 후렴에 보컬이 꽉 차 있어 비활성
-      gapSrc: null,
-      chorusNameSlots: [],
       lines: [
         '오늘 아침 창가에 햇살이 내려와',
         '네가 태어난 날을 세상이 축하해',
@@ -100,11 +150,6 @@
       duration: 99.55,
       intro: 1.0,
       activeEnd: 96.8,
-      nameCues: [4, 12],
-      // 무보컬 오르골 인트로(0~12초) 안에서 1번
-      nameSlots: [2.5],
-      gapSrc: null,
-      chorusNameSlots: [],
       lines: [
         '조용한 밤 촛불 하나 켜지면',
         '네가 있어 참 다행이라고 생각해',
@@ -125,7 +170,29 @@
       ]
     }
   };
-  const SONG_IDS = ['acoustic', 'musicbox'];
+  const SAMPLE_IDS = ['lover', 'friend', 'parents'];
+  const SONG_IDS = ['lover', 'friend', 'parents', 'acoustic', 'musicbox'];
+  const TIERS = {
+    light: {
+      id: 'light', name: '라이트', price: 2900, priceText: '2,900원',
+      summary: 'AI 맞춤곡 1곡 + 사연 1줄',
+      features: ['AI 맞춤곡 1곡', '이름 + 사연 1줄을 실제 보컬 가사에 반영', '카드 테마 · 생일 배지 · 파티 스티커'],
+      note: '라이트는 사연 첫 1줄까지 노래 가사에 들어가요.'
+    },
+    standard: {
+      id: 'standard', name: '스탠다드', price: 4900, priceText: '4,900원', hot: true,
+      summary: 'AI 2안 중 택1 + 사연 3줄 + 사진',
+      features: ['AI 맞춤곡 2안 중 마음에 드는 1안 선택', '이름 + 사연 3줄 + 사진 1장', '카드 테마 · 생일 배지 · 파티 스티커'],
+      note: '가장 많이 고르는 추천 티어예요. AI가 2가지 버전을 불러 주고 하나를 골라요.'
+    },
+    premium: {
+      id: 'premium', name: '프리미엄', price: 9900, priceText: '9,900원',
+      summary: '재생성 3회 + MP3 다운로드 + 영구 보관',
+      features: ['스탠다드의 모든 기능', '재생성 3회', 'MP3 다운로드', '영구 보관'],
+      note: '마음에 들 때까지 3번 다시 만들 수 있고 MP3로 소장해요.'
+    }
+  };
+  const TIER_IDS = ['light', 'standard', 'premium'];
   const THEME_IDS = ['ruby', 'cream', 'gold', 'drift', 'cake'];
   const THEME_NAMES = { ruby: '루비 파티', cream: '포근 크림', gold: '미드나잇 골드', drift: '미드나잇 드리프트', cake: '포근 케이크' };
   const BAD_WORDS = ['시발', '씨발', 'ㅅㅂ', '병신', '좆', '개새끼', '애미', '느금'];
@@ -289,198 +356,6 @@
   })();
 
   /* ══════════════════════════════════════════════════════════════════
-     이름 노래 믹서 (Web Audio 클라이언트 믹싱) — v0.4 준비
-     MR(<audio>)을 재생하다가 곡별 '이름 슬롯' 시각에 이름 클립(2~3초)을 겹쳐 틀고,
-     그 구간만 MR을 -4dB 덕킹하고 이름 클립에 곡 공통 리버브를 얹는다.
-
-     ▸ 이름 클립이 없으면 아무 것도 하지 않는다(지금 v0.3.1 동작 그대로, MR만 재생).
-     ▸ 클립이 있을 때만 <audio>를 Web Audio 그래프로 연결한다.
-       주의: Web Audio로 연결된 소리는 아이폰 무음 스위치에 묶인다(기존 무음 배너가 안내).
-     ▸ 이름 클립 찾는 순서 (NameClips.resolve)
-       1단 정적 캐시   audio/names/manifest.json → 인기 이름·호칭 사전 녹음 클립 (원가 0원)
-       2단 온디맨드    NAME_CLIP_ENDPOINT 가 설정됐을 때만 생성 요청 → Cache API에 저장해 재사용
-       3단 직접 녹음   payload.voice (보내는 사람 3초 녹음) — 링크 길이 한계 때문에 아직 비활성
-       모두 실패        이름은 화면 제목·가사로만 (지금과 같음)
-     ══════════════════════════════════════════════════════════════════ */
-  const NAME_MIX = {
-    duckDb: -4,          // 이름 구간 MR 덕킹
-    duckRamp: 0.08,      // 덕킹 들어가고 나오는 시간(초)
-    clipGain: 1.0,
-    reverb: { seconds: 1.6, decay: 3.0, wet: 0.22 }, // 곡 공통 리버브(합성 임펄스)
-    lookahead: 0.35      // 슬롯 몇 초 전에 정밀 예약할지
-  };
-  const NAME_CLIP_MANIFEST = 'audio/names/manifest.json';
-  const NAME_CLIP_ENDPOINT = ''; // 예: 'https://…/name-clip' — 비어 있으면 2단(온디맨드) 비활성
-  const NAME_CLIP_CACHE = 'saengil-name-clips-v1';
-
-  const NameClips = (function () {
-    let manifestP = null;
-    function loadManifest() {
-      if (!manifestP) {
-        manifestP = fetch(NAME_CLIP_MANIFEST, { cache: 'force-cache' })
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .catch(function () { return null; });
-      }
-      return manifestP;
-    }
-    // manifest 형식: { "version":1, "voice":"v1", "songs": { "musicbox": { "지민아": "musicbox/jimin-a.mp3" } }, "any": { "엄마": "any/eomma.mp3" } }
-    function fromManifest(m, call, songId) {
-      if (!m) return '';
-      const bySong = m.songs && m.songs[songId];
-      const file = (bySong && bySong[call]) || (m.any && m.any[call]) || '';
-      return file ? 'audio/names/' + file : '';
-    }
-    async function fetchArrayBuffer(url, useCache) {
-      if (useCache && 'caches' in window) {
-        try {
-          const c = await caches.open(NAME_CLIP_CACHE);
-          const hit = await c.match(url);
-          if (hit) return await hit.arrayBuffer();
-          const res = await fetch(url);
-          if (!res.ok) return null;
-          try { await c.put(url, res.clone()); } catch (e) {}
-          return await res.arrayBuffer();
-        } catch (e) { /* Cache API 불가 → 일반 fetch */ }
-      }
-      try { const r = await fetch(url); return r.ok ? await r.arrayBuffer() : null; } catch (e) { return null; }
-    }
-    async function resolve(call, songId) {
-      if (!call) return null;
-      // 1단 정적 캐시
-      const m = await loadManifest();
-      const url = fromManifest(m, call, songId);
-      if (url) {
-        const buf = await fetchArrayBuffer(url, false);
-        if (buf) return { tier: 'static', data: buf };
-      }
-      // 2단 온디맨드 (같은 이름+곡+보컬이면 Cache API 재사용 → 두 번째부터 원가·대기 0)
-      if (NAME_CLIP_ENDPOINT) {
-        const voice = (m && m.voice) || 'v1';
-        const q = NAME_CLIP_ENDPOINT + '?name=' + encodeURIComponent(call) + '&song=' + encodeURIComponent(songId) + '&voice=' + encodeURIComponent(voice);
-        const buf = await fetchArrayBuffer(q, true);
-        if (buf) return { tier: 'ondemand', data: buf };
-      }
-      // 3단 직접 녹음(payload.voice)은 링크 길이 문제로 아직 연결하지 않음 — README '이름 노래' 참고
-      return null;
-    }
-    return { resolve: resolve };
-  })();
-
-  const NameMix = (function () {
-    let ctx = null, src = null, mrGain = null, dest = null, convolver = null, wetGain = null;
-    let clip = null;      // AudioBuffer
-    let slots = [];       // [{ at, fired, node }]
-    let token = 0;        // prepare() 경합 방지
-    let active = false;
-
-    function AC() { return window.AudioContext || window.webkitAudioContext; }
-    function impulse(c, sec, decay) {
-      const len = Math.max(1, Math.floor(c.sampleRate * sec));
-      const b = c.createBuffer(2, len, c.sampleRate);
-      for (let ch = 0; ch < 2; ch++) {
-        const d = b.getChannelData(ch);
-        // 고정 시드 노이즈 → 매번 같은 잔향(곡 공통 값)
-        let x = 12345 + ch * 777;
-        for (let i = 0; i < len; i++) {
-          x = (x * 1103515245 + 12345) & 0x7fffffff;
-          d[i] = ((x / 0x7fffffff) * 2 - 1) * Math.pow(1 - i / len, decay);
-        }
-      }
-      return b;
-    }
-    function ensureGraph(audioEl) {
-      if (ctx) return true;
-      const A = AC();
-      if (!A) return false;
-      try {
-        ctx = new A();
-        dest = ctx.destination;
-        src = ctx.createMediaElementSource(audioEl); // 한 번 연결하면 이 <audio>는 계속 그래프를 탄다
-        mrGain = ctx.createGain();
-        src.connect(mrGain); mrGain.connect(dest);
-        convolver = ctx.createConvolver();
-        convolver.buffer = impulse(ctx, NAME_MIX.reverb.seconds, NAME_MIX.reverb.decay);
-        wetGain = ctx.createGain(); wetGain.gain.value = NAME_MIX.reverb.wet;
-        convolver.connect(wetGain); wetGain.connect(dest);
-        return true;
-      } catch (e) { ctx = null; return false; }
-    }
-    function cancelScheduled() {
-      slots.forEach(function (s) {
-        if (s.node) { try { s.node.stop(); } catch (e) {} s.node = null; }
-        s.fired = false;
-      });
-      if (mrGain && ctx) {
-        try { mrGain.gain.cancelScheduledValues(ctx.currentTime); mrGain.gain.setValueAtTime(1, ctx.currentTime); } catch (e) {}
-      }
-    }
-    function fire(s, delay) {
-      if (!ctx || !clip) return;
-      const t0 = ctx.currentTime + Math.max(0, delay);
-      const dur = clip.duration;
-      const n = ctx.createBufferSource(); n.buffer = clip;
-      const g = ctx.createGain(); g.gain.value = NAME_MIX.clipGain;
-      n.connect(g); g.connect(dest); g.connect(convolver);
-      n.start(t0);
-      s.node = n; s.fired = true;
-      const duck = Math.pow(10, NAME_MIX.duckDb / 20);
-      const r = NAME_MIX.duckRamp;
-      const gp = mrGain.gain;
-      gp.setValueAtTime(1, Math.max(ctx.currentTime, t0 - r));
-      gp.linearRampToValueAtTime(duck, t0);
-      gp.setValueAtTime(duck, t0 + dur);
-      gp.linearRampToValueAtTime(1, t0 + dur + r * 2);
-    }
-
-    /** 이름 클립을 찾아 디코드한다. 없으면 비활성(기존 동작). */
-    async function prepare(audioEl, call, song) {
-      const my = ++token;
-      active = false; clip = null;
-      cancelScheduled();
-      const intro = (song && song.nameSlots) || [];
-      if (!intro.length || !AC()) return false;
-      const found = await NameClips.resolve(call, song.id);
-      if (my !== token || !found) return false;
-      // 이름 자리를 비운 MR이 준비된 곡이면 그 MR로 바꾸고 후렴 슬롯도 켠다
-      const times = song.gapSrc ? intro.concat(song.chorusNameSlots || []) : intro.slice();
-      slots = times.map(function (at) { return { at: at, fired: false, node: null }; });
-      if (!ensureGraph(audioEl)) return false;
-      try {
-        const buf = await new Promise(function (res, rej) {
-          const p = ctx.decodeAudioData(found.data.slice(0), res, rej); // Safari 구버전은 콜백형
-          if (p && p.then) p.then(res, rej);
-        });
-        if (my !== token) return false;
-        clip = buf; active = true;
-        if (song.gapSrc && audioEl.dataset.src !== song.gapSrc) {
-          audioEl.dataset.src = song.gapSrc;
-          audioEl.src = song.gapSrc;
-          try { audioEl.load(); } catch (e) {}
-        }
-        return true;
-      } catch (e) { return false; }
-    }
-    // 재생 버튼(사용자 제스처) 안에서 호출 — iOS에서 AudioContext를 깨운다
-    function unlock() { if (ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} } }
-    // Engine.tick 에서 매 프레임 호출: 다가오는 슬롯을 정밀 예약
-    function onTick(t, playing) {
-      if (!active || !playing) return;
-      for (let i = 0; i < slots.length; i++) {
-        const s = slots[i];
-        if (s.fired) continue;
-        const d = s.at - t;
-        if (d <= NAME_MIX.lookahead && d > -0.05) fire(s, d);
-        else if (d <= -0.05) s.fired = true; // 이미 지난 슬롯(탐색으로 건너뜀)은 건너뛴다
-      }
-    }
-    // 일시정지·탐색·정지 때: 예약 취소 → 다음 tick 에서 현재 위치 기준으로 다시 예약
-    function reset() { cancelScheduled(); }
-    // 곡이 바뀌면 이전 곡의 클립·슬롯을 버린다
-    function clear() { token++; cancelScheduled(); active = false; clip = null; slots = []; }
-    return { clear: clear, prepare: prepare, unlock: unlock, onTick: onTick, reset: reset, isActive: function () { return active; } };
-  })();
-
-  /* ══════════════════════════════════════════════════════════════════
      오디오 엔진 (완성곡 MP3 연속 재생 + Web Audio 폴백)
      v0.3부터 Web Speech API TTS 이름 끼워읽기는 사용하지 않는다 —
      노래가 처음부터 끝까지 끊김 없이 자연스럽게 이어지도록 MP3만 재생한다.
@@ -607,7 +482,6 @@
       const dur = duration();
       const p = dur > 0 ? Math.min(1, Math.max(0, t / dur)) : 0;
       cb.onTime && cb.onTime(t, dur, p);
-      if (!usingFallback) NameMix.onTick(t, isPlaying());
       const li = usingFallback ? lineIndexFallback(t) : lineIndexAt(t);
       if (li >= 0 && li !== lastLine) {
         const prev = lastLine;
@@ -646,9 +520,8 @@
     });
 
     function setSong(songId) {
-      cur = SONGS[songId] || SONGS.acoustic;
+      cur = SONGS[songId] || SONGS.lover;
       if (audio.dataset.song !== cur.id) {
-        NameMix.clear();
         audio.dataset.song = cur.id;
         audio.dataset.src = cur.src;
         audio.src = cur.src;
@@ -697,8 +570,6 @@
         startLoop();
         return;
       }
-      NameMix.unlock();
-      if (opts.restart) NameMix.reset();
       try { if (opts.restart) audio.currentTime = 0; } catch (e) {}
       try { audio.volume = (typeof opts.startVolume === 'number' ? opts.startVolume : 1); } catch (e) {}
       const p = audio.play();
@@ -718,7 +589,6 @@
         cb.onState && cb.onState(false);
       } else {
         try { audio.pause(); } catch (e) {}
-        NameMix.reset();
       }
     }
     function resume() {
@@ -733,8 +603,6 @@
         return;
       }
       if (audio.ended) { try { audio.currentTime = 0; } catch (e) {} lastLine = -2; }
-      NameMix.unlock();
-      NameMix.reset();
       const p = audio.play();
       if (p && p.then) p.catch((err) => { if (audio.error) startFallback(); else cb.onBlocked && cb.onBlocked(err); });
       startLoop();
@@ -743,7 +611,6 @@
       wantPlay = false;
       stopLoop();
       try { audio.pause(); audio.currentTime = 0; } catch (e) {}
-      NameMix.reset();
       if (fb) { fb.playing = false; stopFbNodes(); try { if (fb.ctx.state === 'suspended') fb.ctx.resume(); } catch (e) {} }
       usingFallback = false;
       lastLine = -2;
@@ -761,7 +628,6 @@
         tick();
         return;
       }
-      NameMix.reset();
       try { audio.currentTime = sec; } catch (e) {}
       tick();
     }
@@ -829,8 +695,8 @@
       id: str(p.id, 16),
       to: str(p.to, 12) || '친구',
       from: str(p.from, 12),
-      msg: str(p.msg, 60),
-      song: SONG_IDS.indexOf(p.song) !== -1 ? p.song : 'acoustic',
+      msg: cleanMsg(p.msg),
+      song: SONG_IDS.indexOf(p.song) !== -1 ? p.song : 'lover',
       theme: THEME_IDS.indexOf(p.theme) !== -1 ? p.theme : 'ruby',
       birth: birth,
       photo: rawPhoto,
@@ -855,16 +721,120 @@
      만들기 모드
      ══════════════════════════════════════════════════════════════════ */
   const S = {
-    to: '', from: '', msg: '', song: 'acoustic', theme: 'ruby',
+    to: '', from: '', msg: '', song: 'lover', theme: 'ruby',
     birth: '', photo: '', photoStyle: 'polaroid', tag: '', date: '', photoBusy: false,
     cardId: null, created: false, lastKey: '', remaining: 2, shared: false, link: ''
   };
   let previewState = 'idle'; // idle | playing | paused | ended
 
+  /* ══════════════════════════════════════════════════════════════════
+     샘플 미리듣기 플레이어 (랜딩 · 로그인·결제 없이 3곡 바로 듣기) — v0.4.0 B안
+     ══════════════════════════════════════════════════════════════════ */
+  const SamplePlayer = (function () {
+    const audio = $('sample-player');
+    let curId = '';
+    let state = 'idle'; // idle | playing | paused | ended
+    let raf = 0;
+    const listeners = [];
+    function emit() { listeners.forEach(function (fn) { try { fn(); } catch (e) {} }); }
+    function el(sel) { return document.querySelector(sel); }
+    function songOf(id) { return SONGS[id] || null; }
+    function durOf(id) {
+      if (curId === id && isFinite(audio.duration) && audio.duration > 0) return audio.duration;
+      return (songOf(id) && songOf(id).duration) || 50;
+    }
+    function setIcons() {
+      SAMPLE_IDS.forEach(function (id) {
+        const playing = (id === curId && state === 'playing');
+        const ico = el('[data-sample-ico="' + id + '"]');
+        if (ico) ico.textContent = playing ? '⏸' : (id === curId && state === 'ended' ? '↻' : '▶');
+        const card = el('.sample-card[data-sample="' + id + '"]');
+        if (card) card.classList.toggle('is-playing', playing);
+        const btn = el('[data-sample-play="' + id + '"]');
+        if (btn && songOf(id)) btn.setAttribute('aria-label', songOf(id).rel + ' 샘플곡 ' + (playing ? '일시정지' : '재생'));
+      });
+    }
+    function updateUi() {
+      SAMPLE_IDS.forEach(function (id) {
+        const on = id === curId;
+        const dur = durOf(id);
+        const t = on ? (audio.currentTime || 0) : 0;
+        const bar = el('[data-sample-bar="' + id + '"]');
+        const tm = el('[data-sample-time="' + id + '"]');
+        if (bar) bar.style.width = on ? (dur ? Math.min(100, t / dur * 100) : 0).toFixed(1) + '%' : '0%';
+        if (tm) tm.textContent = fmtTime(t) + ' / ' + fmtTime(dur);
+      });
+    }
+    function startLoop() {
+      if (raf) return;
+      const loop = function () {
+        raf = 0;
+        if (state !== 'playing') return;
+        updateUi();
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+    }
+    function stop() {
+      if (!curId) return;
+      try { audio.pause(); } catch (e) {}
+      try { audio.currentTime = 0; } catch (e) {}
+      curId = ''; state = 'idle';
+      setIcons(); updateUi(); emit();
+    }
+    function toggle(id) {
+      if (!songOf(id) || !songOf(id).sample) return;
+      if (curId !== id) {
+        // 카드 미리듣기(Engine)가 재생 중이면 멈춘다 — 소리 겹침 방지
+        try {
+          if (previewState === 'playing' || previewState === 'paused') { previewState = 'idle'; Engine.stop(); renderPreviewControls(); }
+        } catch (e) {}
+        curId = id; state = 'playing';
+        audio.src = songOf(id).src;
+        audio.dataset.sample = id;
+        try { audio.currentTime = 0; } catch (e) {}
+        setIcons(); updateUi(); emit();
+        const p = audio.play();
+        if (p && p.then) p.then(function () { startLoop(); }).catch(function () {
+          state = 'idle'; setIcons(); emit();
+          showToast('샘플 곡을 재생할 수 없어요. 다시 눌러 주세요');
+        });
+        startLoop();
+        return;
+      }
+      if (state === 'playing') {
+        audio.pause();
+      } else {
+        if (state === 'ended') { try { audio.currentTime = 0; } catch (e) {} }
+        state = 'playing';
+        setIcons(); emit();
+        const p = audio.play();
+        if (p && p.then) p.catch(function () { state = 'paused'; setIcons(); emit(); });
+        startLoop();
+      }
+    }
+    audio.addEventListener('ended', function () { state = 'ended'; setIcons(); updateUi(); emit(); });
+    audio.addEventListener('pause', function () { if (curId && state === 'playing' && audio.paused) { state = 'paused'; setIcons(); emit(); } });
+    audio.addEventListener('error', function () {
+      if (!curId) return;
+      state = 'idle'; setIcons();
+      showToast('샘플 곡을 불러오지 못했어요. 잠시 후 다시 시도해 주세요');
+      emit();
+    });
+    setIcons(); updateUi();
+    return {
+      toggle: toggle, stop: stop,
+      isPlaying: function () { return state === 'playing' && !audio.paused; },
+      current: function () { return curId; },
+      state: function () { return state; },
+      onChange: function (fn) { listeners.push(fn); }
+    };
+  })();
+
   // DOM (만들기)
   const inTo = $('in-to'), inFrom = $('in-from'), inMsg = $('in-msg');
   const inBirthMonth = $('in-birth-month'), inBirthDay = $('in-birth-day');
-  const hintTo = $('hint-to'), hintBirth = $('hint-birth'), msgCount = $('msg-count');
+  const hintTo = $('hint-to'), hintBirth = $('hint-birth'), msgCount = $('msg-count'), msgLines = $('msg-lines');
   const previewCard = $('preview-card'), gcTo = $('gc-to'), gcTitle = $('gc-title'),
     gcMsg = $('gc-msg'), gcFrom = $('gc-from'), gcNote = $('gc-note'), gcProgress = $('gc-progress-fill'),
     gcTag = $('gc-tag'), gcPhoto = $('gc-photo'), gcPhotoImg = $('gc-photo-img');
@@ -879,6 +849,12 @@
     btnShare = $('btn-share'), btnOpenLink = $('btn-open-link'), linkGuard = $('link-guard');
   const btnPrimary = $('btn-primary');
   const modalUpgrade = $('modal-upgrade'), upModalPersonal = $('up-modal-personal');
+  const modalTitle = $('up-modal-title'), payTierTabs = $('pay-tier-tabs'), payTierSummary = $('pay-tier-summary'),
+    payTierNote = $('pay-tier-note'), payNote = $('pay-note'),
+    inNotifyEmail = $('in-notify-email'), btnNotify = $('btn-notify'), hintNotify = $('hint-notify'),
+    btnPayKakao = $('btn-pay-kakao'), btnPayToss = $('btn-pay-toss'), btnDemoModal = $('btn-demo-modal'),
+    tierPickList = $('tier-pick-list'), btnDemoCard = $('btn-demo-card'), sampleList = $('sample-list');
+  let selTier = 'standard';
 
   function contentKey() {
     return JSON.stringify([S.to.trim(), S.from.trim(), S.msg.trim(), S.song, S.theme, S.birth, S.tag, S.photoStyle, S.photo]);
@@ -939,7 +915,7 @@
     const name = S.to.trim();
     gcTo.textContent = name || '받는 사람';
     gcTitle.textContent = name ? ('생일 축하해, ' + callName(name) + '!') : '생일 축하해!';
-    gcMsg.textContent = S.msg.trim() || '한 줄 사연이 여기에 담겨요';
+    gcMsg.textContent = S.msg.trim() || '사연이 여기에 담겨요';
     gcMsg.classList.toggle('is-empty', !S.msg.trim());
     gcFrom.textContent = S.from.trim() ? ('— ' + S.from.trim() + josaIga(S.from.trim())) : '— 보내는 사람';
     gcNote.textContent = '🎵 ' + SONGS[S.song].name;
@@ -947,6 +923,7 @@
       ? '“' + callName(name) + '”라고 다정하게 불러드려요.'
       : '이름을 넣으면 “지민아”처럼 다정하게 불러드려요.';
     msgCount.textContent = String(S.msg.length);
+    if (msgLines) msgLines.textContent = String(S.msg ? S.msg.split('\n').length : 0);
     // 파티 스티커
     if (S.tag) { gcTag.textContent = S.tag; gcTag.hidden = false; } else { gcTag.hidden = true; }
     // 사진 미리보기
@@ -969,15 +946,6 @@
         ? '생일 ‘일’도 골라주세요.'
         : '생일의 월·일을 넣으면 카드에 “🎂 5월 15일 태어난 날 ✨” 배지가 붙어요. 연도는 받지 않아요.';
       hintBirth.classList.remove('is-good');
-    }
-    // 업그레이드 모달 개인화 문구
-    if (upModalPersonal) {
-      if (name || S.birth || S.msg.trim()) {
-        const bits = [name || null, fmtBirthLabel(S.birth) || null, S.msg.trim() ? '“' + S.msg.trim() + '”' : null].filter(Boolean);
-        upModalPersonal.textContent = '🎤 ' + bits.join(' · ') + ' — 이 정보가 100% 맞춤 AI 노래의 실제 보컬 가사에 들어가요. (지금은 무료 생일 노래만 제공)';
-      } else {
-        upModalPersonal.textContent = '지금은 무료 생일 노래만 제공하고 있어요. 유료 티어에서는 이름과 사연이 실제 가사로 만들어져요.';
-      }
     }
   }
 
@@ -1116,7 +1084,7 @@
     if (playing) previewStatus.textContent = '미리듣기 중 · ' + who;
     else if (previewState === 'paused') previewStatus.textContent = '일시정지됨 — 다시 누르면 이어서 재생돼요';
     else if (previewState === 'ended') previewStatus.textContent = '노래가 끝났어요. 다시 들으려면 눌러주세요';
-    else previewStatus.textContent = '누르면 생일 노래가 처음부터 끝까지 자연스럽게 흘러요';
+    else previewStatus.textContent = '누르면 고른 샘플 곡이 처음부터 끝까지 자연스럽게 흘러요';
     $$('.song-opt', songList).forEach((b) => {
       const ic = b.querySelector('.song-play');
       if (ic) ic.textContent = (playing && b.dataset.song === S.song) ? '⏸' : '▶';
@@ -1124,10 +1092,9 @@
   }
 
   function startPreview() {
+    try { SamplePlayer.stop(); } catch (e) {}
     Engine.setSong(S.song);
     gcProgress.style.width = '0%';
-    // 미리듣기에도 이름 클립을 얹는다(준비되기 전에 지난 슬롯은 건너뜀)
-    if (S.to.trim()) NameMix.prepare(Engine.audio, callName(S.to.trim()), SONGS[S.song]);
     Engine.play({ restart: true });
   }
 
@@ -1318,6 +1285,110 @@
     $$('.song-opt', songList).forEach((b) => b.classList.toggle('is-on', b.dataset.song === S.song));
   }
 
+  /* ══════════════════════════════════════════════════════════════════
+     유료 티어 · 간편결제 모달 & 샘플 카드 미리보기 — v0.4.0 B안
+     ══════════════════════════════════════════════════════════════════ */
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  function renderModalPersonal() {
+    if (!upModalPersonal) return;
+    const name = S.to.trim();
+    const mLines = S.msg.trim() ? S.msg.trim().split('\n') : [];
+    const bits = [];
+    if (name) bits.push('“' + callName(name) + '”');
+    if (fmtBirthLabel(S.birth)) bits.push(fmtBirthLabel(S.birth));
+    if (mLines.length) bits.push('“' + mLines[0] + '”' + (mLines.length > 1 ? ' 외 ' + (mLines.length - 1) + '줄' : ''));
+    if (bits.length) {
+      upModalPersonal.textContent = '🎤 ' + bits.join(' · ') + ' — 이 정보가 AI 맞춤곡의 실제 보컬 가사에 들어가요.';
+    } else {
+      upModalPersonal.textContent = '이름 · 생일(월·일) · 사연을 적으면, 그 내용이 AI 맞춤곡의 실제 보컬 가사에 들어가요.';
+    }
+  }
+  function renderPayModal(tierId) {
+    const t = TIERS[tierId] || TIERS.standard;
+    selTier = t.id;
+    if (modalTitle) modalTitle.innerHTML = esc(t.name) + ' <span class="pay-tier-price">' + esc(t.priceText) + '</span>';
+    if (payTierSummary) payTierSummary.innerHTML = t.features.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('');
+    if (payTierNote) payTierNote.textContent = t.note;
+    if (payTierTabs) $$('.pay-tier-tab', payTierTabs).forEach(function (b) {
+      const on = b.dataset.tier === t.id;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (payNote) payNote.innerHTML = '카카오페이·토스페이 <b>간편결제 PG 연동을 준비 중</b>이에요. 지금은 실제 결제가 이뤄지지 않고, <b>사전 오픈 알림 신청</b>과 <b>샘플 곡으로 카드 미리보기</b>를 이용할 수 있어요.';
+    const saved = store.get('sb_notify_email', '');
+    if (hintNotify) {
+      if (saved) {
+        hintNotify.textContent = '🔔 알림 신청 완료! 오픈하면 ' + saved + '로 가장 먼저 알려드릴게요.';
+        hintNotify.classList.add('is-good'); hintNotify.classList.remove('is-error');
+        if (inNotifyEmail && !inNotifyEmail.value) inNotifyEmail.value = saved;
+        if (btnNotify) { btnNotify.textContent = '신청 완료 ✓'; btnNotify.classList.add('is-done'); }
+      } else {
+        hintNotify.textContent = '오픈하면 가장 먼저 알려드릴게요. 입력한 이메일은 이 브라우저에만 기억돼요.';
+        hintNotify.classList.remove('is-good', 'is-error');
+        if (btnNotify) { btnNotify.textContent = '알림 신청'; btnNotify.classList.remove('is-done'); }
+      }
+    }
+    renderModalPersonal();
+  }
+  function openModal(tierId) {
+    renderPayModal(tierId || 'standard');
+    modalUpgrade.hidden = false;
+    document.body.style.overflow = 'hidden';
+    try { SamplePlayer.stop(); } catch (e) {}
+  }
+  function closeModal() {
+    if (!modalUpgrade) return;
+    modalUpgrade.hidden = true;
+    document.body.style.overflow = '';
+  }
+  function selectSample(id, opts) {
+    opts = opts || {};
+    if (!SONGS[id] || !SONGS[id].sample) return;
+    S.song = id;
+    updateSongOptionUi();
+    renderPreviewCard();
+    updatePrimary();
+    if (!opts.keepPreview && (previewState === 'playing' || previewState === 'paused')) {
+      previewState = 'idle'; Engine.stop(); renderPreviewControls();
+    }
+  }
+  function openDemoCard(sampleId) {
+    if (sampleId && SONGS[sampleId]) S.song = sampleId;
+    try { SamplePlayer.stop(); } catch (e) {}
+    try { if (previewState === 'playing' || previewState === 'paused') { previewState = 'idle'; } Engine.stop(); renderPreviewControls(); } catch (e) {}
+    const payload = normalizePayload({
+      id: 'demo' + (S.cardId || ''),
+      to: S.to.trim() || '지민',
+      from: S.from.trim() || '수아',
+      msg: S.msg.trim() || '오늘 하루는 네가 제일 주인공이야! 🎉',
+      song: S.song, theme: S.theme, birth: S.birth,
+      photo: S.photo, photoStyle: S.photoStyle, tag: S.tag, d: S.date || todayYMD()
+    });
+    closeModal();
+    try { history.pushState({ demo: 1 }, '', location.pathname + '?demo=' + encodeCard(payload)); } catch (e) {}
+    enterReceive(payload, { demo: true });
+  }
+  function submitNotify() {
+    if (!inNotifyEmail) return;
+    const email = String(inNotifyEmail.value || '').trim();
+    if (!EMAIL_RE.test(email) || email.length > 60) {
+      if (hintNotify) {
+        hintNotify.textContent = '이메일 주소를 정확히 적어 주세요. (예: name@example.com)';
+        hintNotify.classList.add('is-error'); hintNotify.classList.remove('is-good');
+      }
+      try { inNotifyEmail.classList.remove('shake'); void inNotifyEmail.offsetWidth; inNotifyEmail.classList.add('shake'); inNotifyEmail.focus(); } catch (e) {}
+      return;
+    }
+    store.set('sb_notify_email', email);
+    store.set('sb_notify_tier', selTier);
+    if (hintNotify) {
+      hintNotify.textContent = '🔔 알림 신청 완료! 오픈하면 ' + email + '로 가장 먼저 알려드릴게요.';
+      hintNotify.classList.add('is-good'); hintNotify.classList.remove('is-error');
+    }
+    if (btnNotify) { btnNotify.textContent = '신청 완료 ✓'; btnNotify.classList.add('is-done'); }
+    showToast('🔔 사전 오픈 알림을 신청했어요', 2600);
+  }
+
   function bindCreateEvents() {
     inTo.addEventListener('input', () => {
       S.to = clean(inTo.value).slice(0, 12);
@@ -1330,8 +1401,10 @@
       renderPreviewCard(); updatePrimary();
     });
     inMsg.addEventListener('input', () => {
-      S.msg = clean(inMsg.value).slice(0, 60);
+      const out = normalizeMsg(inMsg.value);
+      S.msg = out.value;
       if (inMsg.value !== S.msg) inMsg.value = S.msg;
+      if (out.truncated) showToast('사연은 최대 3줄 · 180자까지 담을 수 있어요', 2400);
       renderPreviewCard(); updatePrimary();
     });
     // 생일(월·일) 선택 — 연도는 받지 않는다
@@ -1442,11 +1515,43 @@
     btnShare.addEventListener('click', doShare);
     btnShareMini.addEventListener('click', doShare);
 
-    // 업그레이드 모달
-    const openModal = () => { renderPreviewCard(); modalUpgrade.hidden = false; document.body.style.overflow = 'hidden'; };
-    const closeModal = () => { modalUpgrade.hidden = true; document.body.style.overflow = ''; };
-    $('btn-open-upgrade').addEventListener('click', openModal);
-    $('btn-open-upgrade-2').addEventListener('click', openModal);
+    // 샘플 미리듣기 (랜딩) — 재생 버튼 · 이 곡으로 카드 보기
+    if (sampleList) {
+      sampleList.addEventListener('click', (e) => {
+        const playBtn = e.target.closest('[data-sample-play]');
+        if (playBtn) { SamplePlayer.toggle(playBtn.dataset.samplePlay); return; }
+        const pvBtn = e.target.closest('[data-sample-preview]');
+        if (pvBtn) { selectSample(pvBtn.dataset.samplePreview, { keepPreview: true }); openDemoCard(pvBtn.dataset.samplePreview); }
+      });
+    }
+    // 유료 티어 선택 → 간편결제 모달
+    if (tierPickList) {
+      tierPickList.addEventListener('click', (e) => {
+        const btn = e.target.closest('.tier-pick');
+        if (btn) openModal(btn.dataset.tier);
+      });
+    }
+    if (payTierTabs) {
+      payTierTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('.pay-tier-tab');
+        if (btn) renderPayModal(btn.dataset.tier);
+      });
+    }
+    $('btn-open-upgrade').addEventListener('click', () => openModal('standard'));
+    if (btnDemoCard) btnDemoCard.addEventListener('click', () => openDemoCard(S.song));
+    if (btnDemoModal) btnDemoModal.addEventListener('click', () => openDemoCard(S.song));
+    if (btnPayKakao) btnPayKakao.addEventListener('click', () => {
+      modalUpgrade.dataset.lastPay = 'kakao';
+      showToast('💛 카카오페이 간편결제 연동을 준비 중이에요. 사전 오픈 알림을 신청해 주세요!', 3000);
+      if (payNote) payNote.innerHTML = '<b>카카오페이</b> 간편결제는 PG 연동 준비 중이에요. 지금은 실제 결제 없이 <b>사전 오픈 알림 신청</b>과 <b>샘플 곡으로 카드 미리보기</b>를 이용할 수 있어요.';
+    });
+    if (btnPayToss) btnPayToss.addEventListener('click', () => {
+      modalUpgrade.dataset.lastPay = 'toss';
+      showToast('💙 토스페이 간편결제 연동을 준비 중이에요. 사전 오픈 알림을 신청해 주세요!', 3000);
+      if (payNote) payNote.innerHTML = '<b>토스페이</b> 간편결제는 PG 연동 준비 중이에요. 지금은 실제 결제 없이 <b>사전 오픈 알림 신청</b>과 <b>샘플 곡으로 카드 미리보기</b>를 이용할 수 있어요.';
+    });
+    if (btnNotify) btnNotify.addEventListener('click', submitNotify);
+    if (inNotifyEmail) inNotifyEmail.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitNotify(); } });
     modalUpgrade.addEventListener('click', (e) => {
       if (e.target.closest('[data-close]') || e.target === modalUpgrade) closeModal();
     });
@@ -1462,6 +1567,9 @@
     try { stopMic(); } catch (e) {}
     try { closeFortune(true); } catch (e) {}
     try { resetCandleState(); } catch (e) {}
+    previewState = 'idle';
+    try { Engine.stop(); } catch (e) {}
+    try { SamplePlayer.stop(); } catch (e) {}
     storyMode = false; cleanMode = false;
     clearTimeout(peekTimer); peekTimer = 0;
     document.body.classList.remove('story-mode', 'clean-mode', 'controls-peek');
@@ -1474,8 +1582,8 @@
     viewCreate.hidden = false;
     document.body.classList.remove('receive');
     try { delete document.body.dataset.theme; } catch (e) { document.body.removeAttribute('data-theme'); }
-    document.title = '생일부르밍 · 이름을 불러주는 생일 노래 카드';
-    if (songParam && SONGS[songParam]) S.song = songParam;
+    document.title = '생일부르밍 · AI 맞춤 생일 노래 카드';
+    if (songParam && SONGS[songParam]) S.song = SONGS[songParam].sample ? songParam : 'lover';
     // 포춘 카드의 ‘답장하기’로 들어오면 받는 사람 이름을 보낸 사람 이름으로 미리 채워준다
     if (prefillTo) {
       const pf = clean(prefillTo).trim().slice(0, 12);
@@ -1491,6 +1599,7 @@
      ══════════════════════════════════════════════════════════════════ */
   const envTo = $('env-to'), envFrom = $('env-from'), envFromIn = $('env-from-in');
   const envDays = $('env-days'), envTag = $('env-tag');
+  const envDemoChip = $('env-demo-chip'), envBack = $('env-back'), celAiNote = $('cel-ai-note');
   const envelope = $('envelope'), btnOpen = $('btn-open');
   const celMain = document.querySelector('#stage-celebrate .cel-main');
   const celTitle = $('cel-title'), celMsg = $('cel-msg'), celFrom = $('cel-from'), msgCard = $('msg-card');
@@ -1836,13 +1945,19 @@
     if (R) R.fortuneOpen = false;
   }
 
-  function enterReceive(payload) {
+  function enterReceive(payload, opts) {
+    opts = opts || {};
     MODE = 'receive';
     const voc = V.resolveCallName(payload.to);
     R = {
       payload: payload, hon: voc.suffix, call: voc.call || payload.to, opened: false,
-      candlesOut: false, flapCount: 0, fortune: null, fortuneOpen: false
+      candlesOut: false, flapCount: 0, fortune: null, fortuneOpen: false, demo: !!opts.demo
     };
+    try { SamplePlayer.stop(); } catch (e) {}
+    // 다시 들어올 때 이전 봉투 열기 상태가 남지 않도록 초기화
+    envelope.classList.remove('opening');
+    btnOpen.disabled = false;
+    btnOpen.style.opacity = '';
     viewCreate.hidden = true;
     viewReceive.hidden = false;
     stageEnvelope.hidden = false;
@@ -1884,6 +1999,11 @@
     // 태어난 날짜 배지 + 파티 스티커
     setBadgeTexts(payload);
 
+    // v0.4.0 B안 — 샘플 카드 미리보기(데모) 표시
+    const isDemo = !!R.demo;
+    if (envDemoChip) envDemoChip.hidden = !isDemo;
+    if (envBack) envBack.hidden = !isDemo;
+
     // 축하 화면
     celTitle.innerHTML = esc(R.call) + ',<br>생일 축하해!';
     if (payload.msg) {
@@ -1921,12 +2041,21 @@
     lyricPrev.textContent = '';
     lyricNext.textContent = '';
     lyricCur.textContent = '노래를 준비하고 있어요…';
-    btnViral.href = './?song=' + payload.song;
+    btnViral.textContent = '🎂 나도 만들어 보내기';
+    btnViral.href = isDemo ? './' : ('./?song=' + encodeURIComponent(payload.song));
+
+    // 샘플 곡 안내 (지금 흐르는 곡은 샘플 · 유료 AI 맞춤곡에서는 이름·사연이 가사에)
+    const curSong = SONGS[payload.song] || SONGS.lover;
+    if (celAiNote) {
+      if (curSong.sample) {
+        celAiNote.innerHTML = '🎵 지금 흐르는 곡은 <b>샘플 곡</b>이에요. 유료 <b>AI 맞춤곡</b>에서는 <b>“' + esc(R.call) + '”</b> 이름과 사연이 가사에 들어가요. (생성형 AI 제작)';
+      } else {
+        celAiNote.textContent = '🎵 노래와 가사는 생성형 AI로 만든 템플릿이에요. 받는 사람 이름은 제목과 가사에 담겨요.';
+      }
+    }
 
     // 오디오 미리 로드 (재생은 봉투 열기 탭에서)
     Engine.setSong(payload.song);
-    // 이름 클립이 있으면 미리 디코드해 둔다 (없으면 지금처럼 MR만)
-    NameMix.prepare(Engine.audio, R.call, SONGS[payload.song]);
   }
 
   function bindReceiveEvents() {
@@ -2606,6 +2735,13 @@
      ══════════════════════════════════════════════════════════════════ */
   function parseEntry() {
     const q = new URLSearchParams(location.search);
+    const demo = q.get('demo');
+    if (demo) {
+      try {
+        const p = JSON.parse(b64urlDecode(demo));
+        if (p && p.to) return { mode: 'receive', payload: normalizePayload(p), demo: true };
+      } catch (e) { /* 잘못된 데모 링크는 만들기 모드로 */ }
+    }
     const card = q.get('card');
     if (card) {
       try {
@@ -2619,7 +2755,7 @@
         mode: 'receive',
         payload: normalizePayload({
           id: '', to: q.get('to'), from: q.get('from') || '', msg: q.get('msg') || '',
-          song: q.get('song') || 'acoustic', theme: q.get('theme') || 'ruby',
+          song: q.get('song') || 'lover', theme: q.get('theme') || 'ruby',
           birth: q.get('birth') || '', tag: q.get('tag') || '',
           photo: q.get('photo') || '', photoStyle: q.get('photoStyle') || '', d: q.get('d') || ''
         })
@@ -2628,13 +2764,18 @@
     return { mode: 'create', song: q.get('song'), prefill: q.get('prefill') || '' };
   }
 
+  function route() {
+    const entry = parseEntry();
+    if (entry.mode === 'receive') enterReceive(entry.payload, { demo: !!entry.demo });
+    else enterCreate(entry.song, entry.prefill);
+  }
+
   function init() {
     buildLoveFields();
     bindCreateEvents();
     bindReceiveEvents();
-    const entry = parseEntry();
-    if (entry.mode === 'receive') enterReceive(entry.payload);
-    else enterCreate(entry.song, entry.prefill);
+    route();
+    window.addEventListener('popstate', route);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
