@@ -27,7 +27,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름만 넣으면 이름을 불러주는 생일 노래와 케이크 카드가 카톡 링크로 도착하는 무료 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}</script>
 </head>
 <body>
@@ -99,9 +99,32 @@
         <p class="hint hint-right"><span id="msg-count">0</span> / 60</p>
       </div>
       <div class="field">
-        <label class="lbl" for="in-birth">태어난 날짜 <span class="opt">선택</span></label>
-        <input id="in-birth" type="date" min="1900-01-01" autocomplete="off">
-        <p class="hint" id="hint-birth">태어난 날짜를 넣으면 카드에 “태어난 지 N일째 빛나는 날 ✨” 배지가 붙어요.</p>
+        <label class="lbl" for="in-birth-month">생일 (월·일) <span class="opt">선택</span></label>
+        <div class="birth-row">
+          <select id="in-birth-month" aria-label="생일 월" autocomplete="off">
+            <option value="">월</option>
+            <option value="01">1월</option><option value="02">2월</option><option value="03">3월</option>
+            <option value="04">4월</option><option value="05">5월</option><option value="06">6월</option>
+            <option value="07">7월</option><option value="08">8월</option><option value="09">9월</option>
+            <option value="10">10월</option><option value="11">11월</option><option value="12">12월</option>
+          </select>
+          <select id="in-birth-day" aria-label="생일 일" autocomplete="off">
+            <option value="">일</option>
+            <option value="01">1일</option><option value="02">2일</option><option value="03">3일</option><option value="04">4일</option>
+            <option value="05">5일</option><option value="06">6일</option><option value="07">7일</option><option value="08">8일</option>
+            <option value="09">9일</option><option value="10">10일</option><option value="11">11일</option><option value="12">12일</option>
+            <option value="13">13일</option><option value="14">14일</option><option value="15">15일</option><option value="16">16일</option>
+            <option value="17">17일</option><option value="18">18일</option><option value="19">19일</option><option value="20">20일</option>
+            <option value="21">21일</option><option value="22">22일</option><option value="23">23일</option><option value="24">24일</option>
+            <option value="25">25일</option><option value="26">26일</option><option value="27">27일</option><option value="28">28일</option>
+            <option value="29">29일</option><option value="30">30일</option><option value="31">31일</option>
+          </select>
+        </div>
+        <p class="hint" id="hint-birth">생일의 월·일을 넣으면 카드에 “🎂 5월 15일 태어난 날 ✨” 배지가 붙어요. 연도는 받지 않아요.</p>
+      </div>
+      <div class="privacy-note" id="privacy-note" role="note">
+        <p>🔒 사진과 생년월일은 서버에 저장되지 않아요.</p>
+        <p>👀 링크를 받은 사람은 링크에 담긴 사진과 생년월일을 볼 수 있어요. 아는 사람에게만 보내주세요.</p>
       </div>
     </section>
 
@@ -153,7 +176,7 @@
           <span class="sw sw-drift" aria-hidden="true"></span>
           <span class="theme-wide-meta">
             <b>🏎️ 미드나잇 드리프트 <em class="theme-rec">스토리 추천</em></b>
-            <small>네온 드리프트 오프닝 · 9:16 스토리 자동</small>
+            <small>네온 드리프트 오프닝 · 9:16 스토리는 직접 켜요</small>
           </span>
         </button>
       </div>
@@ -234,7 +257,7 @@
       <div class="up-head">
         <span class="up-flag">곧 정식 오픈</span>
         <h2>이름만 불렀다면, 이번엔 <span class="txt-grad">진짜 AI 맞춤곡</span>으로</h2>
-        <p>태어난 날짜 + 이름 + 3줄 사연이 실제 보컬 가사에 들어가는 100% 맞춤 AI 노래를 준비하고 있어요. 지금은 무료 생일 노래를 먼저 만나보세요.</p>
+        <p>생일(월·일) + 이름 + 3줄 사연이 실제 보컬 가사에 들어가는 100% 맞춤 AI 노래를 준비하고 있어요. 지금은 무료 생일 노래를 먼저 만나보세요.</p>
       </div>
       <div class="up-tiers">
         <div class="up-tier"><b>2,900원</b><span>AI 맞춤곡 1곡</span></div>
@@ -317,9 +340,9 @@
       <div class="drift-flash" aria-hidden="true"></div>
     </div>
 
-    <div class="silent-badge" id="silent-badge" role="note">
-      <span>🔇 아이폰 무음 모드면 소리가 안 들려요 — 옆면 무음 스위치를 켜 주세요</span>
-      <button id="btn-close-silent" type="button" aria-label="안내 닫기">×</button>
+    <div class="silent-badge is-hide" id="silent-badge" role="note">
+      <span>🔇 소리가 안 들리면 아이폰 무음 모드를 꺼 주세요</span>
+      <button id="btn-close-silent" type="button" aria-label="무음 모드 안내 닫기">×</button>
     </div>
 
     <main class="cel-main">
@@ -521,6 +544,7 @@
         <button class="tool-chip fortune-reopen" id="btn-fortune-reopen" type="button" hidden>🔮 올해의 생일 포춘 보기</button>
         <button class="btn btn-flap" id="btn-flap" type="button"><span class="flap-txt">🎉 축하 팡팡!</span><span class="flap-count" id="flap-count">×0</span></button>
       </div>
+      <p class="kick-hint" id="kick-hint">🎉 팡팡은 이 화면에서만 세어져요</p>
 
       <!-- 한 줄 사연 -->
       <div class="msg-card" id="msg-card" hidden>
@@ -576,10 +600,17 @@
           <div class="fortune-row"><span class="f-ico" aria-hidden="true">🔢</span><span class="f-k">행운의 숫자</span><span class="f-v"><b id="fortune-number">7</b></span></div>
         </div>
         <p class="fortune-message" id="fortune-message"></p>
+        <div class="fortune-actions">
+          <button class="fortune-btn fortune-btn-share" id="btn-fortune-share" type="button">💌 이 카드 공유하기</button>
+          <a class="fortune-btn fortune-btn-reply" id="btn-fortune-reply" href="./">🎂 나도 만들어 보내기</a>
+        </div>
         <div class="fortune-foot"><span>🎂 생일부르밍</span><span id="fortune-date"></span></div>
       </div>
     </div>
   </section>
+
+  <!-- 깔끔 보기 종료 버튼 (컨트롤 노출 중에만 보임 · 탭하면 3초간 다시 노출) -->
+  <button id="btn-clean-exit" class="clean-exit" type="button" aria-label="깔끔 보기 종료">✕ 깔끔 보기 종료</button>
 
 </div>
 
@@ -591,7 +622,7 @@
     <p class="modal-eyebrow">✨ 곧 정식 오픈 예정</p>
     <h2 class="modal-title" id="up-modal-title">진짜 그 사람만의 노래,<br>AI 맞춤곡 티어</h2>
     <div class="ai-song-callout">
-      <b>🎤 태어난 날짜 + 이름 + 3줄 사연이 실제 보컬 가사에 들어가는 100% 맞춤 AI 노래</b>
+      <b>🎤 생일(월·일) + 이름 + 3줄 사연이 실제 보컬 가사에 들어가는 100% 맞춤 AI 노래</b>
       <small>템플릿 곡이 아니라, 그 사람의 이야기로 새로 만든 노래를 불러드려요.</small>
     </div>
     <p class="modal-desc" id="up-modal-personal">지금은 무료 생일 노래만 제공하고 있어요. 유료 티어에서는 이름과 사연이 실제 가사로 만들어져요.</p>
@@ -603,7 +634,7 @@
       <div class="tier-card is-hot">
         <span class="tier-badge">⭐ 추천</span>
         <div class="tier-head"><b>스탠다드</b><span class="tier-price">4,900원</span></div>
-        <p>100% 맞춤 AI 노래 · 태어난 날짜 + 이름 + 3줄 사연이 실제 보컬 가사에 들어가요 · 사진 3장 · 장르 선택</p>
+        <p>100% 맞춤 AI 노래 · 생일(월·일) + 이름 + 3줄 사연이 실제 보컬 가사에 들어가요 · 사진 3장 · 장르 선택</p>
       </div>
       <div class="tier-card">
         <div class="tier-head"><b>프리미엄</b><span class="tier-price">9,900원</span></div>
@@ -618,6 +649,6 @@
 <audio id="player" preload="auto" playsinline></audio>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

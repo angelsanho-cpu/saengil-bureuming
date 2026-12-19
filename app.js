@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════
-   생일부르밍 v0.3 · app.js
+   생일부르밍 v0.3.1 · app.js
    백엔드 없이 URL 파라미터(Base64) 로만 동작하는 생일 노래 카드 앱
    - 만들기 모드 : 이름·사연·태어난 날짜·템플릿 곡·테마(5종)·사진 1장·파티 스티커 → 미리듣기 → 선물 링크
    - 받는 사람 모드 : ?card=… 또는 ?to=… 로 진입 → 1탭 봉투 열기
@@ -52,7 +52,10 @@
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
     raw(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    rawSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    rawSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    // 세션 단위 저장(탭을 닫으면 초기화) — 무음 안내 배너를 "이번 세션에서만" 다시 띄우지 않기 위함
+    sess(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    sessSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
   };
 
   /* ───────────── 토스트 ───────────── */
@@ -134,22 +137,45 @@
   const MAX_LINK_LEN = 8500;      // 최종 선물 링크 길이 가드
 
   /* ───────────── 날짜·생일 계산 ───────────── */
+  // v0.3.1: 생일은 개인정보 부담을 줄이기 위해 "월·일"만 받는다 (예: "05-15")
+  // 구버전 링크(YYYY-MM-DD)는 그대로 호환한다 — 그 경우에만 "태어난 지 N일째" 배지를 계산한다.
   function pad2(n) { return String(n).padStart(2, '0'); }
-  function validBirth(s) {
+  function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+  function parseBirth(s) {
     s = String(s || '').trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-    const parts = s.split('-').map(Number);
-    const dt = new Date(parts[0], parts[1] - 1, parts[2]);
-    if (dt.getFullYear() !== parts[0] || dt.getMonth() !== parts[1] - 1 || dt.getDate() !== parts[2]) return false;
-    if (parts[0] < 1900) return false;
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    return dt.getTime() <= today.getTime();
+    let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (m) {
+      const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      if (y < 1900) return null;
+      const dt = new Date(y, mo - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (dt.getTime() > today.getTime()) return null;
+      return { y: y, m: mo, d: d };
+    }
+    m = /^(\d{2})-(\d{2})$/.exec(s);
+    if (m) {
+      const mo = Number(m[1]), d = Number(m[2]);
+      if (mo < 1 || mo > 12 || d < 1 || d > daysInMonth(2024, mo)) return null; // 2/29까지 허용
+      return { y: 0, m: mo, d: d };
+    }
+    return null;
+  }
+  function validBirth(s) { return !!parseBirth(s); }
+  function normalizeBirth(s) {
+    const b = parseBirth(s);
+    if (!b) return '';
+    return (b.y ? String(b.y) + '-' : '') + pad2(b.m) + '-' + pad2(b.d);
+  }
+  function fmtBirthLabel(s) {
+    const b = parseBirth(s);
+    return b ? ((b.y ? b.y + '년 ' : '') + b.m + '월 ' + b.d + '일') : '';
   }
   function daysSinceBirth(s) {
-    if (!validBirth(s)) return 0;
-    const parts = s.split('-').map(Number);
-    const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+    const b = parseBirth(s);
+    if (!b || !b.y) return 0;
+    const dt = new Date(b.y, b.m - 1, b.d);
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     return Math.max(1, Math.round((today - dt) / 86400000) + 1);
@@ -161,11 +187,17 @@
     return s.slice(0, 4) + '.' + s.slice(4, 6) + '.' + s.slice(6, 8);
   }
   function daysBadgeText(birth) {
-    const n = daysSinceBirth(birth);
-    return n ? ('🌱 태어난 지 ' + fmtNum(n) + '일째 빛나는 날 ✨') : '';
+    const b = parseBirth(birth);
+    if (!b) return '';
+    if (b.y) {
+      const n = daysSinceBirth(birth);
+      return n ? ('🌱 태어난 지 ' + fmtNum(n) + '일째 빛나는 날 ✨') : '';
+    }
+    // 월·일만 받는 새 카드(연도 없음) — 해가 바뀌어도 항상 맞는 표현
+    return '🎂 ' + b.m + '월 ' + b.d + '일 태어난 날 ✨';
   }
 
-  /* ───────────── 올해의 생일 포춘 (이름+태어난 날짜 시드로 결정적) ───────────── */
+  /* ───────────── 올해의 생일 포춘 (이름+생일 시드로 결정적) ───────────── */
   const FORTUNE = {
     keywords: ['새로운 시작', '따뜻한 인연', '용기 한 스푼', '느긋한 여유', '반짝이는 영감', '솔직한 마음', '신나는 모험', '포근한 안식', '뜻밖의 선물', '단단한 자신감', '달콤한 변화', '빛나는 도전'],
     colors: [
@@ -202,7 +234,7 @@
     };
   }
   function fortuneFor(payload) {
-    // 받는 사람 이름 + 태어난 날짜(없으면 이름만)로 항상 같은 포춘을 만든다
+    // 받는 사람 이름 + 생일(월·일, 없으면 이름만)로 항상 같은 포춘을 만든다
     const seed = 'saengil-bureuming-fortune|' + String(payload.to || '') + '|' + String(payload.birth || '');
     const rnd = seedRng(seed);
     const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
@@ -588,7 +620,7 @@
   function normalizePayload(p) {
     p = p || {};
     const str = (v, max) => clean(v).trim().slice(0, max);
-    const birth = validBirth(p.birth) ? String(p.birth).trim() : '';
+    const birth = normalizeBirth(p.birth);
     const rawPhoto = (typeof p.photo === 'string' && /^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/i.test(p.photo) && p.photo.length <= 9000) ? p.photo : '';
     const photoStyle = rawPhoto ? (PHOTO_STYLES.indexOf(p.photoStyle) !== -1 ? p.photoStyle : 'polaroid') : '';
     const tag = PARTY_TAGS.indexOf(p.tag) !== -1 ? p.tag : '';
@@ -630,7 +662,8 @@
   let previewState = 'idle'; // idle | playing | paused | ended
 
   // DOM (만들기)
-  const inTo = $('in-to'), inFrom = $('in-from'), inMsg = $('in-msg'), inBirth = $('in-birth');
+  const inTo = $('in-to'), inFrom = $('in-from'), inMsg = $('in-msg');
+  const inBirthMonth = $('in-birth-month'), inBirthDay = $('in-birth-day');
   const hintTo = $('hint-to'), hintBirth = $('hint-birth'), msgCount = $('msg-count');
   const previewCard = $('preview-card'), gcTo = $('gc-to'), gcTitle = $('gc-title'),
     gcMsg = $('gc-msg'), gcFrom = $('gc-from'), gcNote = $('gc-note'), gcProgress = $('gc-progress-fill'),
@@ -652,8 +685,38 @@
   }
   function contentChanged() { return S.created && contentKey() !== S.lastKey; }
 
+  /* ── 생일(월·일) 선택 UI ── */
+  function rebuildBirthDays() {
+    // 선택한 달에 맞는 일수만 남긴다 (2월은 윤년 기준 29일까지 허용)
+    const m = Number(inBirthMonth.value) || 0;
+    const maxDay = m ? daysInMonth(2024, m) : 31;
+    const cur = inBirthDay.value;
+    const keep = $$('option', inBirthDay).slice(0);
+    // 기존 옵션 중 placeholder(값 "")는 유지, 나머지는 일수에 맞춰 다시 채운다
+    const placeholder = keep[0];
+    inBirthDay.innerHTML = '';
+    if (placeholder) inBirthDay.appendChild(placeholder);
+    for (let d = 1; d <= maxDay; d++) {
+      const o = document.createElement('option');
+      o.value = pad2(d); o.textContent = d + '일';
+      inBirthDay.appendChild(o);
+    }
+    inBirthDay.value = (cur && Number(cur) <= maxDay) ? cur : '';
+  }
+  function readBirthSelects() {
+    const m = inBirthMonth.value, d = inBirthDay.value;
+    S.birth = (m && d && validBirth(m + '-' + d)) ? (m + '-' + d) : '';
+  }
+  function syncBirthUi() {
+    const b = parseBirth(S.birth);
+    inBirthMonth.value = b ? pad2(b.m) : '';
+    rebuildBirthDays();
+    inBirthDay.value = b ? pad2(b.d) : '';
+  }
+
   function syncFromState() {
-    inTo.value = S.to; inFrom.value = S.from; inMsg.value = S.msg; inBirth.value = S.birth;
+    inTo.value = S.to; inFrom.value = S.from; inMsg.value = S.msg;
+    syncBirthUi();
     $$('.song-opt', songList).forEach((b) => b.classList.toggle('is-on', b.dataset.song === S.song));
     $$('.theme-opt', themeRow).forEach((b) => {
       const on = b.dataset.theme === S.theme;
@@ -697,20 +760,20 @@
       gcPhotoImg.removeAttribute('src');
       previewCard.classList.remove('has-photo');
     }
-    // 생일 배지 힌트
+    // 생일 배지 힌트 (월·일만 받는다)
     if (S.birth) {
       hintBirth.textContent = daysBadgeText(S.birth) + ' 배지가 카드에 붙어요.';
       hintBirth.classList.add('is-good');
     } else {
-      hintBirth.textContent = inBirth.value && !validBirth(inBirth.value)
-        ? '태어난 날짜는 오늘 이전의 YYYY-MM-DD로 넣어주세요.'
-        : '태어난 날짜를 넣으면 카드에 “태어난 지 N일째 빛나는 날 ✨” 배지가 붙어요.';
+      hintBirth.textContent = (inBirthMonth.value && !inBirthDay.value)
+        ? '생일 ‘일’도 골라주세요.'
+        : '생일의 월·일을 넣으면 카드에 “🎂 5월 15일 태어난 날 ✨” 배지가 붙어요. 연도는 받지 않아요.';
       hintBirth.classList.remove('is-good');
     }
     // 업그레이드 모달 개인화 문구
     if (upModalPersonal) {
       if (name || S.birth || S.msg.trim()) {
-        const bits = [name || null, S.birth || null, S.msg.trim() ? '“' + S.msg.trim() + '”' : null].filter(Boolean);
+        const bits = [name || null, fmtBirthLabel(S.birth) || null, S.msg.trim() ? '“' + S.msg.trim() + '”' : null].filter(Boolean);
         upModalPersonal.textContent = '🎤 ' + bits.join(' · ') + ' — 이 정보가 100% 맞춤 AI 노래의 실제 보컬 가사에 들어가요. (지금은 무료 생일 노래만 제공)';
       } else {
         upModalPersonal.textContent = '지금은 무료 생일 노래만 제공하고 있어요. 유료 티어에서는 이름과 사연이 실제 가사로 만들어져요.';
@@ -981,15 +1044,43 @@
     } catch (e) { return false; }
   }
 
-  function grantShareReward() {
-    if (!S.created) return;
-    if (S.shared) { showToast('이 카드는 이미 공유 보상을 받았어요'); return; }
+  /* ══════════════════════════════════════════════════════════════
+     공유 보상(+1) 판정 — v0.3.1
+     ──────────────────────────────────────────────────────────────
+     보상은 "명시적인 공유 액션"을 실제로 거친 경우에만 충전한다.
+       1) navigator.share() 가 성공(resolve) → 공유 시트를 거침 → +1
+       2) navigator.share() 가 AbortError → 사용자가 공유를 취소 → +0
+       3) navigator.share() 가 그 밖의 오류(NotAllowedError·TypeError 등) 또는 미지원
+          → 자동으로 클립보드를 복사해 버리지 않는다. 공유 패널로 안내해
+            사용자가 ‘복사’ 버튼을 직접 누른 경우에만(클립보드 복사 성공 = 명시적 공유 액션) +1
+     ⚠ 브라우저 한계 (100% 확정 불가):
+       - navigator.share() 의 resolve 는 스펙상 "공유가 전달(또는 수락)됨"이지만,
+         일부 인앱 브라우저(구형 카톡·웨일 등)는 공유 시트 없이 즉시 resolve 하거나,
+         반대로 취소인데도 resolve 로 응답할 수 있다. "상대방에게 실제로 도착했는지"는
+         웹 API 로 확인할 수 없다.
+       - 클립보드 복사 성공도 실제 전송 여부(붙여넣어 보냈는지)는 알 수 없다.
+       - 그래서 "공유 시트를 열었거나, 직접 복사 버튼을 눌러 복사했다"까지만 인정하고
+         코드가 몰래(자동으로) 복사/충전하는 상태는 없앤다.
+     ══════════════════════════════════════════════════════════════ */
+  function grantShareReward(toastMsg) {
+    if (!S.created) return false;
+    if (S.shared) { showToast('이 카드는 이미 공유 보상을 받았어요'); return false; }
     S.shared = true;
     S.remaining += 1;
     saveEdits();
     renderEditUi(true);
     updatePrimary();
-    showToast('🎉 공유 완료! 무료 수정 +1회가 충전됐어요', 2800);
+    btnCopy.classList.remove('is-reward-ready');
+    showToast(toastMsg || '🎉 공유 완료! 무료 수정 +1회가 충전됐어요', 2800);
+    return true;
+  }
+
+  function showShareFallback(msg) {
+    sharePanel.hidden = false;
+    btnCopy.classList.add('is-reward-ready');
+    try { sharePanel.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    try { btnCopy.classList.remove('shake'); void btnCopy.offsetWidth; btnCopy.classList.add('shake'); } catch (e) {}
+    showToast(msg, 3400);
   }
 
   async function doShare() {
@@ -1000,23 +1091,25 @@
     const to = S.to.trim();
     const title = callName(to) + ' 생일 축하해! 🎂';
     const text = S.msg.trim() || (to + '의 생일을 생일부르밍으로 축하해 주세요!');
-    let acted = false;
-    if (navigator.share) {
+    if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ title: title, text: text, url: S.link });
-        acted = true;
+        // 공유 시트를 실제로 거쳐 resolve → 보상 (이미 받은 카드면 안내만)
+        if (!S.shared) grantShareReward('🎉 공유 완료! 무료 수정 +1회가 충전됐어요');
+        else showToast('공유 시트로 카드를 보냈어요 💌');
+        return;
       } catch (err) {
-        if (err && err.name === 'AbortError') return; // 사용자가 공유를 취소함
-        acted = false;
+        if (err && err.name === 'AbortError') {
+          showToast('공유를 취소했어요. 실제로 공유하면 수정 +1회가 충전돼요', 2600);
+          return; // 사용자가 취소 → 충전 없음
+        }
+        // 공유 시트 자체를 열지 못함 → 자동 복사 금지, 명시적 복사 버튼으로 안내
+        showShareFallback('공유 시트를 열지 못했어요. 아래 ‘복사’ 버튼을 눌러 링크를 직접 복사하면 +1이 충전돼요');
+        return;
       }
     }
-    if (!acted) {
-      const ok = await copyText(S.link);
-      if (ok) showToast('링크를 복사했어요! 카톡에 붙여넣어 보내주세요 💌', 2600);
-      else showToast('링크를 길게 눌러 복사해 주세요');
-      acted = ok;
-    }
-    if (acted) grantShareReward();
+    // navigator.share 미지원(PC 브라우저 등) → 자동 복사하지 않고 명시적 복사 버튼을 안내
+    showShareFallback('이 브라우저는 공유 시트가 없어요. 아래 ‘복사’ 버튼을 눌러 링크를 직접 복사하면 +1이 충전돼요');
   }
 
   function updateSongOptionUi() {
@@ -1039,16 +1132,15 @@
       if (inMsg.value !== S.msg) inMsg.value = S.msg;
       renderPreviewCard(); updatePrimary();
     });
-    inBirth.addEventListener('input', () => {
-      const v = inBirth.value;
-      S.birth = validBirth(v) ? v : '';
+    // 생일(월·일) 선택 — 연도는 받지 않는다
+    const onBirthSelect = () => {
+      // 월을 바꿔서 그 달에 없는 일자가 사라졌으면 일 값도 비워진다
+      rebuildBirthDays();
+      readBirthSelects();
       renderPreviewCard(); updatePrimary();
-    });
-    inBirth.addEventListener('change', () => {
-      const v = inBirth.value;
-      S.birth = validBirth(v) ? v : '';
-      renderPreviewCard(); updatePrimary();
-    });
+    };
+    inBirthMonth.addEventListener('change', onBirthSelect);
+    inBirthDay.addEventListener('change', function () { readBirthSelects(); renderPreviewCard(); updatePrimary(); });
 
     // 사진 업로드 / 스타일 / 빼기
     inPhoto.addEventListener('change', () => {
@@ -1140,7 +1232,10 @@
     btnCopy.addEventListener('click', async () => {
       if (!S.link) return;
       const ok = await copyText(S.link);
-      showToast(ok ? '링크를 복사했어요! 카톡에 붙여넣어 보내주세요 💌' : '링크를 길게 눌러 복사해 주세요');
+      if (!ok) { showToast('링크를 길게 눌러 복사해 주세요'); return; }
+      // 사용자가 직접 ‘복사’ 버튼을 눌러 클립보드 복사에 성공 = 명시적 공유 액션
+      if (S.created && !S.shared) grantShareReward('📋 링크를 복사했어요! 카톡에 붙여넣어 보내면 돼요 · 무료 수정 +1회 충전 🎉');
+      else showToast('링크를 복사했어요! 카톡에 붙여넣어 보내주세요 💌');
     });
     btnShare.addEventListener('click', doShare);
     btnShareMini.addEventListener('click', doShare);
@@ -1158,7 +1253,7 @@
     });
   }
 
-  function enterCreate(songParam) {
+  function enterCreate(songParam, prefillTo) {
     MODE = 'create';
     R = null;
     try { DriftIntro.stop(); } catch (e) {}
@@ -1166,7 +1261,9 @@
     try { closeFortune(true); } catch (e) {}
     try { resetCandleState(); } catch (e) {}
     storyMode = false; cleanMode = false;
+    clearTimeout(peekTimer); peekTimer = 0;
     document.body.classList.remove('story-mode', 'clean-mode', 'controls-peek');
+    if (silentBadge) silentBadge.classList.add('is-hide');
     btnStoryEls.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); b.textContent = '📱 스토리 화면(9:16)'; });
     btnCleanEls.forEach(function (b) { b.hidden = true; b.setAttribute('aria-pressed', 'false'); b.textContent = '🧹 녹화용 깔끔 보기'; });
     viewReceive.hidden = true;
@@ -1177,6 +1274,11 @@
     try { delete document.body.dataset.theme; } catch (e) { document.body.removeAttribute('data-theme'); }
     document.title = '생일부르밍 · 이름을 불러주는 생일 노래 카드';
     if (songParam && SONGS[songParam]) S.song = songParam;
+    // 포춘 카드의 ‘답장하기’로 들어오면 받는 사람 이름을 보낸 사람 이름으로 미리 채워준다
+    if (prefillTo) {
+      const pf = clean(prefillTo).trim().slice(0, 12);
+      if (pf) { S.to = pf; S.created = false; S.link = ''; S.lastKey = ''; }
+    }
     syncFromState();
     renderPreviewControls();
     window.scrollTo(0, 0);
@@ -1197,6 +1299,7 @@
   const celPolaroid = $('cel-polaroid'), celPolaroidImg = $('cel-polaroid-img'), celPolaroidName = $('cel-polaroid-name'), celPolaroidDate = $('cel-polaroid-date');
   const celFilmbox = $('cel-filmbox'), celFilmboxImg = $('cel-filmbox-img'), celFilmboxCap = $('cel-filmbox-cap');
   const fortuneModal = $('fortune-modal'), fortuneBackdrop = $('fortune-backdrop'), btnFortuneClose = $('btn-fortune-close');
+  const btnFortuneShare = $('btn-fortune-share'), btnFortuneReply = $('btn-fortune-reply');
   const fEyebrow = $('fortune-eyebrow'), fTitle = $('fortune-title'), fKeyword = $('fortune-keyword'),
     fColor = $('fortune-color'), fColorDot = $('fortune-color-dot'), fItem = $('fortune-item'),
     fNumber = $('fortune-number'), fMessage = $('fortune-message'), fDate = $('fortune-date');
@@ -1211,6 +1314,7 @@
   let storyMode = false, cleanMode = false, peekTimer = 0;
   const btnStoryEls = $$('.btn-story');
   const btnCleanEls = $$('.btn-clean');
+  const btnCleanExit = $('btn-clean-exit');
   function setStoryMode(on, opts) {
     opts = opts || {};
     storyMode = !!on;
@@ -1231,22 +1335,25 @@
   function setCleanMode(on, silent) {
     cleanMode = !!on;
     document.body.classList.toggle('clean-mode', cleanMode);
-    if (!cleanMode) { document.body.classList.remove('controls-peek'); clearTimeout(peekTimer); }
+    if (!cleanMode) { document.body.classList.remove('controls-peek'); clearTimeout(peekTimer); peekTimer = 0; }
     btnCleanEls.forEach(function (b) {
       b.setAttribute('aria-pressed', cleanMode ? 'true' : 'false');
       b.textContent = cleanMode ? '🧹 녹화용 깔끔 보기 · 켜짐' : '🧹 녹화용 깔끔 보기';
     });
-    if (!silent) {
-      showToast(cleanMode
-        ? '🧹 녹화용 깔끔 보기 — 화면을 탭하면 컨트롤이 잠깐 보여요'
-        : '🧹 깔끔 보기를 껐어요', 2400);
+    if (cleanMode) {
+      // v0.3.1: 깔끔 보기 진입 직후 3초간 ‘✕ 깔끔 보기 종료’ 버튼과 컨트롤을 보여줘
+      //          빠져나오는 법을 안내한다. 이후에도 화면을 탭하면 3초간 다시 보인다.
+      peekControls(3000);
+      if (!silent) showToast('🧹 녹화용 깔끔 보기 — 화면을 탭하면 3초간 ‘깔끔 보기 종료’ 버튼이 보여요', 3000);
+    } else if (!silent) {
+      showToast('🧹 깔끔 보기를 껐어요', 2400);
     }
   }
-  function peekControls() {
+  function peekControls(ms) {
     if (!cleanMode) return;
     document.body.classList.add('controls-peek');
     clearTimeout(peekTimer);
-    peekTimer = setTimeout(function () { document.body.classList.remove('controls-peek'); }, 2600);
+    peekTimer = setTimeout(function () { document.body.classList.remove('controls-peek'); peekTimer = 0; }, ms || 3000);
   }
 
   function setMeta(attr, key, val) {
@@ -1314,17 +1421,21 @@
     }, 620);
   }
 
+  /* v0.3.1: 무음 안내 배너
+     - 배지는 제목 위 자리를 차지하는 흐름 배치라 제목·핵심 UI를 덮지 않는다.
+     - × 버튼은 44×44px 터치 영역. 한 번 닫으면 같은 세션(sessionStorage)에서는 다시 뜨지 않는다. */
   function showSilentBadge() {
-    if (store.raw('sb_silent_hidden') === '1') return;
+    if (store.sess('sb_silent_hidden') === '1') { hideSilentBadge(); return; }
+    clearTimeout(hideSilentBadge.t);
     silentBadge.classList.remove('is-hide');
     stageCelebrate.classList.add('badge-on');
     clearTimeout(showSilentBadge.t);
-    showSilentBadge.t = setTimeout(hideSilentBadge, 9000);
+    showSilentBadge.t = setTimeout(function () { hideSilentBadge(); }, 9000);
   }
   function hideSilentBadge() {
-    silentBadge.classList.add('is-hide');
-    stageCelebrate.classList.remove('badge-on');
     clearTimeout(showSilentBadge.t);
+    stageCelebrate.classList.remove('badge-on');
+    silentBadge.classList.add('is-hide');
   }
 
   function syncReceivePlayerUi() {
@@ -1500,6 +1611,16 @@
     if (fNumber) fNumber.textContent = String(f.number);
     if (fMessage) fMessage.textContent = f.message;
     if (fDate) fDate.textContent = dotDate(p.d);
+    // v0.3.1: 포춘 카드 아래 ‘이 카드 공유하기’·‘답장하기(나도 만들어 보내기)’ 버튼
+    if (btnFortuneReply) {
+      if (p.from) {
+        btnFortuneReply.textContent = '💌 ' + p.from + '에게 답장하기';
+        btnFortuneReply.href = './?song=' + encodeURIComponent(p.song) + '&prefill=' + encodeURIComponent(p.from);
+      } else {
+        btnFortuneReply.textContent = '🎂 나도 만들어 보내기';
+        btnFortuneReply.href = './?song=' + encodeURIComponent(p.song);
+      }
+    }
     if (fortuneModal) {
       fortuneModal.hidden = false;
       R.fortuneOpen = true;
@@ -1532,9 +1653,12 @@
     stopMic();
     closeFortune();
     resetCandleState();
-    // 미드나잇 드리프트 테마는 9:16 스토리 화면을 자동으로 켠다
-    setStoryMode(payload.theme === 'drift', { silent: true });
+    // 미드나잇 드리프트 테마라도 v0.3.1부터는 자동으로 스토리 모드로 가지 않는다.
+    // 일반 링크 열람의 기본값은 전체 화면이고, 9:16 스토리 모드는 사용자가 직접 켤 때만 켜진다.
+    setStoryMode(false, { silent: true });
     setCleanMode(false, true);
+    if (silentBadge) silentBadge.classList.add('is-hide');
+    stageCelebrate.classList.remove('badge-on');
 
     // 동적 메타 (OG 제목·설명)
     document.title = R.call + ', 생일 축하해! 🎂';
@@ -1610,11 +1734,29 @@
     btnCleanEls.forEach(function (b) {
       b.addEventListener('click', function () { setCleanMode(!cleanMode); });
     });
-    // 깔끔 보기 중 화면을 탭하면 컨트롤을 잠깐 보여준다 (3초)
+    // 깔끔 보기 중 화면을 탭하면 종료 버튼·컨트롤을 3초간 보여준다 (v0.3.1: 탈출 경로)
     viewReceive.addEventListener('click', function (e) {
       if (!cleanMode || MODE !== 'receive') return;
-      if (e.target.closest && e.target.closest('.story-row, .kick-row, .fortune-modal')) return;
-      peekControls();
+      if (e.target.closest && e.target.closest('.story-row, .kick-row, .fortune-modal, .clean-exit')) return;
+      peekControls(3000);
+    });
+    if (btnCleanExit) {
+      btnCleanExit.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setCleanMode(false);
+      });
+    }
+    // 포춘 카드 아래 ‘이 카드 공유하기’ — 현재 카드 링크를 그대로 공유
+    if (btnFortuneShare) btnFortuneShare.addEventListener('click', async function () {
+      const url = location.href;
+      const title = R ? (R.call + '의 생일 카드가 도착했어요! 🎂') : '생일부르밍';
+      const text = (R && R.payload && R.payload.msg) ? R.payload.msg : '한 번 탭하면 생일 노래가 시작돼요 🎵';
+      if (typeof navigator.share === 'function') {
+        try { await navigator.share({ title: title, text: text, url: url }); return; }
+        catch (err) { if (err && err.name === 'AbortError') return; }
+      }
+      const ok = await copyText(url);
+      showToast(ok ? '링크를 복사했어요! 카톡에 붙여넣어 보내주세요 💌' : '주소창의 링크를 길게 눌러 복사해 주세요', 2600);
     });
 
     // 🌬️ 촛불 끄기: 버튼 → 마이크 입바람 감지 (권한 거부 시 터치 폴백) / 케이크 터치 → 즉시
@@ -1651,7 +1793,7 @@
 
     btnCloseSilent.addEventListener('click', () => {
       hideSilentBadge();
-      store.rawSet('sb_silent_hidden', '1');
+      store.sessSet('sb_silent_hidden', '1'); // 같은 세션(sessionStorage)에서는 다시 뜨지 않는다
     });
 
     progressEl.addEventListener('click', (e) => {
@@ -2279,7 +2421,7 @@
         })
       };
     }
-    return { mode: 'create', song: q.get('song') };
+    return { mode: 'create', song: q.get('song'), prefill: q.get('prefill') || '' };
   }
 
   function init() {
@@ -2288,7 +2430,7 @@
     bindReceiveEvents();
     const entry = parseEntry();
     if (entry.mode === 'receive') enterReceive(entry.payload);
-    else enterCreate(entry.song);
+    else enterCreate(entry.song, entry.prefill);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
