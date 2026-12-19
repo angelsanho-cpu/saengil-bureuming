@@ -768,13 +768,14 @@
     return fetch(url, Object.assign({}, opts, ctl ? { signal: ctl.signal } : {}))
       .finally(() => { if (t) clearTimeout(t); });
   }
-  function createShortCard(payload) {
+  function createShortCard(payload, photoHQ) {
     const body = { payload: {
       v: 1, id: payload.id, to: payload.to, from: payload.from, msg: payload.msg, song: payload.song,
       theme: payload.theme, birth: payload.birth, photoStyle: payload.photo ? payload.photoStyle : '',
       tag: payload.tag, d: payload.d
     } };
-    if (payload.photo && /^data:image\/(webp|jpeg);base64,/.test(payload.photo)) body.photo = payload.photo;
+    const ph = (photoHQ && payload.photo) ? photoHQ : payload.photo;
+    if (ph && /^data:image\/(webp|jpeg);base64,/.test(ph)) body.photo = ph;
     return fetchTimeout(CARD_API, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     }, 8000).then((r) => (r.ok ? r.json() : Promise.reject(new Error('http ' + r.status))))
@@ -1120,7 +1121,7 @@
     if (S.photoStyle === 'driftbw') {
       hintPhoto.textContent = '🏎️ 흑백 스냅샷은 미드나잇 드리프트 테마에서 촛불이 꺼진 뒤 흑백 필름 프레임으로 쾅 나타나요.';
     } else {
-      hintPhoto.textContent = '사진은 최대 180px로 자동 리사이즈·압축돼요. 링크를 가진 사람만 볼 수 있고 1년 뒤 자동으로 지워져요.';
+      hintPhoto.textContent = '사진은 받는 화면에서 최대 1080px 고화질로 보여요. 링크를 가진 사람만 볼 수 있고 1년 뒤 자동으로 지워져요.';
     }
   }
 
@@ -1159,11 +1160,31 @@
     }
     return best;
   }
+  // 짧은 링크용 고해상도 사진 (서버 저장, 최대 1080px · 약 280KB 이하)
+  const HQ_MAX_DATAURL = Math.floor(280 * 1024 * 4 / 3);
+  function compressPhotoHQ(img) {
+    const sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height;
+    const side = Math.min(sw, sh);
+    const sx = (sw - side) / 2, sy = (sh - side) / 2;
+    const steps = [[1080, 0.82], [1080, 0.72], [960, 0.7], [840, 0.68], [720, 0.66], [720, 0.56]];
+    for (let i = 0; i < steps.length; i++) {
+      const size = Math.min(steps[i][0], side);
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff6ee'; g.fillRect(0, 0, size, size);
+      g.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+      let url = c.toDataURL('image/webp', steps[i][1]);
+      if (url.indexOf('data:image/webp') !== 0) url = c.toDataURL('image/jpeg', steps[i][1]);
+      if (url.length <= HQ_MAX_DATAURL) return { dataUrl: url, size: size };
+    }
+    return null;
+  }
   async function handlePhotoFile(file) {
     if (!file) return;
     if (S.photoBusy) return;
     S.photoBusy = true;
-    hintPhoto.textContent = '🪄 사진을 180px로 줄이고 압축하는 중…';
+    hintPhoto.textContent = '🪄 사진을 고화질로 준비하는 중…';
     try {
       const img = await loadPhotoImage(file);
       const out = compressPhoto(img);
@@ -1174,9 +1195,12 @@
         return;
       }
       S.photo = out.dataUrl;
+      let hq = null;
+      try { hq = compressPhotoHQ(img); } catch (e) { hq = null; }
+      S.photoHQ = hq ? hq.dataUrl : '';
       if (!S.photoStyle) S.photoStyle = 'polaroid';
       renderPhotoUi(); renderPreviewCard(); updatePrimary();
-      showToast('📸 사진을 ' + out.size + '×' + out.size + ' · ' + fmtBytes(dataUrlBytes(out.dataUrl)) + '로 압축했어요', 2600);
+      showToast(hq ? '📸 사진 준비 완료 · 받는 화면엔 ' + hq.size + 'px 고화질로 보여요' : '📸 사진을 ' + out.size + '×' + out.size + ' · ' + fmtBytes(dataUrlBytes(out.dataUrl)) + '로 압축했어요', 2600);
     } catch (e) {
       showToast('이 사진은 열 수 없어요. JPG·PNG·WebP 사진을 골라주세요.', 3000);
       renderPhotoUi();
@@ -1313,7 +1337,7 @@
     const longLink = S.link;
     const prev = S.short;
     S.short = null;
-    createShortCard(payload).then((j) => {
+    S.shortPending = createShortCard(payload, S.photoHQ).then((j) => {
       if (S.link !== longLink) { deleteShortCard(j.id, j.deleteToken); return; } // 그 사이 다시 수정됨
       S.short = { id: j.id, token: j.deleteToken };
       S.link = base + '?c=' + j.id;
@@ -1323,6 +1347,7 @@
       linkGuard.textContent = '🔗 짧은 링크로 바꿨어요. 카드는 1년 뒤 자동으로 지워져요.';
       if (prev) deleteShortCard(prev.id, prev.token);
     }).catch(() => { if (prev) S.short = prev; });
+    S.shortPending.finally(() => { S.shortPending = null; });
 
     if (!opts.silent) {
       showToast(first ? '🎁 선물 링크를 만들었어요!' : '✏️ 수정했어요! 남은 무료 수정 ' + S.remaining + '회', 2600);
@@ -1411,6 +1436,11 @@
     showToast(msg, 3400);
   }
 
+  function oneLine(msg, max) {
+    const first = String(msg || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || '';
+    max = max || 40;
+    return first.length > max ? first.slice(0, max - 1) + '…' : first;
+  }
   async function doShare() {
     if (!S.created) {
       if (!validateFields()) return;
@@ -1418,7 +1448,11 @@
     }
     const to = S.to.trim();
     const title = callName(to) + ' 생일 축하해! 🎂';
-    const text = S.msg.trim() || (to + '의 생일을 생일부르밍으로 축하해 주세요!');
+    const text = oneLine(S.msg) || '한 번 탭하면 생일 노래가 시작돼요 🎵';
+    // 짧은 링크가 만들어지는 중이면 최대 4초 기다렸다가 공유
+    if (S.shortPending) {
+      try { await Promise.race([S.shortPending, new Promise((r) => setTimeout(r, 4000))]); } catch (e) {}
+    }
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ title: title, text: text, url: S.link });
@@ -1610,7 +1644,7 @@
       if (f) handlePhotoFile(f);
     });
     btnPhotoRemove.addEventListener('click', () => {
-      S.photo = '';
+      S.photo = ''; S.photoHQ = '';
       renderPhotoUi(); renderPreviewCard(); updatePrimary();
       showToast('사진을 뺐어요');
     });
@@ -2326,7 +2360,7 @@
     if (btnFortuneShare) btnFortuneShare.addEventListener('click', async function () {
       const url = location.href;
       const title = R ? (R.call + '의 생일 카드가 도착했어요! 🎂') : '생일부르밍';
-      const text = (R && R.payload && R.payload.msg) ? R.payload.msg : '한 번 탭하면 생일 노래가 시작돼요 🎵';
+      const text = (R && R.payload && oneLine(R.payload.msg)) || '한 번 탭하면 생일 노래가 시작돼요 🎵';
       if (typeof navigator.share === 'function') {
         try { await navigator.share({ title: title, text: text, url: url }); return; }
         catch (err) { if (err && err.name === 'AbortError') return; }
