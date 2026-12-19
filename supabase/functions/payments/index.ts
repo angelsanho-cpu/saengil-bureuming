@@ -1,17 +1,21 @@
 // 생일부르밍 결제·주문 API (Supabase Edge Function "payments", verify_jwt=false)
-// POST /payments { action:'create',  tier, buyerEmail? }               -> { orderId, amount, orderName }
-// POST /payments { action:'confirm', orderId, amount, paymentKey? }    -> { ok:true, order } | { ok:true, testMode:true, order }
-// POST /payments { action:'status',  orderId }                         -> { orderId, status, tier, amount }
-// POST /payments { action:'lookup',  orderId, email }                  -> 주문 요약 (주문번호+이메일 일치 시)
+// POST /payments { action:'create',  tier, buyerEmail }               -> { orderId, amount, orderName }
+// POST /payments { action:'confirm', orderId, amount, paymentKey? }   -> { ok:true, order } | { ok:true, testMode:true, order }
+// POST /payments { action:'status',  orderId }                        -> { orderId, status, tier, amount }
+// POST /payments { action:'lookup',  orderId, email }                 -> 주문 요약 (주문번호+이메일 일치 시)
 // 키는 코드에 없음: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 는 Supabase가 함수 환경에 넣어 줌.
-// TOSS_SECRET_KEY(시크릿)가 있으면 토스 승인 API로 실제 승인, 없으면 서버 검증·상태 전이만 하는 테스트 모드.
+// TOSS_SECRET_KEY(시크릿)가 있으면 토스 승인 API로 승인한다. test_sk_…(테스트 키)면 orders.mode='test'·testMode:true.
+// TOSS_SECRET_KEY가 비어 있으면 기본은 503 pay_unavailable — PAY_TEST_MODE=1 을 명시했을 때만 서버 테스트 모드로 돈다.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ALLOWED = ["https://angelsanho-cpu.github.io", "http://localhost:8080", "http://127.0.0.1:8080"];
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const TOSS_SECRET_KEY = (Deno.env.get("TOSS_SECRET_KEY") || "").trim();
+const PAY_TEST_MODE = (Deno.env.get("PAY_TEST_MODE") || "").trim() === "1"; // 키 없이 서버 테스트 모드로 돌 때만 명시
 const TOSS_TEST = TOSS_SECRET_KEY.startsWith("test_sk_"); // 테스트 시크릿 키면 응답에 testMode:true
+const PAY_MODE: "test" | "live" = !TOSS_SECRET_KEY || TOSS_TEST ? "test" : "live";
+const TOSS_TIMEOUT_MS = 8_000;
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const PRICES: Record<string, number> = { light: 2900, standard: 4900, premium: 9900 };
 const TIER_NAMES: Record<string, string> = { light: "라이트", standard: "스탠다드", premium: "프리미엄" };
@@ -54,17 +58,43 @@ async function limited(req: Request, scope: string) {
   if (rl.error) return "rate_check_failed";
   return rl.data === "ok" ? "" : "rate_limited";
 }
+// 결제를 받을 수 있는 상태인가 — 시크릿 키가 있거나, PAY_TEST_MODE=1 을 명시했을 때만.
+function payReady() { return !!TOSS_SECRET_KEY || PAY_TEST_MODE; }
+function tossAuth() { return "Basic " + btoa(TOSS_SECRET_KEY + ":"); }
 function orderName(tier: string) {
   return "생일부르밍 AI 맞춤곡 · " + (TIER_NAMES[tier] || tier);
 }
 function publicOrder(o: Record<string, unknown>, withDetail: boolean) {
-  const base: Record<string, unknown> = { orderId: o.order_id, status: o.status, tier: o.tier, amount: o.amount, orderName: orderName(String(o.tier)) };
+  const base: Record<string, unknown> = { orderId: o.order_id, status: o.status, tier: o.tier, amount: o.amount, orderName: orderName(String(o.tier)), mode: o.mode };
   if (withDetail) {
     base.createdAt = o.created_at || null;
     base.paidAt = o.paid_at || null;
     base.buyerEmail = o.buyer_email || null;
   }
   return base;
+}
+// 토스 승인은 끝났는데 저장이 실패·지연된 주문을 paid로 마무리한다(같은 조건으로 한 번만).
+async function markPaid(orderId: string, paymentKey: string) {
+  return await sb.from("orders").update({
+    status: "paid", payment_key: paymentKey, paid_at: new Date().toISOString(), updated_at: new Date().toISOString(), mode: PAY_MODE,
+  }).eq("order_id", orderId).eq("status", "pending").select("*").maybeSingle();
+}
+// ALREADY_PROCESSED_PAYMENT 응답 뒤 실제 결제 조회 — DONE + 주문번호·금액 일치일 때만 true.
+async function tossPaidMatches(orderId: string, amount: number, paymentKey: string): Promise<boolean | null> {
+  let res: Response;
+  try {
+    res = await fetch("https://api.tosspayments.com/v1/payments/" + encodeURIComponent(paymentKey), {
+      method: "GET", headers: { Authorization: tossAuth() }, signal: AbortSignal.timeout(TOSS_TIMEOUT_MS),
+    });
+  } catch (_e) {
+    return null; // 조회 실패(시간 초과·네트워크) — 호출 쪽에서 502
+  }
+  if (!res.ok) return false;
+  let p: Record<string, unknown> | null = null;
+  try { p = await res.json(); } catch (_e) { return false; }
+  if (!p || p.status !== "DONE" || p.orderId !== orderId) return false;
+  const paidAmount = Number(p.totalAmount ?? p.amount);
+  return paidAmount === amount;
 }
 
 Deno.serve(async (req) => {
@@ -90,10 +120,11 @@ Deno.serve(async (req) => {
         if (e.length > 120 || !EMAIL_RE.test(e)) return json(req, { error: "bad_email" }, 400);
         buyerEmail = e;
       }
+      if (!payReady()) return json(req, { ok: false, error: "pay_unavailable" }, 503);
       const rl = await limited(req, "pay_create");
       if (rl) return json(req, { error: rl }, rl === "rate_limited" ? 429 : 503);
       const orderId = "sb" + rid(16);
-      const ins = await sb.from("orders").insert({ order_id: orderId, tier, amount, status: "pending", buyer_email: buyerEmail });
+      const ins = await sb.from("orders").insert({ order_id: orderId, tier, amount, status: "pending", buyer_email: buyerEmail, mode: PAY_MODE });
       if (ins.error) return json(req, { error: "save_failed" }, 500);
       return json(req, { orderId, amount, orderName: orderName(tier) }, 201);
     }
@@ -103,12 +134,15 @@ Deno.serve(async (req) => {
       if (!ORDER_RE.test(orderId)) return json(req, { error: "not_found" }, 404);
       const amount = Number(body.amount);
       if (!Number.isFinite(amount) || !Number.isInteger(amount)) return json(req, { error: "invalid_amount" }, 400);
+      if (!payReady()) return json(req, { ok: false, error: "pay_unavailable" }, 503);
+      const rl = await limited(req, "pay_confirm");
+      if (rl) return json(req, { error: rl }, rl === "rate_limited" ? 429 : 503);
       const r = await sb.from("orders").select("*").eq("order_id", orderId).maybeSingle();
       if (r.error) return json(req, { error: "read_failed" }, 500);
       const order = r.data;
       if (!order) return json(req, { error: "not_found" }, 404);
       if (order.status !== "pending") {
-        if (order.status === "paid") return json(req, { ok: true, order: publicOrder(order, false), alreadyPaid: true }, 200);
+        if (order.status === "paid") return json(req, { ok: true, order: publicOrder(order, false), alreadyPaid: true, testMode: TOSS_TEST || !TOSS_SECRET_KEY }, 200);
         return json(req, { error: "not_pending", status: order.status }, 409);
       }
       if (amount !== order.amount) return json(req, { error: "invalid_amount" }, 400);
@@ -120,19 +154,41 @@ Deno.serve(async (req) => {
         try {
           tres = await fetch("https://api.tosspayments.com/v1/payments/confirm", {
             method: "POST",
-            headers: { Authorization: "Basic " + btoa(TOSS_SECRET_KEY + ":"), "Content-Type": "application/json" },
+            headers: { Authorization: tossAuth(), "Content-Type": "application/json" },
             body: JSON.stringify({ orderId, amount, paymentKey }),
+            signal: AbortSignal.timeout(TOSS_TIMEOUT_MS),
           });
         } catch (_e) {
+          // 시간 초과·네트워크 오류: 돈이 빠졌을 수 있으니 failed로 덮지 않고 그대로 둔다(재시도 시 ALREADY_PROCESSED 조회 경로)
           return json(req, { error: "pg_unreachable" }, 502);
         }
         if (!tres.ok) {
-          let code = "pay_failed";
-          try { const tj = await tres.json(); if (tj && typeof tj.code === "string") code = tj.code; } catch (_e) {}
+          let code = "pay_failed", msg = "";
+          try {
+            const tj = await tres.json();
+            if (tj && typeof tj.code === "string") code = tj.code;
+            if (tj && typeof tj.message === "string") msg = tj.message;
+          } catch (_e) {}
+          const already = code === "ALREADY_PROCESSED_PAYMENT" || /이미\s*처리/.test(msg);
+          if (already) {
+            // 토스 승인은 끝났는데 우리 DB 저장이 실패/지연됐던 경우 — 실제 결제를 조회해 대조 후 paid 처리
+            const match = await tossPaidMatches(orderId, amount, paymentKey);
+            if (match === null) return json(req, { error: "pg_unreachable" }, 502);
+            if (match) {
+              const upd = await markPaid(orderId, paymentKey);
+              if (upd.error) return json(req, { error: "save_failed" }, 500);
+              if (upd.data) return json(req, { ok: true, order: publicOrder(upd.data, false), alreadyProcessed: true, testMode: TOSS_TEST }, 200);
+              const again = await sb.from("orders").select("*").eq("order_id", orderId).maybeSingle();
+              if (again.data && again.data.status === "paid") return json(req, { ok: true, order: publicOrder(again.data, false), alreadyPaid: true, alreadyProcessed: true, testMode: TOSS_TEST }, 200);
+              return json(req, { error: "save_failed" }, 500);
+            }
+            // 조회 결과가 주문과 맞지 않으면 failed로 덮지 않고 실패 코드만 돌려준다
+            return json(req, { ok: false, error: "pay_failed", code }, 400);
+          }
           await sb.from("orders").update({ status: "failed", updated_at: new Date().toISOString() }).eq("order_id", orderId).eq("status", "pending");
           return json(req, { ok: false, error: "pay_failed", code }, 400);
         }
-        const upd = await sb.from("orders").update({ status: "paid", payment_key: paymentKey, paid_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("order_id", orderId).eq("status", "pending").select("*").maybeSingle();
+        const upd = await markPaid(orderId, paymentKey);
         if (upd.error) return json(req, { error: "save_failed" }, 500);
         if (!upd.data) {
           const again = await sb.from("orders").select("*").eq("order_id", orderId).maybeSingle();
@@ -142,8 +198,8 @@ Deno.serve(async (req) => {
         return json(req, { ok: true, order: publicOrder(upd.data, false), testMode: TOSS_TEST }, 200);
       }
 
-      // 테스트 모드: TOSS_SECRET_KEY 미설정 — 서버 검증·상태 전이는 동일하게 수행하고 결제 키만 테스트 값으로 남긴다
-      const upd = await sb.from("orders").update({ status: "paid", payment_key: "test_" + rid(24), paid_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("order_id", orderId).eq("status", "pending").select("*").maybeSingle();
+      // 서버 테스트 모드: TOSS_SECRET_KEY가 없고 PAY_TEST_MODE=1 을 명시했을 때만 도달 — 결제 키만 테스트 값으로 남긴다
+      const upd = await markPaid(orderId, "test_" + rid(24));
       if (upd.error) return json(req, { error: "save_failed" }, 500);
       if (!upd.data) {
         const again = await sb.from("orders").select("*").eq("order_id", orderId).maybeSingle();
@@ -156,6 +212,8 @@ Deno.serve(async (req) => {
     if (action === "status") {
       const orderId = typeof body.orderId === "string" ? body.orderId : "";
       if (!ORDER_RE.test(orderId)) return json(req, { error: "not_found" }, 404);
+      const rl = await limited(req, "pay_status");
+      if (rl) return json(req, { error: rl }, rl === "rate_limited" ? 429 : 503);
       const r = await sb.from("orders").select("order_id, status, tier, amount").eq("order_id", orderId).maybeSingle();
       if (r.error) return json(req, { error: "read_failed" }, 500);
       if (!r.data) return json(req, { error: "not_found" }, 404);

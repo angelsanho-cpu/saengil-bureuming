@@ -331,7 +331,7 @@
           <span class="tier-pick-go">간편결제로 만들기 →</span>
         </button>
       </div>
-      <p class="hint tiers-hint">티어를 누르면 <b>결제·주문</b> 안내가 열려요. 지금은 <b>테스트 결제 모드</b>라 실제 카드 청구 없이 주문 생성·승인·내 주문 찾기까지 미리 체험할 수 있어요.</p>
+      <p class="hint tiers-hint" id="tiers-hint">티어를 누르면 <b>결제·주문</b> 안내가 열려요. 지금은 <b>테스트 결제 모드</b>라 실제 카드 청구 없이 주문 생성·승인·내 주문 찾기까지 미리 체험할 수 있어요.</p>
     </section>
 
     <!-- 구매 전 카드 연출 체험 -->
@@ -720,9 +720,9 @@
     <!-- 1단계: 주문 준비 -->
     <div id="pay-form-step">
       <div class="notify-box">
-        <label class="lbl" for="in-pay-email">🧾 주문 찾기용 이메일 <span class="opt">선택</span></label>
-        <input id="in-pay-email" type="email" inputmode="email" placeholder="이메일 주소" autocomplete="email">
-        <p class="hint" id="hint-pay-email">이메일을 적으면 결제 뒤 <b>주문번호+이메일</b>로 내 주문을 찾을 수 있어요. 안 적어도 결제되지만, 그러면 주문번호를 꼭 따로 저장해 두세요.</p>
+        <label class="lbl" for="in-pay-email">🧾 주문 확인·곡 전달 이메일 <span class="req">필수</span></label>
+        <input id="in-pay-email" type="email" inputmode="email" placeholder="이메일 주소" autocomplete="email" required aria-required="true">
+        <p class="hint" id="hint-pay-email">주문 확인과 곡 전달에 쓰는 이메일이에요. 결제 뒤 <b>주문번호+이메일</b>로 내 주문 찾기에서 다시 확인할 수 있어요. 주문 정보는 <b>90일 뒤 자동 삭제</b>돼요.</p>
       </div>
       <div class="pay-methods" id="pay-methods">
         <button class="pay-btn pay-test" id="btn-pay" type="button">🧪 테스트 결제 진행하기 <span class="pay-soon">실제 청구 없음</span></button>
@@ -732,20 +732,20 @@
 
     <!-- 2단계: 테스트 결제 확인 -->
     <section class="pay-step" id="pay-confirm-step" hidden aria-live="polite">
-      <p class="pay-step-badge">🧪 테스트 결제 · 실제 청구되지 않아요</p>
+      <p class="pay-step-badge" id="pay-confirm-badge">🧪 테스트 결제 · 실제 청구되지 않아요</p>
       <dl class="pay-step-list">
         <div><dt>주문번호</dt><dd id="pay-confirm-order"></dd></div>
         <div><dt>상품</dt><dd id="pay-confirm-item"></dd></div>
         <div><dt>결제 금액</dt><dd id="pay-confirm-amount"></dd></div>
       </dl>
-      <p class="hint">아래 버튼을 누르면 서버가 주문 금액을 다시 확인한 뒤 <b>테스트 결제 승인</b>으로 상태를 바꿔요. 실제 카드 청구는 없어요.</p>
+      <p class="hint" id="pay-confirm-hint">아래 버튼을 누르면 서버가 주문 금액을 다시 확인한 뒤 <b>테스트 결제 승인</b>으로 상태를 바꿔요. 실제 카드 청구는 없어요.</p>
       <button class="btn btn-primary btn-lg" id="btn-pay-confirm" type="button">🧪 테스트 결제 승인하기</button>
       <button class="btn btn-ghost" id="btn-pay-cancel" type="button">취소하고 돌아가기</button>
     </section>
 
     <!-- 3단계: 완료 -->
     <section class="pay-step" id="pay-done-step" hidden aria-live="polite">
-      <p class="pay-step-badge pay-step-ok">✅ 주문 접수 완료 · 테스트 결제</p>
+      <p class="pay-step-badge pay-step-ok" id="pay-done-badge">✅ 주문 접수 완료 · 테스트 결제</p>
       <p class="pay-done-title">결제가 완료됐어요</p>
       <dl class="pay-step-list">
         <div><dt>주문번호</dt><dd id="pay-done-order"></dd></div>
@@ -753,7 +753,8 @@
         <div><dt>결제 금액</dt><dd id="pay-done-amount"></dd></div>
         <div><dt>주문 상태</dt><dd id="pay-done-status"></dd></div>
       </dl>
-      <p class="hint">🧪 <b>테스트 결제</b>라 실제 카드 청구는 없었어요. 주문번호를 복사해 두면 <b>내 주문 찾기</b>에서 다시 확인할 수 있어요.</p>
+      <p class="hint" id="pay-done-next">곡 생성은 정식 오픈 때 열려요. 주문번호와 이메일을 꼭 남겨 주세요.</p>
+      <p class="hint" id="pay-done-hint">🧪 <b>테스트 결제</b>라 실제 카드 청구는 없었어요. 주문번호와 이메일로 <b>내 주문 찾기</b>에서 다시 확인할 수 있어요.</p>
       <button class="btn btn-copy" id="btn-copy-order" type="button">📋 주문번호 복사</button>
     </section>
 
@@ -770,7 +771,7 @@
 
     <button class="btn btn-demo-modal" id="btn-demo-modal" type="button">🎬 샘플 곡으로 카드 미리보기</button>
     <button class="btn btn-ghost" type="button" data-close="modal-upgrade">닫기</button>
-    <p class="modal-fine">AI 맞춤곡은 생성형 AI가 가사와 보컬을 만들며, 이름 발음이 틀리거나 가사가 빠지면 1회 무료로 다시 만들어 드려요. 지금은 테스트 결제 단계라 실제 카드 청구·곡 생성은 이뤄지지 않아요.</p>
+    <p class="modal-fine" id="pay-fine">AI 맞춤곡은 생성형 AI가 가사와 보컬을 만들며, 이름 발음이 틀리거나 가사가 빠지면 1회 무료로 다시 만들어 드려요. 지금은 테스트 결제 단계라 실제 카드 청구·곡 생성은 이뤄지지 않아요.</p>
   </div>
 </div>
 
@@ -779,6 +780,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="vocative.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
