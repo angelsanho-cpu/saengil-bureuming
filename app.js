@@ -5,7 +5,7 @@
    - 만들기 모드 : 이름·보내는 사람·생일(월·일)·사연(1~3줄)·노래 분위기(샘플 3곡)·테마(5종)·사진 1장·파티 스티커
                    → 미리듣기 → 선물 링크 (지금은 샘플 곡으로 카드가 완성됨)
    - 유료 티어 : 라이트 2,900원 / 스탠다드 4,900원 ⭐추천 / 프리미엄 9,900원
-                 → 간편결제(카카오페이·토스페이 PG 연동 준비 중) 모달 · 사전 오픈 알림 · 샘플 곡으로 카드 미리보기
+                 → 결제 모달(테스트 결제 E2E 기본 · 토스페이 키 등록 시 토스 결제창) · 내 주문 찾기 · 샘플 곡으로 카드 미리보기
    - 받는 사람 모드 : ?card=… / ?demo=… / ?to=… 로 진입 → 1탭 봉투 열기 → 무료 감상 + "나도 만들어 보내기"
    - 오디오 : 샘플 곡 MP3 3종(약 50초)을 처음부터 끝까지 자연스럽게 재생 (이름 클립 합성 없음)
               구버전(v0.1~v0.3) 링크의 템플릿 곡 2종은 호환용으로만 유지
@@ -235,6 +235,14 @@
     }
   };
   const TIER_IDS = ['light', 'standard', 'premium'];
+  /* ───────────── 결제 설정 (v0.6.0) ─────────────
+     PAY_CONFIG.tossClientKey 가 비어 있으면 '테스트 결제 모드'(실제 카드 청구 없음)로 동작하고,
+     토스페이먼츠 가입·키 발급이 끝나 이 값만 채우면 토스 결제창 경로로 전환된다. */
+  const PAY_CONFIG = { tossClientKey: '' };
+  const PAY_API = 'https://mxeximgvzodeconahsyr.supabase.co/functions/v1/payments';
+  const PAY_DRAFT_KEY = 'sb_pay_draft';
+  const TOSS_CUSTOMER_KEY = 'sb_toss_customer_key';
+  const TOSS_SDK_URL = 'https://js.tosspayments.com/v2/standard';
   const THEME_IDS = ['ruby', 'cream', 'gold', 'drift', 'cake'];
   const THEME_NAMES = { ruby: '루비 파티', cream: '포근 크림', gold: '미드나잇 골드', drift: '미드나잇 드리프트', cake: '포근 케이크' };
   const BAD_WORDS = ['시발', '씨발', 'ㅅㅂ', '병신', '좆', '개새끼', '애미', '느금'];
@@ -994,9 +1002,12 @@
   const btnPrimary = $('btn-primary');
   const modalUpgrade = $('modal-upgrade'), upModalPersonal = $('up-modal-personal');
   const modalTitle = $('up-modal-title'), payTierTabs = $('pay-tier-tabs'), payTierSummary = $('pay-tier-summary'),
-    payTierNote = $('pay-tier-note'), payNote = $('pay-note'),
-    inNotifyEmail = $('in-notify-email'), btnNotify = $('btn-notify'), hintNotify = $('hint-notify'),
-    btnPayKakao = $('btn-pay-kakao'), btnPayToss = $('btn-pay-toss'), btnDemoModal = $('btn-demo-modal'),
+    payTierNote = $('pay-tier-note'), payNote = $('pay-note'), payEyebrow = $('pay-eyebrow'),
+    payFormStep = $('pay-form-step'), payConfirmStep = $('pay-confirm-step'), payDoneStep = $('pay-done-step'),
+    btnPay = $('btn-pay'), inPayEmail = $('in-pay-email'), hintPayEmail = $('hint-pay-email'),
+    btnPayConfirm = $('btn-pay-confirm'), btnPayCancel = $('btn-pay-cancel'), btnCopyOrder = $('btn-copy-order'),
+    btnDemoModal = $('btn-demo-modal'), btnLookup = $('btn-lookup'), inLookupOrder = $('in-lookup-order'),
+    inLookupEmail = $('in-lookup-email'), lookupResult = $('lookup-result'), orderLookup = $('order-lookup'),
     tierPickList = $('tier-pick-list'), btnDemoCard = $('btn-demo-card'), sampleList = $('sample-list');
   let selTier = 'standard';
 
@@ -1121,7 +1132,7 @@
     if (S.photoStyle === 'driftbw') {
       hintPhoto.textContent = '🏎️ 흑백 스냅샷은 미드나잇 드리프트 테마에서 촛불이 꺼진 뒤 흑백 필름 프레임으로 쾅 나타나요.';
     } else {
-      hintPhoto.textContent = '사진은 받는 화면에서 최대 1080px 고화질로 보여요. 링크를 가진 사람만 볼 수 있고 1년 뒤 자동으로 지워져요.';
+      hintPhoto.textContent = '사진은 받는 화면에서 최대 1080px 고화질로 보여요. 링크를 가진 사람만 볼 수 있고 90일 뒤 자동으로 지워져요.';
     }
   }
 
@@ -1344,7 +1355,7 @@
       linkOut.value = S.link;
       btnOpenLink.href = S.link;
       linkGuard.hidden = false;
-      linkGuard.textContent = '🔗 짧은 링크로 바꿨어요. 카드는 1년 뒤 자동으로 지워져요.';
+      linkGuard.textContent = '🔗 짧은 링크로 바꿨어요. 카드는 90일 뒤 자동으로 지워져요.';
       if (prev) deleteShortCard(prev.id, prev.token);
     }).catch(() => { if (prev) S.short = prev; });
     S.shortPending.finally(() => { S.shortPending = null; });
@@ -1507,23 +1518,14 @@
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    if (payNote) payNote.innerHTML = '카카오페이·토스페이 <b>간편결제 PG 연동을 준비 중</b>이에요. 지금은 실제 결제가 이뤄지지 않고, <b>사전 오픈 알림 신청</b>과 <b>샘플 곡으로 카드 미리보기</b>를 이용할 수 있어요.';
-    const saved = store.get('sb_notify_email', '');
-    if (hintNotify) {
-      if (saved) {
-        hintNotify.textContent = '🔔 ' + saved + ' 을(를) 이 브라우저에 저장했어요. 알림 메일 발송은 아직 준비 중이라 실제 메일은 가지 않아요.';
-        hintNotify.classList.add('is-good'); hintNotify.classList.remove('is-error');
-        if (inNotifyEmail && !inNotifyEmail.value) inNotifyEmail.value = saved;
-        if (btnNotify) { btnNotify.textContent = '신청 완료 ✓'; btnNotify.classList.add('is-done'); }
-      } else {
-        hintNotify.textContent = '지금은 이메일이 이 브라우저에만 저장되고 서버로 보내지지 않아서, 알림 메일은 아직 보낼 수 없어요. 알림 발송은 정식 오픈 준비와 함께 열어요.';
-        hintNotify.classList.remove('is-good', 'is-error');
-        if (btnNotify) { btnNotify.textContent = '알림 신청'; btnNotify.classList.remove('is-done'); }
-      }
-    }
+    renderPayMode();
+    resetPayFlow();
     renderModalPersonal();
   }
   function openModal(tierId) {
+    if (inPayEmail && !inPayEmail.value) inPayEmail.value = store.get('sb_pay_email', '');
+    if (inLookupOrder && !inLookupOrder.value) inLookupOrder.value = store.get('sb_last_order', '');
+    if (inLookupEmail && !inLookupEmail.value) inLookupEmail.value = store.get('sb_pay_email', '');
     renderPayModal(tierId || 'standard');
     modalUpgrade.hidden = false;
     document.body.style.overflow = 'hidden';
@@ -1573,25 +1575,254 @@
     try { history.pushState({ demo: 1 }, '', location.pathname + '?demo=' + encodeCard(payload)); } catch (e) {}
     enterReceive(payload, { demo: true });
   }
-  function submitNotify() {
-    if (!inNotifyEmail) return;
-    const email = String(inNotifyEmail.value || '').trim();
-    if (!EMAIL_RE.test(email) || email.length > 60) {
-      if (hintNotify) {
-        hintNotify.textContent = '이메일 주소를 정확히 적어 주세요. (예: name@example.com)';
-        hintNotify.classList.add('is-error'); hintNotify.classList.remove('is-good');
-      }
-      try { inNotifyEmail.classList.remove('shake'); void inNotifyEmail.offsetWidth; inNotifyEmail.classList.add('shake'); inNotifyEmail.focus(); } catch (e) {}
+  /* ══════════════════════════════════════════════════════════════════
+     v0.6.0 · 결제 E2E — 주문 생성 → (테스트 승인 / 토스 승인) → 주문 상태 → 내 주문 찾기
+     ══════════════════════════════════════════════════════════════════ */
+  let payOrder = null;      // { orderId, amount, orderName, tier }
+  let payBusy = false;
+  let payPaymentKey = '';   // 토스 결제창에서 돌아온 paymentKey (실결제 경로)
+
+  function isTestPay() { return !PAY_CONFIG.tossClientKey; }
+
+  function renderPayMode() {
+    const test = isTestPay();
+    if (payEyebrow) payEyebrow.textContent = test ? '🧪 테스트 결제 · 실제 청구되지 않아요' : '💳 토스페이로 결제하기';
+    if (btnPay) btnPay.innerHTML = test
+      ? '🧪 테스트 결제 진행하기 <span class="pay-soon">실제 청구 없음</span>'
+      : '💙 토스페이로 결제하기';
+    if (payNote) payNote.innerHTML = test
+      ? '지금은 <b>테스트 결제 모드</b>예요. 주문은 실제로 만들어지고 서버가 금액과 상태를 검증하지만, <b>카드 청구는 일어나지 않아요</b>. 실제 토스페이 결제는 PG 가입·키 등록 뒤 열려요.'
+      : '토스페이 결제창으로 이동해요. 결제가 끝나면 이 화면으로 돌아와 서버가 승인을 확인해요.';
+  }
+
+  function showPayStep(step) {
+    if (payFormStep) payFormStep.hidden = step !== 'form';
+    if (payConfirmStep) payConfirmStep.hidden = step !== 'confirm';
+    if (payDoneStep) payDoneStep.hidden = step !== 'done';
+    const sheet = modalUpgrade && modalUpgrade.querySelector('.modal-sheet');
+    if (sheet && step !== 'form') { try { sheet.scrollTop = 0; } catch (e) {} }
+  }
+  function resetPayFlow() {
+    if (payBusy) return;
+    payOrder = null;
+    payPaymentKey = '';
+    showPayStep('form');
+    if (lookupResult) { lookupResult.hidden = true; lookupResult.textContent = ''; lookupResult.classList.remove('is-good', 'is-error'); }
+    if (hintPayEmail) hintPayEmail.classList.remove('is-error');
+  }
+
+  // 결제 전 작성 상태를 sessionStorage에 저장 — 토스 결제창을 돌아왔을 때 복원한다.
+  function savePayDraft() {
+    try {
+      store.sessSet(PAY_DRAFT_KEY, JSON.stringify({
+        to: S.to, from: S.from, msg: S.msg, song: S.song, theme: S.theme, birth: S.birth,
+        photo: S.photo, photoStyle: S.photoStyle, tag: S.tag, date: S.date, tier: selTier, email: inPayEmail ? inPayEmail.value : ''
+      }));
+    } catch (e) {}
+  }
+  function restorePayDraft() {
+    let d = null;
+    try { const raw = store.sess(PAY_DRAFT_KEY); d = raw ? JSON.parse(raw) : null; } catch (e) { d = null; }
+    if (!d || typeof d !== 'object') return false;
+    if (typeof d.to === 'string') S.to = clean(d.to).slice(0, 12);
+    if (typeof d.from === 'string') S.from = clean(d.from).slice(0, 12);
+    if (typeof d.msg === 'string') S.msg = clean(d.msg).slice(0, 180);
+    if (typeof d.song === 'string' && SONGS[d.song]) S.song = d.song;
+    if (typeof d.theme === 'string' && THEME_IDS.indexOf(d.theme) !== -1) S.theme = d.theme;
+    if (typeof d.birth === 'string' && validBirth(d.birth)) S.birth = normalizeBirth(d.birth);
+    if (typeof d.photo === 'string') S.photo = d.photo;
+    if (typeof d.photoStyle === 'string' && PHOTO_STYLES.indexOf(d.photoStyle) !== -1) S.photoStyle = d.photoStyle;
+    if (typeof d.tag === 'string' && PARTY_TAGS.indexOf(d.tag) !== -1) S.tag = d.tag;
+    if (typeof d.date === 'string') S.date = d.date;
+    if (typeof d.tier === 'string' && TIERS[d.tier]) selTier = d.tier;
+    if (typeof d.email === 'string' && inPayEmail) inPayEmail.value = d.email;
+    try { syncFromState(); } catch (e) {}
+    return true;
+  }
+
+  async function payApi(payload) {
+    const res = await fetch(PAY_API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload), cache: 'no-store'
+    });
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    return { status: res.status, data: data || {} };
+  }
+  function payErrText(code) {
+    switch (code) {
+      case 'invalid_amount': return '주문 금액과 결제 금액이 달라 승인할 수 없어요.';
+      case 'not_found': return '주문을 찾을 수 없어요. 주문번호와 이메일을 확인해 주세요.';
+      case 'rate_limited': return '요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.';
+      case 'bad_email': return '이메일 주소 형식을 확인해 주세요.';
+      case 'bad_tier': return '티어 정보를 확인하지 못했어요. 다시 골라 주세요.';
+      case 'not_pending': return '이미 처리된 주문이에요. 내 주문 찾기에서 상태를 확인해 주세요.';
+      default: return '결제 서버와 통신하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+    }
+  }
+
+  async function startPay() {
+    if (payBusy) return;
+    const email = String(inPayEmail ? inPayEmail.value : '').trim();
+    if (email && (email.length > 120 || !EMAIL_RE.test(email))) {
+      if (hintPayEmail) { hintPayEmail.textContent = '이메일 주소를 정확히 적어 주세요. (예: name@example.com)'; hintPayEmail.classList.add('is-error'); }
+      try { inPayEmail.classList.remove('shake'); void inPayEmail.offsetWidth; inPayEmail.classList.add('shake'); inPayEmail.focus(); } catch (e) {}
       return;
     }
-    store.set('sb_notify_email', email);
-    store.set('sb_notify_tier', selTier);
-    if (hintNotify) {
-      hintNotify.textContent = '🔔 ' + email + ' 을(를) 이 브라우저에 저장했어요. 알림 메일 발송은 아직 준비 중이라 실제 메일은 가지 않아요.';
-      hintNotify.classList.add('is-good'); hintNotify.classList.remove('is-error');
+    if (hintPayEmail) hintPayEmail.classList.remove('is-error');
+    payBusy = true;
+    const oldLabel = btnPay ? btnPay.innerHTML : '';
+    if (btnPay) { btnPay.disabled = true; btnPay.textContent = '주문을 준비하는 중…'; }
+    savePayDraft();
+    try {
+      const r = await payApi({ action: 'create', tier: selTier, buyerEmail: email || undefined });
+      if (r.status !== 201 || !r.data.orderId) {
+        showToast(payErrText(r.data.error), 3200);
+        return;
+      }
+      payOrder = { orderId: r.data.orderId, amount: r.data.amount, orderName: r.data.orderName, tier: selTier };
+      if (email) store.set('sb_pay_email', email);
+      store.set('sb_last_order', r.data.orderId);
+      if (isTestPay()) showPayConfirm();
+      else await startTossPayment();
+    } catch (e) {
+      showToast(payErrText('network'), 3200);
+    } finally {
+      payBusy = false;
+      if (btnPay) { btnPay.disabled = false; btnPay.innerHTML = oldLabel; }
     }
-    if (btnNotify) { btnNotify.textContent = '신청 완료 ✓'; btnNotify.classList.add('is-done'); }
-    showToast('🔔 사전 오픈 알림을 신청했어요', 2600);
+  }
+
+  function showPayConfirm() {
+    if (!payOrder) return;
+    if ($('pay-confirm-order')) $('pay-confirm-order').textContent = payOrder.orderId;
+    if ($('pay-confirm-item')) $('pay-confirm-item').textContent = payOrder.orderName || ((TIERS[payOrder.tier] || TIERS.standard).name + ' AI 맞춤곡');
+    if ($('pay-confirm-amount')) $('pay-confirm-amount').textContent = fmtNum(payOrder.amount) + '원';
+    showPayStep('confirm');
+  }
+
+  async function confirmPay() {
+    if (payBusy || !payOrder) return;
+    payBusy = true;
+    const btn = btnPayConfirm;
+    const oldLabel = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.textContent = isTestPay() ? '테스트 결제 승인 중…' : '결제 승인 확인 중…'; }
+    try {
+      const payload = { action: 'confirm', orderId: payOrder.orderId, amount: payOrder.amount };
+      if (payPaymentKey) payload.paymentKey = payPaymentKey;
+      const r = await payApi(payload);
+      if (r.status === 200 && r.data && r.data.ok) {
+        showPayDone(r.data.order || {}, r.data.testMode !== false);
+        try { store.sessSet(PAY_DRAFT_KEY, ''); } catch (e) {}
+        payPaymentKey = '';
+      } else {
+        showToast(r.data.code ? ('결제 승인에 실패했어요 (' + r.data.code + ')') : payErrText(r.data.error), 3600);
+      }
+    } catch (e) {
+      showToast(payErrText('network'), 3200);
+    } finally {
+      payBusy = false;
+      if (btn) { btn.disabled = false; btn.innerHTML = oldLabel; }
+    }
+  }
+
+  function showPayDone(order, testMode) {
+    const oid = order.orderId || (payOrder && payOrder.orderId) || '';
+    if ($('pay-done-order')) $('pay-done-order').textContent = oid;
+    if ($('pay-done-item')) $('pay-done-item').textContent = order.orderName || (payOrder && payOrder.orderName) || '';
+    if ($('pay-done-amount')) $('pay-done-amount').textContent = fmtNum(Number(order.amount || (payOrder && payOrder.amount) || 0)) + '원';
+    if ($('pay-done-status')) $('pay-done-status').textContent = order.status === 'paid' ? '결제 완료 (paid)' : String(order.status || 'paid');
+    const dt = payDoneStep && payDoneStep.querySelector('.pay-done-title');
+    if (dt) dt.textContent = testMode ? '테스트 결제가 완료됐어요' : '결제가 완료됐어요';
+    showPayStep('done');
+    showToast(testMode ? '🧪 테스트 결제 완료 · 실제 청구 없음' : '✅ 결제가 완료됐어요', 2800);
+  }
+
+  /* 토스 결제창(Toss Payments SDK v2) — PAY_CONFIG.tossClientKey가 채워질 때만 호출된다. */
+  function loadTossSdk() {
+    return new Promise(function (resolve, reject) {
+      if (window.TossPayments) return resolve(window.TossPayments);
+      const s = document.createElement('script');
+      s.src = TOSS_SDK_URL; s.async = true;
+      s.onload = function () { window.TossPayments ? resolve(window.TossPayments) : reject(new Error('sdk')); };
+      s.onerror = function () { reject(new Error('sdk')); };
+      document.head.appendChild(s);
+    });
+  }
+  async function startTossPayment() {
+    try {
+      const TossPayments = await loadTossSdk();
+      let ck = store.get(TOSS_CUSTOMER_KEY, '');
+      if (!ck) { ck = 'sb-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); store.set(TOSS_CUSTOMER_KEY, ck); }
+      const payment = TossPayments(PAY_CONFIG.tossClientKey).payment({ customerKey: ck });
+      const base = location.origin + location.pathname;
+      await payment.requestPayment({
+        method: 'CARD',
+        amount: { currency: 'KRW', value: payOrder.amount },
+        orderId: payOrder.orderId,
+        orderName: payOrder.orderName,
+        successUrl: base + '?pay=success',
+        failUrl: base + '?pay=fail'
+      });
+    } catch (e) {
+      showToast('결제를 취소했거나 결제창을 열지 못했어요.', 3000);
+      resetPayFlow();
+    }
+  }
+
+  async function lookupOrder() {
+    const orderId = String(inLookupOrder ? inLookupOrder.value : '').trim();
+    const email = String(inLookupEmail ? inLookupEmail.value : '').trim();
+    if (!orderId || !email) {
+      if (lookupResult) { lookupResult.hidden = false; lookupResult.className = 'hint is-error'; lookupResult.textContent = '주문번호와 이메일을 모두 적어 주세요.'; }
+      return;
+    }
+    if (btnLookup) btnLookup.disabled = true;
+    if (lookupResult) { lookupResult.hidden = false; lookupResult.className = 'hint'; lookupResult.textContent = '주문을 찾는 중…'; }
+    try {
+      const r = await payApi({ action: 'lookup', orderId: orderId, email: email });
+      if (r.status === 200 && r.data && r.data.order) {
+        const o = r.data.order;
+        const st = o.status === 'paid' ? '결제 완료' : o.status === 'pending' ? '결제 대기' : o.status === 'failed' ? '결제 실패' : o.status === 'refunded' ? '환불 완료' : o.status;
+        if (lookupResult) {
+          lookupResult.className = 'hint is-good';
+          lookupResult.textContent = '✅ ' + o.orderName + ' · ' + fmtNum(o.amount) + '원 · 상태: ' + st + ' · 주문번호 ' + o.orderId;
+        }
+      } else {
+        if (lookupResult) { lookupResult.className = 'hint is-error'; lookupResult.textContent = payErrText(r.data.error || 'not_found'); }
+      }
+    } catch (e) {
+      if (lookupResult) { lookupResult.className = 'hint is-error'; lookupResult.textContent = payErrText('network'); }
+    } finally {
+      if (btnLookup) btnLookup.disabled = false;
+    }
+  }
+
+  // 토스 결제창 리다이렉트(?pay=success|fail) 처리 — 작성 상태 복원 후 승인 확인/안내
+  function handlePayReturn() {
+    const q = new URLSearchParams(location.search);
+    const pay = q.get('pay');
+    if (!pay) return false;
+    restorePayDraft();
+    const tier = TIERS[selTier] ? selTier : 'standard';
+    try { history.replaceState({}, '', location.pathname); } catch (e) {}
+    if (pay === 'success') {
+      const orderId = q.get('orderId') || '';
+      const paymentKey = q.get('paymentKey') || '';
+      const amount = Number(q.get('amount') || 0);
+      openModal(tier);
+      if (!orderId || !paymentKey) { showToast('결제 정보가 비어 있어 승인을 확인할 수 없어요.', 3200); return true; }
+      payOrder = { orderId: orderId, amount: amount, orderName: (TIERS[tier] || TIERS.standard).name + ' AI 맞춤곡', tier: tier };
+      payPaymentKey = paymentKey;
+      showPayConfirm();
+      confirmPay();
+      return true;
+    }
+    openModal(tier);
+    const code = q.get('code') || '';
+    if (payNote) payNote.textContent = '결제가 취소되었거나 실패했어요' + (code ? ' (' + code + ')' : '') + '. 다시 시도해 주세요.';
+    showToast('결제가 취소되었거나 실패했어요.', 3000);
+    return true;
   }
 
   // v0.4.2: '← 이전' — 같은 사이트 안에서 넘어왔으면 브라우저 뒤로, 아니면 숨김
@@ -1760,18 +1991,18 @@
     $('btn-open-upgrade').addEventListener('click', () => openModal('standard'));
     if (btnDemoCard) btnDemoCard.addEventListener('click', () => openDemoCard(S.song));
     if (btnDemoModal) btnDemoModal.addEventListener('click', () => openDemoCard(S.song));
-    if (btnPayKakao) btnPayKakao.addEventListener('click', () => {
-      modalUpgrade.dataset.lastPay = 'kakao';
-      showToast('💛 카카오페이 간편결제 연동을 준비 중이에요. 사전 오픈 알림을 신청해 주세요!', 3000);
-      if (payNote) payNote.innerHTML = '<b>카카오페이</b> 간편결제는 PG 연동 준비 중이에요. 지금은 실제 결제 없이 <b>사전 오픈 알림 신청</b>과 <b>샘플 곡으로 카드 미리보기</b>를 이용할 수 있어요.';
+    if (btnPay) btnPay.addEventListener('click', startPay);
+    if (btnPayConfirm) btnPayConfirm.addEventListener('click', confirmPay);
+    if (btnPayCancel) btnPayCancel.addEventListener('click', () => { if (!payBusy) showPayStep('form'); });
+    if (btnCopyOrder) btnCopyOrder.addEventListener('click', async () => {
+      const oid = $('pay-done-order') ? $('pay-done-order').textContent : '';
+      if (!oid) return;
+      const ok = await copyText(oid);
+      showToast(ok ? '📋 주문번호를 복사했어요' : '주문번호를 길게 눌러 복사해 주세요', 2400);
     });
-    if (btnPayToss) btnPayToss.addEventListener('click', () => {
-      modalUpgrade.dataset.lastPay = 'toss';
-      showToast('💙 토스페이 간편결제 연동을 준비 중이에요. 사전 오픈 알림을 신청해 주세요!', 3000);
-      if (payNote) payNote.innerHTML = '<b>토스페이</b> 간편결제는 PG 연동 준비 중이에요. 지금은 실제 결제 없이 <b>사전 오픈 알림 신청</b>과 <b>샘플 곡으로 카드 미리보기</b>를 이용할 수 있어요.';
-    });
-    if (btnNotify) btnNotify.addEventListener('click', submitNotify);
-    if (inNotifyEmail) inNotifyEmail.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitNotify(); } });
+    if (btnLookup) btnLookup.addEventListener('click', lookupOrder);
+    if (inLookupOrder) inLookupOrder.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); lookupOrder(); } });
+    if (inLookupEmail) inLookupEmail.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); lookupOrder(); } });
     modalUpgrade.addEventListener('click', (e) => {
       if (e.target.closest('[data-close]') || e.target === modalUpgrade) closeModal();
     });
@@ -3068,7 +3299,7 @@
       }).catch(() => {
         document.body.classList.remove('is-loading-card');
         enterCreate(null, '');
-        showToast('카드를 찾을 수 없어요. 1년이 지났거나 지워진 카드일 수 있어요.', 4000);
+        showToast('카드를 찾을 수 없어요. 90일이 지났거나 지워진 카드일 수 있어요.', 4000);
       });
       return;
     }
@@ -3081,6 +3312,7 @@
     bindCreateEvents();
     bindReceiveEvents();
     route();
+    handlePayReturn();
     window.addEventListener('popstate', route);
   }
 

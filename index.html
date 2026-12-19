@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://mxeximgvzodeconahsyr.supabase.co; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://mxeximgvzodeconahsyr.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://js.tosspayments.com; style-src 'self'; img-src 'self' data: blob: https://mxeximgvzodeconahsyr.supabase.co; media-src 'self' data: blob:; font-src 'self'; frame-src https://*.tosspayments.com; connect-src 'self' https://mxeximgvzodeconahsyr.supabase.co https://*.tosspayments.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#c2184a">
 <meta name="description" content="이름과 사연을 넣으면 세상에 하나뿐인 생일 노래가 도착합니다. 완성곡 샘플 3곡을 로그인 없이 먼저 들어보고, 카톡 링크 한 번으로 열리는 생일 노래 카드 — 생일부르밍.">
@@ -28,7 +28,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름과 사연을 넣으면 AI 맞춤 생일 노래와 케이크 카드가 카톡 링크로 도착하는 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"2900","priceCurrency":"KRW"}}</script>
 </head>
 <body>
@@ -171,7 +171,7 @@
         <p class="hint" id="hint-birth">생일의 월·일을 넣으면 카드에 “🎂 5월 15일 태어난 날 ✨” 배지가 붙어요. 연도는 받지 않아요.</p>
       </div>
       <div class="privacy-note" id="privacy-note" role="note">
-        <p>🔒 카드 내용과 사진은 짧은 링크를 열기 위해 서버에 저장되고, 1년 뒤 자동으로 지워져요. 링크를 가진 사람만 볼 수 있어요.</p>
+        <p>🔒 카드 내용과 사진은 짧은 링크를 열기 위해 서버에 저장되고, 90일 뒤 자동으로 지워져요. 링크를 가진 사람만 볼 수 있어요.</p>
         <p>👀 링크를 받은 사람은 링크에 담긴 사진과 생년월일을 볼 수 있어요. 아는 사람에게만 보내주세요.</p>
       </div>
     </section>
@@ -250,7 +250,7 @@
       </div>
       <div class="photo-preview" id="photo-preview" hidden>
         <img id="photo-thumb" alt="업로드한 사진 미리보기">
-        <div class="photo-meta"><b id="photo-info"></b><small>짧은 링크용으로 서버에 저장되고 1년 뒤 자동 삭제돼요</small></div>
+        <div class="photo-meta"><b id="photo-info"></b><small>짧은 링크용으로 서버에 저장되고 90일 뒤 자동 삭제돼요</small></div>
         <button class="photo-remove" id="btn-photo-remove" type="button">사진 빼기</button>
       </div>
       <div class="photo-styles" id="photo-styles" role="radiogroup" aria-label="사진 스타일" hidden>
@@ -261,7 +261,7 @@
           <b>🏎️ 드리프트 흑백 스냅샷</b><small>드리프트 테마에서 촛불 끄면 흑백 필름 프레임으로 쾅!</small>
         </button>
       </div>
-      <p class="hint" id="hint-photo">사진은 받는 화면에서 최대 1080px 고화질로 보여요. 링크를 가진 사람만 볼 수 있고 1년 뒤 자동으로 지워져요.</p>
+      <p class="hint" id="hint-photo">사진은 받는 화면에서 최대 1080px 고화질로 보여요. 링크를 가진 사람만 볼 수 있고 90일 뒤 자동으로 지워져요.</p>
     </section>
 
     <!-- 파티 스티커 태그 -->
@@ -331,7 +331,7 @@
           <span class="tier-pick-go">간편결제로 만들기 →</span>
         </button>
       </div>
-      <p class="hint tiers-hint">티어를 누르면 <b>카카오페이·토스페이 간편결제</b> 안내가 열려요. 지금은 PG 연동 준비 중이라 실제 결제 없이 <b>사전 오픈 알림 신청</b>과 <b>샘플 곡으로 카드 미리보기</b>를 이용할 수 있어요.</p>
+      <p class="hint tiers-hint">티어를 누르면 <b>결제·주문</b> 안내가 열려요. 지금은 <b>테스트 결제 모드</b>라 실제 카드 청구 없이 주문 생성·승인·내 주문 찾기까지 미리 체험할 수 있어요.</p>
     </section>
 
     <!-- 구매 전 카드 연출 체험 -->
@@ -343,7 +343,7 @@
 
     <footer class="footer">
       <p class="foot-ai">🎵 생일부르밍의 노래와 가사는 <b>생성형 AI</b>로 만든 거예요. 지금은 샘플 곡으로 카드가 완성되고, 유료 AI 맞춤곡에서는 받는 사람의 이름과 사연이 가사에 담겨요.</p>
-      <p class="foot-privacy">🔒 카드 내용과 사진은 짧은 링크를 위해 서버에 저장되고 1년 뒤 자동으로 지워져요. 링크를 가진 사람만 볼 수 있어요.</p>
+      <p class="foot-privacy">🔒 카드 내용과 사진은 짧은 링크를 위해 서버에 저장되고 90일 뒤 자동으로 지워져요. 링크를 가진 사람만 볼 수 있어요.</p>
       <p class="foot-copy">© 2026 생일부르밍</p>
     </footer>
   </main>
@@ -700,7 +700,7 @@
   <div class="modal-backdrop" data-close="modal-upgrade"></div>
   <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="up-modal-title">
     <button class="modal-close" type="button" data-close="modal-upgrade" aria-label="닫기">×</button>
-    <p class="modal-eyebrow">💳 간편결제 · PG 연동 준비 중</p>
+    <p class="modal-eyebrow" id="pay-eyebrow">🧪 테스트 결제 · 실제 청구되지 않아요</p>
     <h2 class="modal-title" id="up-modal-title">스탠다드 <span class="pay-tier-price">4,900원</span></h2>
     <div class="pay-tier-tabs" id="pay-tier-tabs" role="group" aria-label="티어 선택">
       <button class="pay-tier-tab" type="button" data-tier="light" aria-pressed="false">라이트</button>
@@ -716,22 +716,61 @@
       <li>📄 완성된 뒤 단순 변심 환불은 어려워요 (디지털 맞춤 상품)</li>
     </ul>
     <p class="modal-desc" id="up-modal-personal">이름 · 생일(월·일) · 사연을 적으면, 그 내용이 AI 맞춤곡의 실제 보컬 가사에 들어가요.</p>
-    <div class="pay-methods">
-      <button class="pay-btn pay-kakao" id="btn-pay-kakao" type="button">💛 카카오페이 <span class="pay-soon">준비 중</span></button>
-      <button class="pay-btn pay-toss" id="btn-pay-toss" type="button">💙 토스페이 <span class="pay-soon">준비 중</span></button>
-    </div>
-    <p class="pay-note" id="pay-note">카카오페이·토스페이 <b>간편결제 PG 연동을 준비 중</b>이에요. 지금은 실제 결제가 이뤄지지 않고, <b>사전 오픈 알림 신청</b>과 <b>샘플 곡으로 카드 미리보기</b>를 이용할 수 있어요.</p>
-    <div class="notify-box">
-      <label class="lbl" for="in-notify-email">🔔 사전 오픈 알림 신청 <span class="opt">선택</span></label>
-      <div class="notify-row">
-        <input id="in-notify-email" type="email" inputmode="email" placeholder="이메일 주소" autocomplete="email">
-        <button class="btn btn-notify" id="btn-notify" type="button">알림 신청</button>
+
+    <!-- 1단계: 주문 준비 -->
+    <div id="pay-form-step">
+      <div class="notify-box">
+        <label class="lbl" for="in-pay-email">🧾 주문 찾기용 이메일 <span class="opt">선택</span></label>
+        <input id="in-pay-email" type="email" inputmode="email" placeholder="이메일 주소" autocomplete="email">
+        <p class="hint" id="hint-pay-email">이메일을 적으면 결제 뒤 <b>주문번호+이메일</b>로 내 주문을 찾을 수 있어요. 안 적어도 결제되지만, 그러면 주문번호를 꼭 따로 저장해 두세요.</p>
       </div>
-      <p class="hint" id="hint-notify">지금은 이메일이 이 브라우저에만 저장되고 서버로 보내지지 않아서, 알림 메일은 아직 보낼 수 없어요. 알림 발송은 정식 오픈 준비와 함께 열어요.</p>
+      <div class="pay-methods" id="pay-methods">
+        <button class="pay-btn pay-test" id="btn-pay" type="button">🧪 테스트 결제 진행하기 <span class="pay-soon">실제 청구 없음</span></button>
+      </div>
+      <p class="pay-note" id="pay-note">지금은 <b>테스트 결제 모드</b>예요. 주문은 실제로 만들어지고 서버가 금액과 상태를 검증하지만, <b>카드 청구는 일어나지 않아요</b>. 실제 토스페이 결제는 PG 가입·키 등록 뒤 열려요.</p>
     </div>
+
+    <!-- 2단계: 테스트 결제 확인 -->
+    <section class="pay-step" id="pay-confirm-step" hidden aria-live="polite">
+      <p class="pay-step-badge">🧪 테스트 결제 · 실제 청구되지 않아요</p>
+      <dl class="pay-step-list">
+        <div><dt>주문번호</dt><dd id="pay-confirm-order"></dd></div>
+        <div><dt>상품</dt><dd id="pay-confirm-item"></dd></div>
+        <div><dt>결제 금액</dt><dd id="pay-confirm-amount"></dd></div>
+      </dl>
+      <p class="hint">아래 버튼을 누르면 서버가 주문 금액을 다시 확인한 뒤 <b>테스트 결제 승인</b>으로 상태를 바꿔요. 실제 카드 청구는 없어요.</p>
+      <button class="btn btn-primary btn-lg" id="btn-pay-confirm" type="button">🧪 테스트 결제 승인하기</button>
+      <button class="btn btn-ghost" id="btn-pay-cancel" type="button">취소하고 돌아가기</button>
+    </section>
+
+    <!-- 3단계: 완료 -->
+    <section class="pay-step" id="pay-done-step" hidden aria-live="polite">
+      <p class="pay-step-badge pay-step-ok">✅ 주문 접수 완료 · 테스트 결제</p>
+      <p class="pay-done-title">결제가 완료됐어요</p>
+      <dl class="pay-step-list">
+        <div><dt>주문번호</dt><dd id="pay-done-order"></dd></div>
+        <div><dt>상품</dt><dd id="pay-done-item"></dd></div>
+        <div><dt>결제 금액</dt><dd id="pay-done-amount"></dd></div>
+        <div><dt>주문 상태</dt><dd id="pay-done-status"></dd></div>
+      </dl>
+      <p class="hint">🧪 <b>테스트 결제</b>라 실제 카드 청구는 없었어요. 주문번호를 복사해 두면 <b>내 주문 찾기</b>에서 다시 확인할 수 있어요.</p>
+      <button class="btn btn-copy" id="btn-copy-order" type="button">📋 주문번호 복사</button>
+    </section>
+
+    <!-- 내 주문 찾기 -->
+    <details class="order-lookup" id="order-lookup">
+      <summary>🔎 내 주문 찾기 <small>주문번호 + 이메일</small></summary>
+      <div class="lookup-fields">
+        <input id="in-lookup-order" type="text" autocomplete="off" placeholder="주문번호 (sb…)" aria-label="주문번호">
+        <input id="in-lookup-email" type="email" inputmode="email" autocomplete="email" placeholder="결제 때 적은 이메일" aria-label="이메일">
+        <button class="btn btn-notify" id="btn-lookup" type="button">주문 찾기</button>
+      </div>
+      <p class="hint" id="lookup-result" hidden></p>
+    </details>
+
     <button class="btn btn-demo-modal" id="btn-demo-modal" type="button">🎬 샘플 곡으로 카드 미리보기</button>
     <button class="btn btn-ghost" type="button" data-close="modal-upgrade">닫기</button>
-    <p class="modal-fine">AI 맞춤곡은 생성형 AI가 가사와 보컬을 만들며, 이름 발음이 틀리거나 가사가 빠지면 1회 무료로 다시 만들어 드려요. 지금은 PG 심사 전 베타라 실제 결제·곡 생성은 이뤄지지 않아요.</p>
+    <p class="modal-fine">AI 맞춤곡은 생성형 AI가 가사와 보컬을 만들며, 이름 발음이 틀리거나 가사가 빠지면 1회 무료로 다시 만들어 드려요. 지금은 테스트 결제 단계라 실제 카드 청구·곡 생성은 이뤄지지 않아요.</p>
   </div>
 </div>
 
@@ -739,7 +778,7 @@
 <audio id="sample-player" preload="metadata" playsinline></audio>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="vocative.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="vocative.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
