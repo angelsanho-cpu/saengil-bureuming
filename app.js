@@ -3373,6 +3373,7 @@
     buildLoveFields();
     bindCreateEvents();
     bindReceiveEvents();
+    renderPayMode(); // 모달을 열기 전 랜딩 티어 안내(tiers-hint)도 모드에 맞게 맞춘다
     route();
     handlePayReturn();
     window.addEventListener('popstate', route);
