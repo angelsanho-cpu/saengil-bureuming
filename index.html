@@ -27,7 +27,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름과 사연을 넣으면 AI 맞춤 생일 노래와 케이크 카드가 카톡 링크로 도착하는 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"2900","priceCurrency":"KRW"}}</script>
 </head>
 <body>
@@ -65,7 +65,7 @@
           <div class="sample-meta">
             <div class="sample-title"><span class="sample-rel">🎉 찐친</span><b>경쾌한 밴드 시티팝</b></div>
             <p class="sample-quote">“지민아 오늘 네 날이야”</p>
-            <div class="sample-prog" aria-hidden="true"><span data-sample-bar="friend"></span></div>
+            <div class="sample-prog" id="sample-prog-friend" data-sample-seek="friend" role="slider" tabindex="0" aria-label="찐친 샘플곡 재생 위치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-sample-bar="friend"></span></div>
             <div class="sample-sub"><span data-sample-time="friend">0:00 / 0:50</span><span class="sample-tag">샘플</span></div>
           </div>
           <button class="sample-card-preview" type="button" data-sample-preview="friend">🎬 이 곡으로 카드 보기 →</button>
@@ -77,7 +77,7 @@
           <div class="sample-meta">
             <div class="sample-title"><span class="sample-rel">🧡 부모님·가족</span><b>따뜻한 피아노 발라드</b></div>
             <p class="sample-quote">“엄마 늘 감사하고 사랑해요”</p>
-            <div class="sample-prog" aria-hidden="true"><span data-sample-bar="parents"></span></div>
+            <div class="sample-prog" id="sample-prog-parents" data-sample-seek="parents" role="slider" tabindex="0" aria-label="부모님·가족 샘플곡 재생 위치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-sample-bar="parents"></span></div>
             <div class="sample-sub"><span data-sample-time="parents">0:00 / 0:50</span><span class="sample-tag">샘플</span></div>
           </div>
           <button class="sample-card-preview" type="button" data-sample-preview="parents">🎬 이 곡으로 카드 보기 →</button>
@@ -89,7 +89,7 @@
           <div class="sample-meta">
             <div class="sample-title"><span class="sample-rel">💕 연인</span><b>달콤한 어쿠스틱 인디 팝</b></div>
             <p class="sample-quote">“민준아 생일 축하해”</p>
-            <div class="sample-prog" aria-hidden="true"><span data-sample-bar="lover"></span></div>
+            <div class="sample-prog" id="sample-prog-lover" data-sample-seek="lover" role="slider" tabindex="0" aria-label="연인 샘플곡 재생 위치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-sample-bar="lover"></span></div>
             <div class="sample-sub"><span data-sample-time="lover">0:00 / 0:50</span><span class="sample-tag">샘플</span></div>
           </div>
           <button class="sample-card-preview" type="button" data-sample-preview="lover">🎬 이 곡으로 카드 보기 →</button>
@@ -626,11 +626,15 @@
         <p class="msg-from" id="cel-from"></p>
       </div>
 
-      <!-- 가사 윈도우 -->
+      <!-- 가사 윈도우 ↔ 전체 가사 토글 -->
       <div class="lyric-box" id="lyric-box" aria-live="off">
-        <p class="lyric-prev" id="lyric-prev"></p>
-        <p class="lyric-cur" id="lyric-cur">노래를 준비하고 있어요…</p>
-        <p class="lyric-next" id="lyric-next"></p>
+        <div class="lyric-win" id="lyric-win" role="button" tabindex="0" aria-controls="lyric-full" aria-expanded="false" aria-label="전체 가사 보기" title="눌러서 전체 가사 보기">
+          <p class="lyric-prev" id="lyric-prev"></p>
+          <p class="lyric-cur" id="lyric-cur">노래를 준비하고 있어요…</p>
+          <p class="lyric-next" id="lyric-next"></p>
+        </div>
+        <ol class="lyric-full" id="lyric-full" aria-label="전체 가사" hidden></ol>
+        <button class="lyric-toggle" id="lyric-toggle" type="button" aria-expanded="false" aria-controls="lyric-full"><span id="lyric-toggle-txt">전체 가사 보기</span><span class="lyric-toggle-ico" aria-hidden="true">▾</span></button>
       </div>
 
       <!-- 플레이어 -->

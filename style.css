@@ -492,11 +492,50 @@ body.receive{background:var(--t-bg1)}
   width:100%;max-width:340px;min-height:84px;margin:8px 0 2px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
 }
+.lyric-win{
+  width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  min-height:44px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.lyric-win:active{opacity:.82}
+.lyric-win:focus-visible{outline:2px solid var(--t-accent);outline-offset:2px;border-radius:12px}
 .lyric-prev,.lyric-next{margin:0;min-height:18px;font-size:12.5px;font-weight:600;opacity:.44;transition:opacity .3s}
 .lyric-cur{margin:0;min-height:28px;font-size:19px;font-weight:800;letter-spacing:-.025em;line-height:1.4}
 .lyric-cur .nm{color:var(--t-accent)}
 .lyric-cur.pop{animation:linePop .42s ease}
 @keyframes linePop{0%{transform:translateY(7px) scale(.97);opacity:.25}100%{transform:none;opacity:1}}
+
+/* 전체 가사 펼치기 토글 · 전체 가사 목록 */
+.lyric-toggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  min-height:44px;padding:0 14px;margin:-4px 0 0;border:0;border-radius:999px;background:transparent;
+  color:var(--t-ink);font-family:inherit;font-size:11.5px;font-weight:700;letter-spacing:-.01em;opacity:.72;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.lyric-toggle:active{opacity:1}
+.lyric-toggle:focus-visible{outline:2px solid var(--t-accent);outline-offset:-4px}
+.lyric-box.is-open .lyric-toggle{opacity:1}
+.lyric-toggle-ico{display:inline-block;font-size:10px;line-height:1;transition:transform .2s}
+.lyric-box.is-open .lyric-toggle-ico{transform:rotate(180deg)}
+.lyric-full{
+  width:100%;max-width:340px;margin:0;padding:6px 8px;list-style:none;
+  display:flex;flex-direction:column;gap:1px;
+  border-radius:16px;background:var(--t-card);border:1px solid var(--t-line);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  animation:fadeUp .25s ease both;cursor:pointer;
+}
+.lyric-full li{
+  margin:0;padding:6px 8px;border-radius:10px;
+  font-size:13px;font-weight:600;line-height:1.4;letter-spacing:-.01em;
+  opacity:.58;transition:opacity .2s,background .2s,color .2s;
+}
+.lyric-full li.is-cur{
+  opacity:1;font-weight:800;color:var(--t-accent);
+  background:rgba(255,255,255,.14);
+}
+.lyric-full li .nm{color:inherit}
+[data-theme="cream"] .lyric-full li.is-cur,
+[data-theme="cake"] .lyric-full li.is-cur{background:rgba(255,255,255,.62)}
+[data-theme="cake"] .lyric-full li.is-cur .nm{color:#c75061}
 
 .player-row{display:flex;align-items:center;gap:10px;width:100%;max-width:340px;margin-top:8px}
 .btn-round{
@@ -505,11 +544,20 @@ body.receive{background:var(--t-bg1)}
   box-shadow:0 8px 18px -8px rgba(0,0,0,.45);
 }
 .progress{
-  flex:1;height:8px;border-radius:999px;overflow:hidden;cursor:pointer;
-  background:rgba(255,255,255,.22);
+  flex:1;position:relative;display:flex;align-items:center;height:44px;border-radius:999px;cursor:pointer;
+  touch-action:none;-webkit-tap-highlight-color:transparent;background:transparent;outline:none;
 }
-[data-theme="cream"] .progress{background:rgba(74,44,24,.14)}
-.progress-fill{height:100%;width:0%;border-radius:999px;background:var(--t-accent);transition:width .12s linear}
+.progress::before{content:"";position:absolute;left:0;right:0;top:50%;height:8px;transform:translateY(-50%);border-radius:999px;background:rgba(255,255,255,.22)}
+[data-theme="cream"] .progress::before{background:rgba(74,44,24,.14)}
+[data-theme="cake"] .progress::before{background:rgba(90,44,42,.14)}
+.progress-fill{position:relative;height:8px;width:0%;border-radius:999px;background:var(--t-accent);transition:width .12s linear}
+.progress::after{
+  content:"";position:absolute;top:50%;left:var(--p,0%);width:14px;height:14px;border-radius:50%;
+  transform:translate(-50%,-50%);background:var(--t-btn-bg);border:2px solid var(--t-accent);
+  box-shadow:0 2px 6px rgba(0,0,0,.28);pointer-events:none;transition:width .12s,height .12s;
+}
+.progress.is-seeking::after{width:18px;height:18px}
+.progress:focus-visible{box-shadow:0 0 0 2px var(--t-line)}
 .time-label{min-width:58px;text-align:right;font-size:11.5px;font-variant-numeric:tabular-nums;opacity:.76}
 .btn-replay{
   height:38px;margin-top:10px;padding:0 16px;border-radius:999px;
@@ -664,6 +712,23 @@ body.story-mode .msg-from{margin-top:4px;font-size:11px}
 body.story-mode .lyric-box{min-height:76px;margin:8px 0 2px;gap:2px}
 body.story-mode .lyric-prev,body.story-mode .lyric-next{font-size:11px;min-height:15px}
 body.story-mode .lyric-cur{font-size:16.5px}
+/* 스토리 모드: 접힨 상태의 토글은 가사 오른쪽 44px 버튼으로 띄워 세로 높이를 늘이지 않고,
+   펼치면 케이크·킥·사연을 잠시 숨겨 9:16 프레임 안에 전체 가사와 접기 버튼이 다 들어온다. */
+body.story-mode .lyric-box:not(.is-open){position:relative}
+body.story-mode .lyric-box:not(.is-open) .lyric-toggle{
+  position:absolute;right:-6px;top:50%;transform:translateY(-50%);
+  width:44px;min-width:44px;min-height:44px;margin:0;padding:0;font-size:0;gap:0;
+  background:var(--t-card);border:1px solid var(--t-line);opacity:.9;
+}
+body.story-mode .lyric-box:not(.is-open) .lyric-toggle-ico{font-size:12px}
+body.story-mode .lyric-box:not(.is-open) .lyric-win{padding:0 20px}
+body.story-mode .lyric-full{padding:4px 6px}
+body.story-mode .lyric-full li{padding:4px 6px;font-size:12.5px}
+body.story-mode.lyrics-open .cel-eyebrow,
+body.story-mode.lyrics-open .cake-row,
+body.story-mode.lyrics-open .kick-row,
+body.story-mode.lyrics-open .kick-hint,
+body.story-mode.lyrics-open .msg-card{display:none}
 body.story-mode .player-row{margin-top:4px}
 body.story-mode .btn-round{width:40px;height:40px}
 body.story-mode .time-label{font-size:10.5px}
@@ -685,12 +750,14 @@ body.clean-mode .kick-hint,
 body.clean-mode .viral-bar,
 body.clean-mode .silent-badge,
 body.clean-mode .player-row,
+body.clean-mode .lyric-toggle,
 body.clean-mode .btn-replay,
 body.clean-mode .cel-ai-note,
 body.clean-mode .env-brand,
 body.clean-mode .env-note{opacity:0 !important;visibility:hidden !important;pointer-events:none !important}
 body.clean-mode.controls-peek .story-row,
-body.clean-mode.controls-peek .kick-row{opacity:1 !important;visibility:visible !important;pointer-events:auto !important}
+body.clean-mode.controls-peek .kick-row,
+body.clean-mode.controls-peek .lyric-toggle{opacity:1 !important;visibility:visible !important;pointer-events:auto !important}
 /* v0.3.1: 깔끔 보기 종료 버튼 — 깔끔 보기 진입 직후 3초, 그리고 화면을 탭할 때마다 3초간 나타난다 */
 .clean-exit{
   position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:47;display:none;
@@ -827,7 +894,6 @@ body.story-mode.clean-mode.controls-peek .clean-exit{display:inline-flex}
 .theme-rec-cake{background:linear-gradient(100deg,#ffb3c1,#ffd9a0);color:#5a2030}
 [data-theme="cake"] .gift-card::before{opacity:0}
 [data-theme="cake"] .gift-card{box-shadow:0 20px 42px -16px rgba(190,100,90,.5), inset 0 0 0 1px var(--t-line)}
-[data-theme="cake"] .progress{background:rgba(90,44,42,.14)}
 [data-theme="cake"] .env-sparkles{opacity:0}
 
 /* 일렁이는 따뜻한 조명 */
@@ -1161,8 +1227,22 @@ textarea:focus{border-color:#e5486f;background:#fff;box-shadow:0 0 0 4px rgba(22
 .sample-rel{font-size:10.5px;font-weight:800;color:#b3123f;background:#ffe9ee;padding:2px 7px;border-radius:999px;white-space:nowrap}
 .sample-title b{font-size:13.5px;font-weight:800;letter-spacing:-.01em;color:#2a1512}
 .sample-quote{margin:0;font-size:12.5px;font-weight:700;color:#5f4740}
-.sample-prog{height:5px;border-radius:999px;background:#f3e4dc;overflow:hidden}
-.sample-prog span{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#c2184a,#ff7a59);transition:width .12s linear}
+/* 진행바 시크 — 막대는 얇게, 누를 수 있는 영역은 24px 높이로 넓힘 */
+.sample-prog{
+  position:relative;display:flex;align-items:center;height:24px;margin:-7px 0 -5px;
+  cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;border-radius:999px;outline:none;
+}
+.sample-prog::before{content:"";position:absolute;left:0;right:0;top:50%;height:5px;transform:translateY(-50%);border-radius:999px;background:#f3e4dc}
+.sample-prog span{position:relative;display:block;height:5px;width:0%;border-radius:999px;background:linear-gradient(90deg,#c2184a,#ff7a59);transition:width .12s linear}
+.sample-prog::after{
+  content:"";position:absolute;top:50%;left:var(--p,0%);width:11px;height:11px;border-radius:50%;
+  transform:translate(-50%,-50%);background:#fff;border:2px solid #e5486f;box-shadow:0 2px 5px rgba(194,24,74,.35);
+  opacity:0;transition:opacity .15s,width .12s,height .12s;pointer-events:none;
+}
+.sample-card.is-playing .sample-prog::after,
+.sample-prog:hover::after,.sample-prog:focus-visible::after,.sample-prog.is-seeking::after{opacity:1}
+.sample-prog.is-seeking::after{width:14px;height:14px}
+.sample-prog:focus-visible{box-shadow:0 0 0 2px rgba(229,72,111,.35)}
 .sample-sub{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;font-weight:600;color:#a38a82;font-variant-numeric:tabular-nums}
 .sample-tag{font-size:9.5px;font-weight:800;color:#8a6a62;background:#f5ede8;padding:1px 6px;border-radius:999px}
 .sample-card-preview{
