@@ -1361,3 +1361,16 @@ textarea:focus{border-color:#e5486f;background:#fff;box-shadow:0 0 0 4px rgba(22
   body.receive:not(.story-mode) .tool-chip{height:31px;font-size:11px;padding:0 10px}
   body.receive:not(.story-mode) .cel-ai-note{margin-top:4px;font-size:10px;line-height:1.45}
 }
+
+/* v0.4.2: 돌아가기 버튼 · 결제 전 안내 · 클립보드 임시 textarea */
+.back-chip{
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 12px;margin-right:6px;
+  border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:800;
+  text-decoration:none;cursor:pointer;opacity:.85;
+}
+.back-chip[hidden]{display:none}
+.back-chip-cel{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:30;color:var(--t-ink, #fff);background:rgba(0,0,0,.18)}
+body.clean-mode .back-chip-cel{display:none}
+.pay-policy{list-style:none;margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.04);font-size:12.5px;line-height:1.55}
+.pay-policy li+li{margin-top:2px}
+.clip-ta{position:fixed;top:-1000px;left:0;opacity:0}

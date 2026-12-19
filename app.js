@@ -1310,7 +1310,7 @@
     try {
       const ta = document.createElement('textarea');
       ta.value = text; ta.setAttribute('readonly', '');
-      ta.style.cssText = 'position:fixed;top:-1000px;left:0;opacity:0';
+      ta.className = 'clip-ta';
       document.body.appendChild(ta);
       ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
       const ok = document.execCommand('copy');
@@ -1424,12 +1424,12 @@
     const saved = store.get('sb_notify_email', '');
     if (hintNotify) {
       if (saved) {
-        hintNotify.textContent = '🔔 알림 신청 완료! 오픈하면 ' + saved + '로 가장 먼저 알려드릴게요.';
+        hintNotify.textContent = '🔔 ' + saved + ' 을(를) 이 브라우저에 저장했어요. 알림 메일 발송은 아직 준비 중이라 실제 메일은 가지 않아요.';
         hintNotify.classList.add('is-good'); hintNotify.classList.remove('is-error');
         if (inNotifyEmail && !inNotifyEmail.value) inNotifyEmail.value = saved;
         if (btnNotify) { btnNotify.textContent = '신청 완료 ✓'; btnNotify.classList.add('is-done'); }
       } else {
-        hintNotify.textContent = '오픈하면 가장 먼저 알려드릴게요. 입력한 이메일은 이 브라우저에만 기억돼요.';
+        hintNotify.textContent = '지금은 이메일이 이 브라우저에만 저장되고 서버로 보내지지 않아서, 알림 메일은 아직 보낼 수 없어요. 알림 발송은 정식 오픈 준비와 함께 열어요.';
         hintNotify.classList.remove('is-good', 'is-error');
         if (btnNotify) { btnNotify.textContent = '알림 신청'; btnNotify.classList.remove('is-done'); }
       }
@@ -1500,14 +1500,29 @@
     store.set('sb_notify_email', email);
     store.set('sb_notify_tier', selTier);
     if (hintNotify) {
-      hintNotify.textContent = '🔔 알림 신청 완료! 오픈하면 ' + email + '로 가장 먼저 알려드릴게요.';
+      hintNotify.textContent = '🔔 ' + email + ' 을(를) 이 브라우저에 저장했어요. 알림 메일 발송은 아직 준비 중이라 실제 메일은 가지 않아요.';
       hintNotify.classList.add('is-good'); hintNotify.classList.remove('is-error');
     }
     if (btnNotify) { btnNotify.textContent = '신청 완료 ✓'; btnNotify.classList.add('is-done'); }
     showToast('🔔 사전 오픈 알림을 신청했어요', 2600);
   }
 
+  // v0.4.2: '← 이전' — 같은 사이트 안에서 넘어왔으면 브라우저 뒤로, 아니면 숨김
+  function setupBackButtons() {
+    const b = $('btn-back-create');
+    let sameOrigin = false;
+    try { sameOrigin = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+    if (b) {
+      b.hidden = !(sameOrigin && history.length > 1);
+      b.addEventListener('click', function () { history.back(); });
+    }
+    const c = $('cel-back');
+    if (c) c.addEventListener('click', function (e) {
+      if (sameOrigin && history.length > 1) { e.preventDefault(); history.back(); }
+    });
+  }
   function bindCreateEvents() {
+    setupBackButtons();
     inTo.addEventListener('input', () => {
       S.to = clean(inTo.value).slice(0, 12);
       if (inTo.value !== S.to) inTo.value = S.to;
@@ -1956,7 +1971,7 @@
     if (btnBlow) {
       btnBlow.hidden = false;
       btnBlow.classList.remove('is-listening');
-      btnBlow.innerHTML = '🕯️ 촛불 후~ 불어 끄기 <small>(또는 터치)</small>';
+      btnBlow.textContent = '🕯️ 탭해서 촛불 끄기';
     }
     if (btnFortuneReopen) btnFortuneReopen.hidden = true;
     if (btnBlowCake) btnBlowCake.disabled = false;
@@ -2016,7 +2031,12 @@
     setTimeout(function () { if (MODE === 'receive' && R && R.candlesOut) openFortune(); }, 650);
   }
 
-  async function startMicBlow() {
+  // v0.4.2: 카톡에서 열자마자 마이크 권한 팝업이 뜨는 부담을 없애려고 마이크 감지는 쓰지 않는다 → 탭 한 번으로 끈다
+  function tapBlow() {
+    if (MODE !== 'receive' || !R || R.candlesOut) return;
+    blowCandles('touch');
+  }
+  async function startMicBlow() { // (미사용) 이전 마이크 입바람 감지 — 되살릴 때를 위해 남겨 둠
     if (MODE !== 'receive' || !R || R.candlesOut || micState) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       blowCandles('fallback');
@@ -2169,7 +2189,8 @@
     // v0.4.0 B안 — 샘플 카드 미리보기(데모) 표시
     const isDemo = !!R.demo;
     if (envDemoChip) envDemoChip.hidden = !isDemo;
-    if (envBack) envBack.hidden = !isDemo;
+    // v0.4.2: 실제 카드에서도 돌아가기 버튼을 항상 보여준다
+    if (envBack) { envBack.hidden = false; envBack.textContent = isDemo ? '← 샘플 고르기로 돌아가기' : '← 처음 화면으로'; }
 
     // 축하 화면
     celTitle.innerHTML = esc(R.call) + ',<br>생일 축하해!';
@@ -2262,7 +2283,7 @@
     });
 
     // 🌬️ 촛불 끄기: 버튼 → 마이크 입바람 감지 (권한 거부 시 터치 폴백) / 케이크 터치 → 즉시
-    btnBlow.addEventListener('click', function () { startMicBlow(); });
+    btnBlow.addEventListener('click', function () { tapBlow(); });
     btnBlowCake.addEventListener('click', function () { blowCandles('touch'); });
     btnFortuneReopen.addEventListener('click', function () { openFortune(); });
     btnFortuneClose.addEventListener('click', function () { closeFortune(); });

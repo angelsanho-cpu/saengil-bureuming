@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#c2184a">
 <meta name="description" content="이름과 사연을 넣으면 세상에 하나뿐인 생일 노래가 도착합니다. 완성곡 샘플 3곡을 로그인 없이 먼저 들어보고, 카톡 링크 한 번으로 열리는 생일 노래 카드 — 생일부르밍.">
@@ -27,7 +28,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름과 사연을 넣으면 AI 맞춤 생일 노래와 케이크 카드가 카톡 링크로 도착하는 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"2900","priceCurrency":"KRW"}}</script>
 </head>
 <body>
@@ -35,6 +36,7 @@
 <!-- ═══════════════ 만들기 모드 ═══════════════ -->
 <div id="view-create" class="view" hidden>
   <header class="topbar">
+    <button class="back-chip" id="btn-back-create" type="button" hidden>← 이전</button>
     <a class="brand" href="./" aria-label="생일부르밍 홈">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 20h16a1 1 0 0 0 1-1v-4H3v4a1 1 0 0 0 1 1Zm1-7h14v-2.2a2 2 0 0 0-1.6-1.96V7a1 1 0 0 0-1-1h-1V4a1 1 0 0 0-2 0v2h-1V4a1 1 0 0 0-2 0v2H9V4a1 1 0 0 0-2 0v2H6a1 1 0 0 0-1 1v1.84A2 2 0 0 0 3.4 10.8V13h1.6Z" fill="currentColor"/><circle cx="8.5" cy="14.5" r="1" fill="#c2184a"/><circle cx="12" cy="13.6" r="1" fill="#c2184a"/><circle cx="15.5" cy="14.5" r="1" fill="#c2184a"/></svg>
@@ -55,7 +57,7 @@
     <section class="panel sample-panel" id="sample-panel" aria-labelledby="sample-title">
       <div class="sample-head">
         <h2 class="sec-title" id="sample-title">🎧 완성곡 샘플 미리듣기 <span class="sample-free">무료</span></h2>
-        <p class="hint">실제 AI 보컬로 만든 완성곡이에요. 버튼을 누르면 로그인 없이 바로 재생돼요.</p>
+        <p class="hint">실제 AI 보컬로 만든 완성곡이에요. 누르면 <b>바로 보컬부터</b> 시작돼요 · 전곡 50초 · 로그인 없이 재생</p>
       </div>
       <div class="sample-list" id="sample-list">
         <article class="sample-card" data-sample="friend">
@@ -381,7 +383,7 @@
       <p class="env-from" id="env-from">수아가 보낸 생일 선물</p>
       <button id="btn-open" class="btn btn-open" type="button">🎁 봉투 열기</button>
       <p class="env-note">한 번 탭하면 생일 노래가 시작돼요</p>
-      <a class="demo-back" id="env-back" href="./" hidden>← 만들기로 돌아가기</a>
+      <a class="demo-back" id="env-back" href="./">← 처음 화면으로</a>
       <div class="story-row" id="story-row-env">
         <button class="tool-chip btn-story" type="button" aria-pressed="false">📱 스토리 화면(9:16)</button>
         <button class="tool-chip tool-chip-clean btn-clean" type="button" aria-pressed="false" hidden>🧹 녹화용 깔끔 보기</button>
@@ -391,6 +393,7 @@
 
   <!-- 1탭 후: 축하 화면 -->
   <section id="stage-celebrate" class="cel-stage" data-theme="ruby" hidden>
+    <a class="back-chip back-chip-cel" id="cel-back" href="./">← 이전</a>
     <canvas id="confetti" aria-hidden="true"></canvas>
     <div class="love-field" data-love="cel" aria-hidden="true"></div>
 
@@ -614,7 +617,7 @@
 
       <!-- 촛불 끄기 · 축하 팡팡 -->
       <div class="kick-row" id="kick-row">
-        <button class="btn btn-blow" id="btn-blow" type="button">🕯️ 촛불 후~ 불어 끄기 <small>(또는 터치)</small></button>
+        <button class="btn btn-blow" id="btn-blow" type="button">🕯️ 탭해서 촛불 끄기</button>
         <button class="tool-chip fortune-reopen" id="btn-fortune-reopen" type="button" hidden>🔮 올해의 생일 포춘 보기</button>
         <button class="btn btn-flap" id="btn-flap" type="button"><span class="flap-txt">🎉 축하 팡팡!</span><span class="flap-count" id="flap-count">×0</span></button>
       </div>
@@ -706,6 +709,12 @@
     </div>
     <ul class="pay-feature-list" id="pay-tier-summary"></ul>
     <p class="pay-tier-note" id="pay-tier-note"></p>
+    <ul class="pay-policy" id="pay-policy" aria-label="결제 전 안내">
+      <li>⏱️ 만드는 시간: 결제 후 약 30~90초</li>
+      <li>🔁 이름 발음이 틀리거나 가사가 빠지면 1회 무료로 다시 만들어요</li>
+      <li>💯 생성에 실패하면 100% 자동 환불돼요</li>
+      <li>📄 완성된 뒤 단순 변심 환불은 어려워요 (디지털 맞춤 상품)</li>
+    </ul>
     <p class="modal-desc" id="up-modal-personal">이름 · 생일(월·일) · 사연을 적으면, 그 내용이 AI 맞춤곡의 실제 보컬 가사에 들어가요.</p>
     <div class="pay-methods">
       <button class="pay-btn pay-kakao" id="btn-pay-kakao" type="button">💛 카카오페이 <span class="pay-soon">준비 중</span></button>
@@ -718,11 +727,11 @@
         <input id="in-notify-email" type="email" inputmode="email" placeholder="이메일 주소" autocomplete="email">
         <button class="btn btn-notify" id="btn-notify" type="button">알림 신청</button>
       </div>
-      <p class="hint" id="hint-notify">오픈하면 가장 먼저 알려드릴게요. 입력한 이메일은 이 브라우저에만 기억돼요.</p>
+      <p class="hint" id="hint-notify">지금은 이메일이 이 브라우저에만 저장되고 서버로 보내지지 않아서, 알림 메일은 아직 보낼 수 없어요. 알림 발송은 정식 오픈 준비와 함께 열어요.</p>
     </div>
     <button class="btn btn-demo-modal" id="btn-demo-modal" type="button">🎬 샘플 곡으로 카드 미리보기</button>
     <button class="btn btn-ghost" type="button" data-close="modal-upgrade">닫기</button>
-    <p class="modal-fine">AI 맞춤곡은 생성형 AI가 가사와 보컬을 만들며, 이름 발음이 틀린 경우 횟수와 무관하게 다시 만들어 드릴 예정이에요. 지금은 PG 심사 전 베타라 실제 결제·곡 생성은 이뤄지지 않아요.</p>
+    <p class="modal-fine">AI 맞춤곡은 생성형 AI가 가사와 보컬을 만들며, 이름 발음이 틀리거나 가사가 빠지면 1회 무료로 다시 만들어 드려요. 지금은 PG 심사 전 베타라 실제 결제·곡 생성은 이뤄지지 않아요.</p>
   </div>
 </div>
 
@@ -730,7 +739,7 @@
 <audio id="sample-player" preload="metadata" playsinline></audio>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="vocative.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="vocative.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
