@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "voice": "v1",
+  "note": "이름 클립 정적 캐시. 키는 화면에 나오는 부르는 말(예: 지민아, 엄마) 그대로. 곡별 클립은 songs.<곡id>, 곡과 무관한 클립은 any. 경로는 audio/names/ 기준.",
+  "songs": { "acoustic": {}, "musicbox": {} },
+  "any": {}
+}

@@ -1,0 +1,115 @@
+/* ══════════════════════════════════════════════════════════════════
+   생일부르밍 · vocative.js — 호칭(부르는 말) 판별
+   이름 끝에 '아/야'를 붙일지 정한다. 브라우저(window.Vocative)와 Node(require) 양쪽에서 쓴다.
+
+   규칙 (앞에서부터 순서대로)
+   1) 끝의 문장부호·공백 제거          "지민!" → "지민"
+   2) 호칭으로 끝나면 그대로            "상현오빠" "엄마" "선생님" "상현씨" → 그대로
+      · 1글자 호칭(형·님·씨·쌤)은 앞에 2글자 이상 있을 때만 호칭으로 본다
+        → "태형" "준형" 같은 2글자 이름은 이름으로 보고 "태형아"
+      · '형'으로 끝나는 3글자인데 첫 글자가 흔한 성씨면 성+이름으로 본다 → "김준형아"
+   3) 애칭 꼬리(쓰·찡·띠·꿍·뿡)로 끝나면 그대로   "상현쓰" → 그대로
+   4) 이미 '아/야'가 붙어 있으면 중복하지 않는다  "상현아" "산호야" → 그대로
+      · 받침과 맞을 때만(받침+아 / 받침 없음+야), 3글자 이상일 때만
+        → "수아" "은아" "지아" 같은 이름은 이름으로 보고 "수아야" "은아야"
+   5) '받침 있는 이름+이'("지민이")는 "지민아"로 바꾼다 (3글자 이상)
+   6) 나머지: 마지막 한글 음절에 받침이 있으면 '아', 없거나 한글이 아니면 '야'
+      "지민아" "민지야" "라온아" "준아" "Emma야"
+   ══════════════════════════════════════════════════════════════════ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Vocative = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const TRAIL = /[^0-9A-Za-z\uAC00-\uD7A3]+$/g;
+
+  // 호칭: 길이가 긴 것부터 검사한다 (할아버지 > 아버지 > 아빠)
+  const TITLES_LONG = [
+    '할아버지', '할머니', '선생님', '아버지', '어머니', '외할머니', '외할아버지',
+    '오빠', '언니', '누나', '엄마', '아빠', '이모', '고모', '삼촌', '외삼촌', '숙모', '이모부', '고모부',
+    '선배', '선배님', '팀장님', '부장님', '과장님', '대리님', '사장님', '원장님', '교수님', '목사님', '약사님',
+    '형님', '누님', '언냐', '오라버니', '여보', '자기', '당신', '동생', '막내', '친구', '할매', '할배', '쌤'
+  ].sort((a, b) => b.length - a.length);
+  // 1글자 호칭: 앞에 2글자 이상 있을 때만 호칭으로 본다 (태형·준형·하님 오인 방지)
+  const TITLES_ONE = ['형', '님', '씨'];
+  // 애칭 꼬리: 앞에 2글자 이상 있을 때만
+  const NICK_TAILS = ['쓰', '찡', '띠', '꿍', '뿡'];
+  // 흔한 성씨(3글자 '성+이름' 판별용). '상'처럼 드문 성은 넣지 않는다 → "상현형"은 호칭으로 본다
+  const SURNAMES = '김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진나지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용예봉경'.split('');
+
+  function isHangul(c) { const k = c.charCodeAt(0); return k >= 0xAC00 && k <= 0xD7A3; }
+  function syllableHasBatchim(c) { return isHangul(c) && ((c.charCodeAt(0) - 0xAC00) % 28) !== 0; }
+
+  function strip(name) { return String(name == null ? '' : name).trim().replace(TRAIL, ''); }
+
+  function hasBatchim(str) {
+    const s = strip(str);
+    if (!s) return false;
+    return syllableHasBatchim(s.charAt(s.length - 1));
+  }
+
+  function looksLikeFullName(s) {
+    // 한글 3글자 + 첫 글자가 흔한 성씨 → 성+이름
+    return s.length === 3 && /^[\uAC00-\uD7A3]{3}$/.test(s) && SURNAMES.indexOf(s.charAt(0)) >= 0;
+  }
+
+  function endsWithTitle(s) {
+    for (let i = 0; i < TITLES_LONG.length; i++) {
+      const t = TITLES_LONG[i];
+      if (s === t) return true;
+      if (s.length > t.length && s.slice(-t.length) === t) return true;
+    }
+    const last = s.charAt(s.length - 1);
+    if (TITLES_ONE.indexOf(last) >= 0) {
+      if (s.length === 1) return true;            // "형" 단독
+      // "님·씨"는 이름 끝 글자로 거의 안 쓰여 3글자 이상이면 호칭 ("지민님", "상현씨")
+      // "형"은 이름 끝 글자로 흔해서 성+이름("김준형")이면 이름으로 본다 ("상현형"은 호칭)
+      if (s.length >= 3 && (last !== '형' || !looksLikeFullName(s))) return true;
+    }
+    return false;
+  }
+
+  function endsWithNickTail(s) {
+    return s.length >= 3 && NICK_TAILS.indexOf(s.charAt(s.length - 1)) >= 0;
+  }
+
+  function alreadyVocative(s) {
+    if (s.length < 3) return false;
+    const last = s.charAt(s.length - 1);
+    const prev = s.charAt(s.length - 2);
+    if (!isHangul(prev)) return false;
+    if (last === '아') return syllableHasBatchim(prev);
+    if (last === '야') return !syllableHasBatchim(prev);
+    return false;
+  }
+
+  /**
+   * 부르는 말과 판별 근거를 돌려준다.
+   * @returns {{call:string, base:string, suffix:string, kind:string}}
+   *   kind: empty | title | nickname | already | i-form | batchim | open | latin
+   */
+  function resolveCallName(name) {
+    const s = strip(name);
+    if (!s) return { call: '', base: '', suffix: '', kind: 'empty' };
+    if (endsWithTitle(s)) return { call: s, base: s, suffix: '', kind: 'title' };
+    if (endsWithNickTail(s)) return { call: s, base: s, suffix: '', kind: 'nickname' };
+    if (alreadyVocative(s)) return { call: s, base: s.slice(0, -1), suffix: s.slice(-1), kind: 'already' };
+    if (s.length >= 3 && s.charAt(s.length - 1) === '이' && syllableHasBatchim(s.charAt(s.length - 2))) {
+      const base = s.slice(0, -1);
+      return { call: base + '아', base: base, suffix: '아', kind: 'i-form' };
+    }
+    const last = s.charAt(s.length - 1);
+    if (!isHangul(last)) return { call: s + '야', base: s, suffix: '야', kind: 'latin' };
+    if (syllableHasBatchim(last)) return { call: s + '아', base: s, suffix: '아', kind: 'batchim' };
+    return { call: s + '야', base: s, suffix: '야', kind: 'open' };
+  }
+
+  function callName(name) { return resolveCallName(name).call; }
+
+  // 이/가 조사 (보내는 사람 표기용): 수아 → 수아가 / 지훈 → 지훈이
+  function josaIga(name) { return hasBatchim(name) ? '이' : '가'; }
+
+  return { resolveCallName: resolveCallName, callName: callName, hasBatchim: hasBatchim, josaIga: josaIga };
+});

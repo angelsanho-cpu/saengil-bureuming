@@ -4,6 +4,7 @@
    - 만들기 모드 : 이름·사연·태어난 날짜·템플릿 곡·테마(5종)·사진 1장·파티 스티커 → 미리듣기 → 선물 링크
    - 받는 사람 모드 : ?card=… 또는 ?to=… 로 진입 → 1탭 봉투 열기
    - 오디오 : 사전 생성한 완성곡 MP3 2종을 처음부터 끝까지 자연스럽게 재생 (TTS 이름 끼워읽기 없음)
+              이름 클립이 등록된 이름은 NameMix(Web Audio)로 이름 슬롯에 얹는다 (덕킹 -4dB·공통 리버브)
               (MP3 로드 실패 시 Web Audio API '생일 축하' 멜로디 폴백)
    - v0.3 킥 : 커스텀 생일 파티 — 포근 케이크 테마 · 사진 폴라로이드/드리프트 흑백 스냅샷 ·
                 촛불 불어 끄기(마이크 + 터치) · 올해의 생일 포춘 · 축하 팡팡!
@@ -20,23 +21,11 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
-  function hasBatchim(str) {
-    // 끝의 문장부호·공백은 무시하고 마지막 한글 음절로 받침 유무를 판단 (영문·기타 문자는 받침 없음으로 "야")
-    const s = String(str || '').trim().replace(/[^0-9A-Za-z\uAC00-\uD7A3]+$/g, '');
-    if (!s) return false;
-    const c = s.charCodeAt(s.length - 1);
-    if (c < 0xAC00 || c > 0xD7A3) return false;
-    return ((c - 0xAC00) % 28) !== 0;
-  }
-  // 이름을 다정하게 부르는 호칭: 받침 있음 지민·민준 → "아" / 받침 없음 수아·현우·Mia → "야"
-  function honorificFor(name) { return hasBatchim(name) ? '아' : '야'; }
-  function callName(name) {
-    // 끝의 문장부호·기호는 떼고 호칭을 붙인다 (예: "지민!" → "지민아", "Mia~" → "Mia야")
-    const n = String(name || '').trim().replace(/[^0-9A-Za-z\uAC00-\uD7A3]+$/g, '');
-    return n ? n + honorificFor(n) : '';
-  }
-  // 이/가 조사: 수아 → 수아가 / 지훈 → 지훈이
-  function josaIga(name) { return hasBatchim(name) ? '이' : '가'; }
+  // 호칭·받침 판별은 vocative.js(window.Vocative)로 분리 — 호칭(오빠·엄마·선생님)·애칭(쓰·찡)은 그대로,
+  // 이미 붙은 '아/야' 중복 방지, '태형·준형'처럼 '형'으로 끝나는 이름 오인 방지 (tests/vocative.test.js)
+  const V = window.Vocative;
+  function callName(name) { return V.callName(name); }
+  function josaIga(name) { return V.josaIga(name); }
 
   function fmtTime(sec) {
     sec = Math.max(0, Math.floor(sec || 0));
@@ -79,6 +68,11 @@
       intro: 1.2,
       activeEnd: 78.9,
       nameCues: [4, 12],
+      // 이름 슬롯(초): 무보컬 인트로(0~4초) 안에서 1번 — 첫 5초 안에 이름을 불러준다
+      nameSlots: [1.0],
+      // 후렴 이름 슬롯: 이름 자리만 반주로 비운 MR(gapSrc)이 있을 때만 쓴다. 지금 MR은 후렴에 보컬이 꽉 차 있어 비활성
+      gapSrc: null,
+      chorusNameSlots: [],
       lines: [
         '오늘 아침 창가에 햇살이 내려와',
         '네가 태어난 날을 세상이 축하해',
@@ -107,6 +101,10 @@
       intro: 1.0,
       activeEnd: 96.8,
       nameCues: [4, 12],
+      // 무보컬 오르골 인트로(0~12초) 안에서 1번
+      nameSlots: [2.5],
+      gapSrc: null,
+      chorusNameSlots: [],
       lines: [
         '조용한 밤 촛불 하나 켜지면',
         '네가 있어 참 다행이라고 생각해',
@@ -291,6 +289,198 @@
   })();
 
   /* ══════════════════════════════════════════════════════════════════
+     이름 노래 믹서 (Web Audio 클라이언트 믹싱) — v0.4 준비
+     MR(<audio>)을 재생하다가 곡별 '이름 슬롯' 시각에 이름 클립(2~3초)을 겹쳐 틀고,
+     그 구간만 MR을 -4dB 덕킹하고 이름 클립에 곡 공통 리버브를 얹는다.
+
+     ▸ 이름 클립이 없으면 아무 것도 하지 않는다(지금 v0.3.1 동작 그대로, MR만 재생).
+     ▸ 클립이 있을 때만 <audio>를 Web Audio 그래프로 연결한다.
+       주의: Web Audio로 연결된 소리는 아이폰 무음 스위치에 묶인다(기존 무음 배너가 안내).
+     ▸ 이름 클립 찾는 순서 (NameClips.resolve)
+       1단 정적 캐시   audio/names/manifest.json → 인기 이름·호칭 사전 녹음 클립 (원가 0원)
+       2단 온디맨드    NAME_CLIP_ENDPOINT 가 설정됐을 때만 생성 요청 → Cache API에 저장해 재사용
+       3단 직접 녹음   payload.voice (보내는 사람 3초 녹음) — 링크 길이 한계 때문에 아직 비활성
+       모두 실패        이름은 화면 제목·가사로만 (지금과 같음)
+     ══════════════════════════════════════════════════════════════════ */
+  const NAME_MIX = {
+    duckDb: -4,          // 이름 구간 MR 덕킹
+    duckRamp: 0.08,      // 덕킹 들어가고 나오는 시간(초)
+    clipGain: 1.0,
+    reverb: { seconds: 1.6, decay: 3.0, wet: 0.22 }, // 곡 공통 리버브(합성 임펄스)
+    lookahead: 0.35      // 슬롯 몇 초 전에 정밀 예약할지
+  };
+  const NAME_CLIP_MANIFEST = 'audio/names/manifest.json';
+  const NAME_CLIP_ENDPOINT = ''; // 예: 'https://…/name-clip' — 비어 있으면 2단(온디맨드) 비활성
+  const NAME_CLIP_CACHE = 'saengil-name-clips-v1';
+
+  const NameClips = (function () {
+    let manifestP = null;
+    function loadManifest() {
+      if (!manifestP) {
+        manifestP = fetch(NAME_CLIP_MANIFEST, { cache: 'force-cache' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; });
+      }
+      return manifestP;
+    }
+    // manifest 형식: { "version":1, "voice":"v1", "songs": { "musicbox": { "지민아": "musicbox/jimin-a.mp3" } }, "any": { "엄마": "any/eomma.mp3" } }
+    function fromManifest(m, call, songId) {
+      if (!m) return '';
+      const bySong = m.songs && m.songs[songId];
+      const file = (bySong && bySong[call]) || (m.any && m.any[call]) || '';
+      return file ? 'audio/names/' + file : '';
+    }
+    async function fetchArrayBuffer(url, useCache) {
+      if (useCache && 'caches' in window) {
+        try {
+          const c = await caches.open(NAME_CLIP_CACHE);
+          const hit = await c.match(url);
+          if (hit) return await hit.arrayBuffer();
+          const res = await fetch(url);
+          if (!res.ok) return null;
+          try { await c.put(url, res.clone()); } catch (e) {}
+          return await res.arrayBuffer();
+        } catch (e) { /* Cache API 불가 → 일반 fetch */ }
+      }
+      try { const r = await fetch(url); return r.ok ? await r.arrayBuffer() : null; } catch (e) { return null; }
+    }
+    async function resolve(call, songId) {
+      if (!call) return null;
+      // 1단 정적 캐시
+      const m = await loadManifest();
+      const url = fromManifest(m, call, songId);
+      if (url) {
+        const buf = await fetchArrayBuffer(url, false);
+        if (buf) return { tier: 'static', data: buf };
+      }
+      // 2단 온디맨드 (같은 이름+곡+보컬이면 Cache API 재사용 → 두 번째부터 원가·대기 0)
+      if (NAME_CLIP_ENDPOINT) {
+        const voice = (m && m.voice) || 'v1';
+        const q = NAME_CLIP_ENDPOINT + '?name=' + encodeURIComponent(call) + '&song=' + encodeURIComponent(songId) + '&voice=' + encodeURIComponent(voice);
+        const buf = await fetchArrayBuffer(q, true);
+        if (buf) return { tier: 'ondemand', data: buf };
+      }
+      // 3단 직접 녹음(payload.voice)은 링크 길이 문제로 아직 연결하지 않음 — README '이름 노래' 참고
+      return null;
+    }
+    return { resolve: resolve };
+  })();
+
+  const NameMix = (function () {
+    let ctx = null, src = null, mrGain = null, dest = null, convolver = null, wetGain = null;
+    let clip = null;      // AudioBuffer
+    let slots = [];       // [{ at, fired, node }]
+    let token = 0;        // prepare() 경합 방지
+    let active = false;
+
+    function AC() { return window.AudioContext || window.webkitAudioContext; }
+    function impulse(c, sec, decay) {
+      const len = Math.max(1, Math.floor(c.sampleRate * sec));
+      const b = c.createBuffer(2, len, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = b.getChannelData(ch);
+        // 고정 시드 노이즈 → 매번 같은 잔향(곡 공통 값)
+        let x = 12345 + ch * 777;
+        for (let i = 0; i < len; i++) {
+          x = (x * 1103515245 + 12345) & 0x7fffffff;
+          d[i] = ((x / 0x7fffffff) * 2 - 1) * Math.pow(1 - i / len, decay);
+        }
+      }
+      return b;
+    }
+    function ensureGraph(audioEl) {
+      if (ctx) return true;
+      const A = AC();
+      if (!A) return false;
+      try {
+        ctx = new A();
+        dest = ctx.destination;
+        src = ctx.createMediaElementSource(audioEl); // 한 번 연결하면 이 <audio>는 계속 그래프를 탄다
+        mrGain = ctx.createGain();
+        src.connect(mrGain); mrGain.connect(dest);
+        convolver = ctx.createConvolver();
+        convolver.buffer = impulse(ctx, NAME_MIX.reverb.seconds, NAME_MIX.reverb.decay);
+        wetGain = ctx.createGain(); wetGain.gain.value = NAME_MIX.reverb.wet;
+        convolver.connect(wetGain); wetGain.connect(dest);
+        return true;
+      } catch (e) { ctx = null; return false; }
+    }
+    function cancelScheduled() {
+      slots.forEach(function (s) {
+        if (s.node) { try { s.node.stop(); } catch (e) {} s.node = null; }
+        s.fired = false;
+      });
+      if (mrGain && ctx) {
+        try { mrGain.gain.cancelScheduledValues(ctx.currentTime); mrGain.gain.setValueAtTime(1, ctx.currentTime); } catch (e) {}
+      }
+    }
+    function fire(s, delay) {
+      if (!ctx || !clip) return;
+      const t0 = ctx.currentTime + Math.max(0, delay);
+      const dur = clip.duration;
+      const n = ctx.createBufferSource(); n.buffer = clip;
+      const g = ctx.createGain(); g.gain.value = NAME_MIX.clipGain;
+      n.connect(g); g.connect(dest); g.connect(convolver);
+      n.start(t0);
+      s.node = n; s.fired = true;
+      const duck = Math.pow(10, NAME_MIX.duckDb / 20);
+      const r = NAME_MIX.duckRamp;
+      const gp = mrGain.gain;
+      gp.setValueAtTime(1, Math.max(ctx.currentTime, t0 - r));
+      gp.linearRampToValueAtTime(duck, t0);
+      gp.setValueAtTime(duck, t0 + dur);
+      gp.linearRampToValueAtTime(1, t0 + dur + r * 2);
+    }
+
+    /** 이름 클립을 찾아 디코드한다. 없으면 비활성(기존 동작). */
+    async function prepare(audioEl, call, song) {
+      const my = ++token;
+      active = false; clip = null;
+      cancelScheduled();
+      const intro = (song && song.nameSlots) || [];
+      if (!intro.length || !AC()) return false;
+      const found = await NameClips.resolve(call, song.id);
+      if (my !== token || !found) return false;
+      // 이름 자리를 비운 MR이 준비된 곡이면 그 MR로 바꾸고 후렴 슬롯도 켠다
+      const times = song.gapSrc ? intro.concat(song.chorusNameSlots || []) : intro.slice();
+      slots = times.map(function (at) { return { at: at, fired: false, node: null }; });
+      if (!ensureGraph(audioEl)) return false;
+      try {
+        const buf = await new Promise(function (res, rej) {
+          const p = ctx.decodeAudioData(found.data.slice(0), res, rej); // Safari 구버전은 콜백형
+          if (p && p.then) p.then(res, rej);
+        });
+        if (my !== token) return false;
+        clip = buf; active = true;
+        if (song.gapSrc && audioEl.dataset.src !== song.gapSrc) {
+          audioEl.dataset.src = song.gapSrc;
+          audioEl.src = song.gapSrc;
+          try { audioEl.load(); } catch (e) {}
+        }
+        return true;
+      } catch (e) { return false; }
+    }
+    // 재생 버튼(사용자 제스처) 안에서 호출 — iOS에서 AudioContext를 깨운다
+    function unlock() { if (ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} } }
+    // Engine.tick 에서 매 프레임 호출: 다가오는 슬롯을 정밀 예약
+    function onTick(t, playing) {
+      if (!active || !playing) return;
+      for (let i = 0; i < slots.length; i++) {
+        const s = slots[i];
+        if (s.fired) continue;
+        const d = s.at - t;
+        if (d <= NAME_MIX.lookahead && d > -0.05) fire(s, d);
+        else if (d <= -0.05) s.fired = true; // 이미 지난 슬롯(탐색으로 건너뜀)은 건너뛴다
+      }
+    }
+    // 일시정지·탐색·정지 때: 예약 취소 → 다음 tick 에서 현재 위치 기준으로 다시 예약
+    function reset() { cancelScheduled(); }
+    // 곡이 바뀌면 이전 곡의 클립·슬롯을 버린다
+    function clear() { token++; cancelScheduled(); active = false; clip = null; slots = []; }
+    return { clear: clear, prepare: prepare, unlock: unlock, onTick: onTick, reset: reset, isActive: function () { return active; } };
+  })();
+
+  /* ══════════════════════════════════════════════════════════════════
      오디오 엔진 (완성곡 MP3 연속 재생 + Web Audio 폴백)
      v0.3부터 Web Speech API TTS 이름 끼워읽기는 사용하지 않는다 —
      노래가 처음부터 끝까지 끊김 없이 자연스럽게 이어지도록 MP3만 재생한다.
@@ -417,6 +607,7 @@
       const dur = duration();
       const p = dur > 0 ? Math.min(1, Math.max(0, t / dur)) : 0;
       cb.onTime && cb.onTime(t, dur, p);
+      if (!usingFallback) NameMix.onTick(t, isPlaying());
       const li = usingFallback ? lineIndexFallback(t) : lineIndexAt(t);
       if (li >= 0 && li !== lastLine) {
         const prev = lastLine;
@@ -457,7 +648,9 @@
     function setSong(songId) {
       cur = SONGS[songId] || SONGS.acoustic;
       if (audio.dataset.song !== cur.id) {
+        NameMix.clear();
         audio.dataset.song = cur.id;
+        audio.dataset.src = cur.src;
         audio.src = cur.src;
         try { audio.load(); } catch (e) {}
       }
@@ -504,6 +697,8 @@
         startLoop();
         return;
       }
+      NameMix.unlock();
+      if (opts.restart) NameMix.reset();
       try { if (opts.restart) audio.currentTime = 0; } catch (e) {}
       try { audio.volume = (typeof opts.startVolume === 'number' ? opts.startVolume : 1); } catch (e) {}
       const p = audio.play();
@@ -523,6 +718,7 @@
         cb.onState && cb.onState(false);
       } else {
         try { audio.pause(); } catch (e) {}
+        NameMix.reset();
       }
     }
     function resume() {
@@ -537,6 +733,8 @@
         return;
       }
       if (audio.ended) { try { audio.currentTime = 0; } catch (e) {} lastLine = -2; }
+      NameMix.unlock();
+      NameMix.reset();
       const p = audio.play();
       if (p && p.then) p.catch((err) => { if (audio.error) startFallback(); else cb.onBlocked && cb.onBlocked(err); });
       startLoop();
@@ -545,6 +743,7 @@
       wantPlay = false;
       stopLoop();
       try { audio.pause(); audio.currentTime = 0; } catch (e) {}
+      NameMix.reset();
       if (fb) { fb.playing = false; stopFbNodes(); try { if (fb.ctx.state === 'suspended') fb.ctx.resume(); } catch (e) {} }
       usingFallback = false;
       lastLine = -2;
@@ -562,6 +761,7 @@
         tick();
         return;
       }
+      NameMix.reset();
       try { audio.currentTime = sec; } catch (e) {}
       tick();
     }
@@ -926,6 +1126,8 @@
   function startPreview() {
     Engine.setSong(S.song);
     gcProgress.style.width = '0%';
+    // 미리듣기에도 이름 클립을 얹는다(준비되기 전에 지난 슬롯은 건너뜀)
+    if (S.to.trim()) NameMix.prepare(Engine.audio, callName(S.to.trim()), SONGS[S.song]);
     Engine.play({ restart: true });
   }
 
@@ -1636,9 +1838,9 @@
 
   function enterReceive(payload) {
     MODE = 'receive';
-    const hon = honorificFor(payload.to);
+    const voc = V.resolveCallName(payload.to);
     R = {
-      payload: payload, hon: hon, call: payload.to + hon, opened: false,
+      payload: payload, hon: voc.suffix, call: voc.call || payload.to, opened: false,
       candlesOut: false, flapCount: 0, fortune: null, fortuneOpen: false
     };
     viewCreate.hidden = true;
@@ -1723,6 +1925,8 @@
 
     // 오디오 미리 로드 (재생은 봉투 열기 탭에서)
     Engine.setSong(payload.song);
+    // 이름 클립이 있으면 미리 디코드해 둔다 (없으면 지금처럼 MR만)
+    NameMix.prepare(Engine.audio, R.call, SONGS[payload.song]);
   }
 
   function bindReceiveEvents() {
