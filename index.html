@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://mxeximgvzodeconahsyr.supabase.co; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://mxeximgvzodeconahsyr.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#c2184a">
 <meta name="description" content="이름과 사연을 넣으면 세상에 하나뿐인 생일 노래가 도착합니다. 완성곡 샘플 3곡을 로그인 없이 먼저 들어보고, 카톡 링크 한 번으로 열리는 생일 노래 카드 — 생일부르밍.">
@@ -28,7 +28,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름과 사연을 넣으면 AI 맞춤 생일 노래와 케이크 카드가 카톡 링크로 도착하는 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"2900","priceCurrency":"KRW"}}</script>
 </head>
 <body>
@@ -171,7 +171,7 @@
         <p class="hint" id="hint-birth">생일의 월·일을 넣으면 카드에 “🎂 5월 15일 태어난 날 ✨” 배지가 붙어요. 연도는 받지 않아요.</p>
       </div>
       <div class="privacy-note" id="privacy-note" role="note">
-        <p>🔒 사진과 생년월일은 서버에 저장되지 않아요.</p>
+        <p>🔒 카드 내용과 사진은 짧은 링크를 열기 위해 서버에 저장되고, 1년 뒤 자동으로 지워져요. 링크를 가진 사람만 볼 수 있어요.</p>
         <p>👀 링크를 받은 사람은 링크에 담긴 사진과 생년월일을 볼 수 있어요. 아는 사람에게만 보내주세요.</p>
       </div>
     </section>
@@ -250,7 +250,7 @@
       </div>
       <div class="photo-preview" id="photo-preview" hidden>
         <img id="photo-thumb" alt="업로드한 사진 미리보기">
-        <div class="photo-meta"><b id="photo-info"></b><small>서버에 올라가지 않고 링크 안에만 압축돼 담겨요</small></div>
+        <div class="photo-meta"><b id="photo-info"></b><small>짧은 링크용으로 서버에 저장되고 1년 뒤 자동 삭제돼요</small></div>
         <button class="photo-remove" id="btn-photo-remove" type="button">사진 빼기</button>
       </div>
       <div class="photo-styles" id="photo-styles" role="radiogroup" aria-label="사진 스타일" hidden>
@@ -261,7 +261,7 @@
           <b>🏎️ 드리프트 흑백 스냅샷</b><small>드리프트 테마에서 촛불 끄면 흑백 필름 프레임으로 쾅!</small>
         </button>
       </div>
-      <p class="hint" id="hint-photo">사진은 최대 180px로 자동 리사이즈·압축되어 링크에 안전하게 담겨요.</p>
+      <p class="hint" id="hint-photo">사진은 최대 180px로 자동 리사이즈·압축돼요. 링크를 가진 사람만 볼 수 있고 1년 뒤 자동으로 지워져요.</p>
     </section>
 
     <!-- 파티 스티커 태그 -->
@@ -343,7 +343,7 @@
 
     <footer class="footer">
       <p class="foot-ai">🎵 생일부르밍의 노래와 가사는 <b>생성형 AI</b>로 만든 거예요. 지금은 샘플 곡으로 카드가 완성되고, 유료 AI 맞춤곡에서는 받는 사람의 이름과 사연이 가사에 담겨요.</p>
-      <p class="foot-privacy">🔒 카드 내용과 사진은 서버에 저장되지 않고 링크 주소에만 담겨 전달돼요.</p>
+      <p class="foot-privacy">🔒 카드 내용과 사진은 짧은 링크를 위해 서버에 저장되고 1년 뒤 자동으로 지워져요. 링크를 가진 사람만 볼 수 있어요.</p>
       <p class="foot-copy">© 2026 생일부르밍</p>
     </footer>
   </main>
@@ -739,7 +739,7 @@
 <audio id="sample-player" preload="metadata" playsinline></audio>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="vocative.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="vocative.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

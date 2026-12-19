@@ -1,0 +1,115 @@
+// 생일부르밍 짧은 링크 카드 API (Supabase Edge Function "cards", verify_jwt=false)
+// POST   /cards                 { payload, photo? (data:image/webp|jpeg;base64,...) } -> { id, deleteToken }
+// GET    /cards?c=XXXXXXXX      -> { payload, photoUrl? (1시간 서명 URL) }
+// DELETE /cards?c=XXXXXXXX&t=…  -> { deleted: true }
+// 키는 코드에 없음: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 는 Supabase가 함수 환경에 넣어 줌.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const ALLOWED = ["https://angelsanho-cpu.github.io", "http://localhost:8080", "http://127.0.0.1:8080"];
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+const ID_RE = /^[A-Za-z0-9]{8}$/;
+const LIMITS: Record<string, number> = { id: 16, to: 12, from: 12, msg: 200, song: 20, theme: 20, birth: 10, photoStyle: 20, tag: 20, d: 8 };
+
+function cors(req: Request) {
+  const o = req.headers.get("origin") || "";
+  return {
+    "Access-Control-Allow-Origin": ALLOWED.includes(o) ? o : ALLOWED[0],
+    "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS",
+    "Access-Control-Allow-Headers": "content-type, apikey, authorization, x-client-info",
+    "Vary": "Origin",
+  };
+}
+function json(req: Request, body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json", "Cache-Control": "no-store" } });
+}
+function rid(n: number) {
+  // 62로 나눌 때 치우침이 없도록 248 이상은 버림
+  let s = "";
+  while (s.length < n) {
+    const a = new Uint8Array(n * 2); crypto.getRandomValues(a);
+    for (const b of a) { if (b < 248 && s.length < n) s += ABC[b % 62]; }
+  }
+  return s;
+}
+async function sha256(s: string) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(h), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function cleanPayload(p: Record<string, unknown>) {
+  const out: Record<string, unknown> = { v: 1 };
+  for (const k of Object.keys(LIMITS)) {
+    const v = p[k];
+    if (typeof v !== "string" || !v) continue;
+    out[k] = v.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "").slice(0, LIMITS[k]);
+  }
+  if (!out.to) throw new Error("to required");
+  return out;
+}
+// 만료된 카드 정리: 사진은 Storage API로 지우고 행 삭제 (요청 때마다 조금씩)
+async function purgeSome() {
+  const r = await sb.from("cards").select("id, photo_path").lt("expires_at", new Date().toISOString()).limit(20);
+  if (!r.data || !r.data.length) return;
+  const paths = r.data.map((x) => x.photo_path).filter(Boolean) as string[];
+  if (paths.length) await sb.storage.from("card-photos").remove(paths);
+  await sb.from("cards").delete().in("id", r.data.map((x) => x.id));
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
+  const url = new URL(req.url);
+  try {
+    if (req.method === "POST") {
+      const len = Number(req.headers.get("content-length") || 0);
+      if (len > 64_000) return json(req, { error: "too_large" }, 413);
+      const raw = await req.text();
+      if (raw.length > 64_000) return json(req, { error: "too_large" }, 413);
+      const body = JSON.parse(raw);
+      const payload = cleanPayload(body.payload || {});
+      const id = rid(8);
+      const deleteToken = rid(24);
+      let photo_path: string | null = null;
+      if (typeof body.photo === "string" && body.photo) {
+        const m = /^data:(image\/(webp|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(body.photo);
+        if (!m) return json(req, { error: "bad_photo" }, 400);
+        const bytes = Uint8Array.from(atob(m[3]), (c) => c.charCodeAt(0));
+        if (bytes.length > 48 * 1024) return json(req, { error: "photo_too_large" }, 413);
+        photo_path = id + (m[2] === "webp" ? ".webp" : ".jpg");
+        const up = await sb.storage.from("card-photos").upload(photo_path, bytes, { contentType: m[1], upsert: false });
+        if (up.error) return json(req, { error: "upload_failed" }, 500);
+      }
+      const ins = await sb.from("cards").insert({ id, payload, photo_path, delete_token_hash: await sha256(deleteToken) });
+      if (ins.error) {
+        if (photo_path) await sb.storage.from("card-photos").remove([photo_path]);
+        return json(req, { error: "save_failed" }, 500);
+      }
+      purgeSome().catch(() => {});
+      return json(req, { id, deleteToken }, 201);
+    }
+    const c = url.searchParams.get("c") || "";
+    if (!ID_RE.test(c)) return json(req, { error: "bad_id" }, 400);
+    if (req.method === "GET") {
+      const r = await sb.from("cards").select("payload, photo_path, expires_at").eq("id", c).maybeSingle();
+      if (r.error) return json(req, { error: "read_failed" }, 500);
+      if (!r.data || new Date(r.data.expires_at) < new Date()) return json(req, { error: "not_found" }, 404);
+      let photoUrl: string | null = null;
+      if (r.data.photo_path) {
+        const s = await sb.storage.from("card-photos").createSignedUrl(r.data.photo_path, 3600);
+        photoUrl = s.data?.signedUrl || null;
+      }
+      return json(req, { payload: r.data.payload, photoUrl });
+    }
+    if (req.method === "DELETE") {
+      const t = url.searchParams.get("t") || "";
+      const r = await sb.from("cards").select("photo_path, delete_token_hash").eq("id", c).maybeSingle();
+      if (!r.data || r.data.delete_token_hash !== (await sha256(t))) return json(req, { error: "forbidden" }, 403);
+      if (r.data.photo_path) await sb.storage.from("card-photos").remove([r.data.photo_path]);
+      await sb.from("cards").delete().eq("id", c);
+      return json(req, { deleted: true });
+    }
+    return json(req, { error: "method" }, 405);
+  } catch (_e) {
+    return json(req, { error: "bad_request" }, 400);
+  }
+});

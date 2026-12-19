@@ -759,6 +759,44 @@
     return b64urlEncode(JSON.stringify(o));
   }
 
+  /* ── 짧은 링크 서버 (?c=8자) — 실패하면 기존 ?card= 링크를 그대로 씀 ── */
+  const CARD_API = 'https://mxeximgvzodeconahsyr.supabase.co/functions/v1/cards';
+  const PHOTO_URL_RE = /^https:\/\/mxeximgvzodeconahsyr\.supabase\.co\/storage\/v1\/object\/sign\/card-photos\/[A-Za-z0-9]{8}\.(webp|jpg)\?token=[A-Za-z0-9._-]+$/;
+  function fetchTimeout(url, opts, ms) {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const t = ctl ? setTimeout(() => ctl.abort(), ms) : null;
+    return fetch(url, Object.assign({}, opts, ctl ? { signal: ctl.signal } : {}))
+      .finally(() => { if (t) clearTimeout(t); });
+  }
+  function createShortCard(payload) {
+    const body = { payload: {
+      v: 1, id: payload.id, to: payload.to, from: payload.from, msg: payload.msg, song: payload.song,
+      theme: payload.theme, birth: payload.birth, photoStyle: payload.photo ? payload.photoStyle : '',
+      tag: payload.tag, d: payload.d
+    } };
+    if (payload.photo && /^data:image\/(webp|jpeg);base64,/.test(payload.photo)) body.photo = payload.photo;
+    return fetchTimeout(CARD_API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    }, 8000).then((r) => (r.ok ? r.json() : Promise.reject(new Error('http ' + r.status))))
+      .then((j) => (j && /^[A-Za-z0-9]{8}$/.test(j.id) ? j : Promise.reject(new Error('bad id'))));
+  }
+  function deleteShortCard(id, token) {
+    try { fetchTimeout(CARD_API + '?c=' + id + '&t=' + encodeURIComponent(token), { method: 'DELETE' }, 8000).catch(() => {}); } catch (e) {}
+  }
+  function loadShortCard(c) {
+    return fetchTimeout(CARD_API + '?c=' + encodeURIComponent(c), {}, 8000)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('http ' + r.status))))
+      .then((j) => {
+        if (!j || !j.payload || !j.payload.to) throw new Error('empty');
+        const p = normalizePayload(j.payload);
+        if (j.photoUrl && PHOTO_URL_RE.test(j.photoUrl)) {
+          p.photo = j.photoUrl;
+          p.photoStyle = PHOTO_STYLES.indexOf(j.payload.photoStyle) !== -1 ? j.payload.photoStyle : 'polaroid';
+        }
+        return p;
+      });
+  }
+
   /* ══════════════════════════════════════════════════════════════════
      만들기 모드
      ══════════════════════════════════════════════════════════════════ */
@@ -1082,7 +1120,7 @@
     if (S.photoStyle === 'driftbw') {
       hintPhoto.textContent = '🏎️ 흑백 스냅샷은 미드나잇 드리프트 테마에서 촛불이 꺼진 뒤 흑백 필름 프레임으로 쾅 나타나요.';
     } else {
-      hintPhoto.textContent = '사진은 최대 180px로 자동 리사이즈·압축되어 링크에 안전하게 담겨요.';
+      hintPhoto.textContent = '사진은 최대 180px로 자동 리사이즈·압축돼요. 링크를 가진 사람만 볼 수 있고 1년 뒤 자동으로 지워져요.';
     }
   }
 
@@ -1263,13 +1301,28 @@
       linkGuard.textContent = '📎 링크가 ' + S.link.length.toLocaleString() + '자로조금 길어요. 카톡·브라우저에선 잘 열리지만 일부 앱에서 잘리면 사진 없이 다시 만들어 주세요.';
     } else if (S.photo) {
       linkGuard.hidden = false;
-      linkGuard.textContent = '📎 사진 포함 링크 ' + S.link.length.toLocaleString() + '자 — 서버 없이 링크 안에만 안전하게 담겼어요.';
+      linkGuard.textContent = '📎 사진 포함 링크 ' + S.link.length.toLocaleString() + '자 — 짧은 링크를 만드는 중이에요 (안 되면 이 긴 링크로 보내도 돼요).';
     } else {
       linkGuard.hidden = true;
     }
 
     renderEditUi(!first);
     updatePrimary();
+
+    // 짧은 링크로 바꾸기 (서버 저장). 실패하면 위의 긴 링크를 그대로 둔다.
+    const longLink = S.link;
+    const prev = S.short;
+    S.short = null;
+    createShortCard(payload).then((j) => {
+      if (S.link !== longLink) { deleteShortCard(j.id, j.deleteToken); return; } // 그 사이 다시 수정됨
+      S.short = { id: j.id, token: j.deleteToken };
+      S.link = base + '?c=' + j.id;
+      linkOut.value = S.link;
+      btnOpenLink.href = S.link;
+      linkGuard.hidden = false;
+      linkGuard.textContent = '🔗 짧은 링크로 바꿨어요. 카드는 1년 뒤 자동으로 지워져요.';
+      if (prev) deleteShortCard(prev.id, prev.token);
+    }).catch(() => { if (prev) S.short = prev; });
 
     if (!opts.silent) {
       showToast(first ? '🎁 선물 링크를 만들었어요!' : '✏️ 수정했어요! 남은 무료 수정 ' + S.remaining + '회', 2600);
@@ -2947,6 +3000,8 @@
         if (p && p.to) return { mode: 'receive', payload: normalizePayload(p), demo: true };
       } catch (e) { /* 잘못된 데모 링크는 만들기 모드로 */ }
     }
+    const c = q.get('c');
+    if (c && /^[A-Za-z0-9]{8}$/.test(c)) return { mode: 'short', c: c };
     const card = q.get('card');
     if (card) {
       try {
@@ -2971,6 +3026,18 @@
 
   function route() {
     const entry = parseEntry();
+    if (entry.mode === 'short') {
+      document.body.classList.add('is-loading-card');
+      loadShortCard(entry.c).then((p) => {
+        document.body.classList.remove('is-loading-card');
+        enterReceive(p, {});
+      }).catch(() => {
+        document.body.classList.remove('is-loading-card');
+        enterCreate(null, '');
+        showToast('카드를 찾을 수 없어요. 1년이 지났거나 지워진 카드일 수 있어요.', 4000);
+      });
+      return;
+    }
     if (entry.mode === 'receive') enterReceive(entry.payload, { demo: !!entry.demo });
     else enterCreate(entry.song, entry.prefill);
   }
