@@ -58,18 +58,6 @@
         <p class="hint">실제 AI 보컬로 만든 완성곡이에요. 버튼을 누르면 로그인 없이 바로 재생돼요.</p>
       </div>
       <div class="sample-list" id="sample-list">
-        <article class="sample-card" data-sample="lover">
-          <button class="sample-play" type="button" data-sample-play="lover" aria-label="연인 샘플곡 재생">
-            <span class="sample-play-ico" data-sample-ico="lover" aria-hidden="true">▶</span>
-          </button>
-          <div class="sample-meta">
-            <div class="sample-title"><span class="sample-rel">💕 연인</span><b>달콤한 어쿠스틱 인디 팝</b></div>
-            <p class="sample-quote">“민준아 생일 축하해”</p>
-            <div class="sample-prog" aria-hidden="true"><span data-sample-bar="lover"></span></div>
-            <div class="sample-sub"><span data-sample-time="lover">0:00 / 0:50</span><span class="sample-tag">샘플</span></div>
-          </div>
-          <button class="sample-card-preview" type="button" data-sample-preview="lover">🎬 이 곡으로 카드 보기 →</button>
-        </article>
         <article class="sample-card" data-sample="friend">
           <button class="sample-play" type="button" data-sample-play="friend" aria-label="찐친 샘플곡 재생">
             <span class="sample-play-ico" data-sample-ico="friend" aria-hidden="true">▶</span>
@@ -93,6 +81,18 @@
             <div class="sample-sub"><span data-sample-time="parents">0:00 / 0:50</span><span class="sample-tag">샘플</span></div>
           </div>
           <button class="sample-card-preview" type="button" data-sample-preview="parents">🎬 이 곡으로 카드 보기 →</button>
+        </article>
+        <article class="sample-card" data-sample="lover">
+          <button class="sample-play" type="button" data-sample-play="lover" aria-label="연인 샘플곡 재생">
+            <span class="sample-play-ico" data-sample-ico="lover" aria-hidden="true">▶</span>
+          </button>
+          <div class="sample-meta">
+            <div class="sample-title"><span class="sample-rel">💕 연인</span><b>달콤한 어쿠스틱 인디 팝</b></div>
+            <p class="sample-quote">“민준아 생일 축하해”</p>
+            <div class="sample-prog" aria-hidden="true"><span data-sample-bar="lover"></span></div>
+            <div class="sample-sub"><span data-sample-time="lover">0:00 / 0:50</span><span class="sample-tag">샘플</span></div>
+          </div>
+          <button class="sample-card-preview" type="button" data-sample-preview="lover">🎬 이 곡으로 카드 보기 →</button>
         </article>
       </div>
     </section>
@@ -133,7 +133,7 @@
       <div class="field">
         <label class="lbl" for="in-to">받는 사람 이름 <span class="req">필수</span></label>
         <input id="in-to" type="text" maxlength="12" placeholder="예: 지민, 엄마" autocomplete="off" enterkeyhint="next">
-        <p class="hint" id="hint-to">이름을 넣으면 “지민아”처럼 다정하게 불러드려요.</p>
+        <p class="hint" id="hint-to">카드에는 이름이 크게, 유료 맞춤곡에는 가사 속 이름까지 들어가요.</p>
       </div>
       <div class="field">
         <label class="lbl" for="in-from">보내는 사람 <span class="opt">선택</span></label>
@@ -726,7 +726,7 @@
 <audio id="sample-player" preload="metadata" playsinline></audio>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="vocative.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="vocative.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

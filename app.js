@@ -170,7 +170,8 @@
       ]
     }
   };
-  const SAMPLE_IDS = ['lover', 'friend', 'parents'];
+  // v0.4.1: 노출 순서 찐친(웃김) → 부모님(감동) → 연인(설렘)
+  const SAMPLE_IDS = ['friend', 'parents', 'lover'];
   const SONG_IDS = ['lover', 'friend', 'parents', 'acoustic', 'musicbox'];
   const TIERS = {
     light: {
@@ -919,9 +920,10 @@
     gcMsg.classList.toggle('is-empty', !S.msg.trim());
     gcFrom.textContent = S.from.trim() ? ('— ' + S.from.trim() + josaIga(S.from.trim())) : '— 보내는 사람';
     gcNote.textContent = '🎵 ' + SONGS[S.song].name;
+    // v0.4.1: 무료 샘플 곡 가사에는 입력한 이름이 들어가지 않으므로 '불러드려요'라고 쓰지 않는다
     hintTo.textContent = name
-      ? '“' + callName(name) + '”라고 다정하게 불러드려요.'
-      : '이름을 넣으면 “지민아”처럼 다정하게 불러드려요.';
+      ? '카드에는 “' + callName(name) + '”가 크게 들어가요. 가사 속 이름까지 부르는 노래는 유료 맞춤곡이에요.'
+      : '카드에는 이름이 크게, 유료 맞춤곡에는 가사 속 이름까지 들어가요.';
     msgCount.textContent = String(S.msg.length);
     if (msgLines) msgLines.textContent = String(S.msg ? S.msg.split('\n').length : 0);
     // 파티 스티커
@@ -1982,7 +1984,7 @@
     setMeta('property', 'og:title', R.call + ', 생일 축하해! 🎂');
     setMeta('property', 'og:description', payload.msg
       ? payload.msg + ' — 탭해서 생일 노래 듣기 🎵'
-      : '한 번 탭하면 이름을 불러주는 생일 노래가 시작돼요 🎵');
+      : '한 번 탭하면 생일 노래와 케이크 카드가 열려요 🎵'); // v0.4.1: 무료 카드는 가사에 이름이 안 들어가므로 '이름을 불러주는' 표현 제거
     setMeta('property', 'og:url', location.href);
     setMeta('name', 'robots', 'noindex,nofollow');
     setMeta('name', 'description', R.call + '의 생일을 축하하는 생일 노래 카드예요. 한 번 탭하면 노래와 케이크가 터져요.');
