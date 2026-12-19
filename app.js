@@ -238,7 +238,7 @@
   /* ───────────── 결제 설정 (v0.6.0) ─────────────
      PAY_CONFIG.tossClientKey 가 비어 있으면 '테스트 결제 모드'(실제 카드 청구 없음)로 동작하고,
      토스페이먼츠 가입·키 발급이 끝나 이 값만 채우면 토스 결제창 경로로 전환된다. */
-  const PAY_CONFIG = { tossClientKey: '' };
+  const PAY_CONFIG = { tossClientKey: 'test_ck_c19FVNskev5Dp1M6GKiOylFF6jVxaihzUu' }; // 토스페이먼츠 테스트 클라이언트 키(공개값) — 비우면 서버 테스트 모드로 폴백
   const PAY_API = 'https://mxeximgvzodeconahsyr.supabase.co/functions/v1/payments';
   const PAY_DRAFT_KEY = 'sb_pay_draft';
   const TOSS_CUSTOMER_KEY = 'sb_toss_customer_key';
@@ -1582,17 +1582,28 @@
   let payBusy = false;
   let payPaymentKey = '';   // 토스 결제창에서 돌아온 paymentKey (실결제 경로)
 
-  function isTestPay() { return !PAY_CONFIG.tossClientKey; }
+  function useTossPay() { return !!PAY_CONFIG.tossClientKey; }
+  // 테스트 키(test_ck_…)거나 키가 없으면 화면에 '테스트 결제' 표시를 유지한다(실제 청구 없음).
+  function isTestKey() { const k = PAY_CONFIG.tossClientKey || ''; return !k || k.indexOf('test_') === 0; }
 
   function renderPayMode() {
-    const test = isTestPay();
-    if (payEyebrow) payEyebrow.textContent = test ? '🧪 테스트 결제 · 실제 청구되지 않아요' : '💳 토스페이로 결제하기';
-    if (btnPay) btnPay.innerHTML = test
-      ? '🧪 테스트 결제 진행하기 <span class="pay-soon">실제 청구 없음</span>'
-      : '💙 토스페이로 결제하기';
-    if (payNote) payNote.innerHTML = test
-      ? '지금은 <b>테스트 결제 모드</b>예요. 주문은 실제로 만들어지고 서버가 금액과 상태를 검증하지만, <b>카드 청구는 일어나지 않아요</b>. 실제 토스페이 결제는 PG 가입·키 등록 뒤 열려요.'
-      : '토스페이 결제창으로 이동해요. 결제가 끝나면 이 화면으로 돌아와 서버가 승인을 확인해요.';
+    const toss = useTossPay();
+    const test = isTestKey();
+    if (!toss) {
+      if (payEyebrow) payEyebrow.textContent = '🧪 테스트 결제 · 실제 청구되지 않아요';
+      if (btnPay) btnPay.innerHTML = '🧪 테스트 결제 진행하기 <span class="pay-soon">실제 청구 없음</span>';
+      if (payNote) payNote.innerHTML = '지금은 <b>테스트 결제 모드</b>예요. 주문은 실제로 만들어지고 서버가 금액과 상태를 검증하지만, <b>카드 청구는 일어나지 않아요</b>. 실제 토스페이 결제는 PG 가입·키 등록 뒤 열려요.';
+      return;
+    }
+    if (test) {
+      if (payEyebrow) payEyebrow.textContent = '🧪 테스트 결제 · 실제 청구되지 않아요 (토스페이 테스트)';
+      if (btnPay) btnPay.innerHTML = '💙 토스페이 테스트 결제하기 <span class="pay-soon">실제 청구 없음</span>';
+      if (payNote) payNote.innerHTML = '토스페이 <b>테스트 키</b>로 결제창을 열어요. 주문과 승인은 실제 서버·토스 승인 API를 거치지만 <b>실제 카드 청구는 없어요</b>. 결제가 끝나면 이 화면으로 돌아와 서버가 승인을 확인해요.';
+    } else {
+      if (payEyebrow) payEyebrow.textContent = '💳 토스페이로 결제하기';
+      if (btnPay) btnPay.innerHTML = '💙 토스페이로 결제하기';
+      if (payNote) payNote.innerHTML = '토스페이 결제창으로 이동해요. 결제가 끝나면 이 화면으로 돌아와 서버가 승인을 확인해요.';
+    }
   }
 
   function showPayStep(step) {
@@ -1683,7 +1694,7 @@
       payOrder = { orderId: r.data.orderId, amount: r.data.amount, orderName: r.data.orderName, tier: selTier };
       if (email) store.set('sb_pay_email', email);
       store.set('sb_last_order', r.data.orderId);
-      if (isTestPay()) showPayConfirm();
+      if (!useTossPay()) showPayConfirm();
       else await startTossPayment();
     } catch (e) {
       showToast(payErrText('network'), 3200);
@@ -1706,13 +1717,13 @@
     payBusy = true;
     const btn = btnPayConfirm;
     const oldLabel = btn ? btn.innerHTML : '';
-    if (btn) { btn.disabled = true; btn.textContent = isTestPay() ? '테스트 결제 승인 중…' : '결제 승인 확인 중…'; }
+    if (btn) { btn.disabled = true; btn.textContent = isTestKey() ? '테스트 결제 승인 중…' : '결제 승인 확인 중…'; }
     try {
       const payload = { action: 'confirm', orderId: payOrder.orderId, amount: payOrder.amount };
       if (payPaymentKey) payload.paymentKey = payPaymentKey;
       const r = await payApi(payload);
       if (r.status === 200 && r.data && r.data.ok) {
-        showPayDone(r.data.order || {}, r.data.testMode !== false);
+        showPayDone(r.data.order || {}, r.data.testMode === true || isTestKey());
         try { store.sessSet(PAY_DRAFT_KEY, ''); } catch (e) {}
         payPaymentKey = '';
       } else {

@@ -11,7 +11,7 @@
 ## v0.6.0 · 결제 E2E(테스트 결제) · 90일 보관 · 내 주문 찾기
 
 - **결제 흐름 (테스트 결제 기본)** — 티어 모달 → `테스트 결제 진행하기` → Edge Function `payments`의 `create`로 주문 생성(`orders`, status `pending`) → **🧪 테스트 결제 · 실제 청구되지 않아요** 확인 단계 → `confirm`으로 서버 금액 재검증 후 승인(테스트 모드, `payment_key`는 `test_…`) → 완료 화면에 주문번호·상품·금액·상태 표시. 실제 카드 청구는 없음.
-- **토스페이 전환 준비(키 없음, 코드만)** — `app.js`의 `PAY_CONFIG = { tossClientKey: '' }`. 값이 채워지면 토스 SDK v2(`https://js.tosspayments.com/v2/standard`) 결제창 → `?pay=success` 리다이렉트 → 서버 `confirm`에서 토스 승인 API 호출(`TOSS_SECRET_KEY` 시크릿). 지금은 비어 있어 테스트 모드가 기본이고 외부 스크립트도 로드하지 않음. 결제 전 작성 상태는 `sessionStorage`에 저장하고 돌아오면 복원.
+- **토스페이 테스트 결제창 경로(기본)** — `app.js`의 `PAY_CONFIG.tossClientKey`에 토스페이먼츠 **테스트 클라이언트 키(공개값)** 등록. 토스 SDK v2(`https://js.tosspayments.com/v2/standard`) 결제창 → `?pay=success` 리다이렉트 → 서버 `confirm`이 토스 승인 API(`/v1/payments/confirm`, 시크릿 `TOSS_SECRET_KEY`는 Supabase 시크릿에만) 호출. 테스트 키라 실제 청구는 없고 화면에는 "테스트 결제" 표시 유지. `tossClientKey`를 비우면 서버 테스트 모드(외부 스크립트 미로드)로 폴백. 결제 전 작성 상태는 `sessionStorage`에 저장하고 돌아오면 복원.
 - **내 주문 찾기** — 모달 하단 `🔎 내 주문 찾기`(주문번호 + 결제 때 적은 이메일) → `payments` `lookup`(소문자 비교, 시도 횟수 제한).
 - **보관 기간 90일** — 서버 `cards.expires_at` 기본값을 `now() + 90 days`로 변경(기존 카드는 유지), 안내 문구 7곳 이상 "90일 뒤 자동 삭제"로 일괄 정정.
 - **서버** — `supabase/functions/payments/index.ts` (verify_jwt=false), `orders` 테이블(RLS 켜고 정책 없음 → service role만 접근).

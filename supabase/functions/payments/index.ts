@@ -11,6 +11,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const ALLOWED = ["https://angelsanho-cpu.github.io", "http://localhost:8080", "http://127.0.0.1:8080"];
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const TOSS_SECRET_KEY = (Deno.env.get("TOSS_SECRET_KEY") || "").trim();
+const TOSS_TEST = TOSS_SECRET_KEY.startsWith("test_sk_"); // 테스트 시크릿 키면 응답에 testMode:true
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const PRICES: Record<string, number> = { light: 2900, standard: 4900, premium: 9900 };
 const TIER_NAMES: Record<string, string> = { light: "라이트", standard: "스탠다드", premium: "프리미엄" };
@@ -135,10 +136,10 @@ Deno.serve(async (req) => {
         if (upd.error) return json(req, { error: "save_failed" }, 500);
         if (!upd.data) {
           const again = await sb.from("orders").select("*").eq("order_id", orderId).maybeSingle();
-          if (again.data && again.data.status === "paid") return json(req, { ok: true, order: publicOrder(again.data, false), alreadyPaid: true }, 200);
+          if (again.data && again.data.status === "paid") return json(req, { ok: true, order: publicOrder(again.data, false), alreadyPaid: true, testMode: TOSS_TEST }, 200);
           return json(req, { error: "save_failed" }, 500);
         }
-        return json(req, { ok: true, order: publicOrder(upd.data, false) }, 200);
+        return json(req, { ok: true, order: publicOrder(upd.data, false), testMode: TOSS_TEST }, 200);
       }
 
       // 테스트 모드: TOSS_SECRET_KEY 미설정 — 서버 검증·상태 전이는 동일하게 수행하고 결제 키만 테스트 값으로 남긴다
