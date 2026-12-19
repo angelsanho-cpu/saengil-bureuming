@@ -25,7 +25,13 @@ APP_FILES = ['index.html', '404.html', 'app.js', 'vocative.js', 'style.css',
              'manifest.webmanifest', '404.html', 'tests/vocative.test.js']
 
 # 개인정보로 보고 0건을 유지할 문자열 (공개 앱에는 실명·약국명·브랜드명을 넣지 않는다)
-PRIVATE_TERMS = ['최산호', '감성약국', '산호', '밍기적']
+# 이 스크립트 자체도 공개 저장소에 올라가므로 이름을 글자 그대로 적지 않고 코드포인트로 조립한다
+PRIVATE_TERMS = [
+    '\ucd5c\uc0b0\ud638',        # 실명
+    '\uac10\uc131\uc57d\uad6d',  # 약국명
+    '\uc0b0\ud638',              # 이름
+    '\ubc0d\uae30\uc801',        # 브랜드
+]
 
 SECRETS = [
     ('개인키', r'-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----'),
