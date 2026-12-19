@@ -47,6 +47,13 @@ function cleanPayload(p: Record<string, unknown>) {
   if (!out.to) throw new Error("to required");
   return out;
 }
+// 요청한 쪽 IP는 원본을 저장하지 않고 해시만 쓴다 (횟수 제한용, 2일 뒤 삭제)
+function clientIp(req: Request) {
+  const xf = req.headers.get("x-forwarded-for") || "";
+  return (req.headers.get("cf-connecting-ip") || xf.split(",")[0] || "unknown").trim();
+}
+const PHOTO_MAX = 300 * 1024; // 고해상도 WebP(720~1080px) 한 장
+const BODY_MAX = 450_000;
 // 만료된 카드 정리: 사진은 Storage API로 지우고 행 삭제 (요청 때마다 조금씩)
 async function purgeSome() {
   const r = await sb.from("cards").select("id, photo_path").lt("expires_at", new Date().toISOString()).limit(20);
@@ -62,9 +69,12 @@ Deno.serve(async (req) => {
   try {
     if (req.method === "POST") {
       const len = Number(req.headers.get("content-length") || 0);
-      if (len > 64_000) return json(req, { error: "too_large" }, 413);
+      if (len > BODY_MAX) return json(req, { error: "too_large" }, 413);
+      const rl = await sb.rpc("rate_check", { p_ip: await sha256("saengil:" + clientIp(req)) });
+      if (rl.error) return json(req, { error: "rate_check_failed" }, 503);
+      if (rl.data !== "ok") return json(req, { error: "rate_limited", scope: rl.data }, 429);
       const raw = await req.text();
-      if (raw.length > 64_000) return json(req, { error: "too_large" }, 413);
+      if (raw.length > BODY_MAX) return json(req, { error: "too_large" }, 413);
       const body = JSON.parse(raw);
       const payload = cleanPayload(body.payload || {});
       const id = rid(8);
@@ -74,7 +84,7 @@ Deno.serve(async (req) => {
         const m = /^data:(image\/(webp|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(body.photo);
         if (!m) return json(req, { error: "bad_photo" }, 400);
         const bytes = Uint8Array.from(atob(m[3]), (c) => c.charCodeAt(0));
-        if (bytes.length > 48 * 1024) return json(req, { error: "photo_too_large" }, 413);
+        if (bytes.length > PHOTO_MAX) return json(req, { error: "photo_too_large" }, 413);
         photo_path = id + (m[2] === "webp" ? ".webp" : ".jpg");
         const up = await sb.storage.from("card-photos").upload(photo_path, bytes, { contentType: m[1], upsert: false });
         if (up.error) return json(req, { error: "upload_failed" }, 500);
