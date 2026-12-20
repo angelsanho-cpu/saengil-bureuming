@@ -2006,6 +2006,17 @@
      같은 페이지 안 모달로 열어 외부 .html 이동 없이 미니앱에서도 동작한다.
      ══════════════════════════════════════════════════════════════════ */
   const LEGAL_TITLES = { terms: '이용약관', privacy: '개인정보 처리방침', refund: '제공·환불 안내' };
+  // v0.7.0: URL 해시(#terms · #privacy · #refund)로도 해당 모달이 바로 열린다 (PG 심사 담당자 URL 확인용)
+  function legalHashKey() {
+    const h = String(location.hash || '').replace(/^#/, '').toLowerCase();
+    return LEGAL_TITLES[h] ? h : '';
+  }
+  function syncLegalHash(key) {
+    try {
+      if (key) history.replaceState(history.state, '', location.pathname + location.search + '#' + key);
+      else if (legalHashKey()) history.replaceState(history.state, '', location.pathname + location.search);
+    } catch (e) {}
+  }
   function showLegal(key) {
     if (!modalLegal) return;
     const k = LEGAL_TITLES[key] ? key : 'terms';
@@ -2016,6 +2027,7 @@
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     $$('[data-legal-panel]', modalLegal).forEach(function (p) { p.hidden = p.dataset.legalPanel !== k; });
+    syncLegalHash(k);
   }
   function openLegal(key) {
     if (!modalLegal) return;
@@ -2030,6 +2042,12 @@
     if (!modalLegal) return;
     modalLegal.hidden = true;
     document.body.style.overflow = '';
+    syncLegalHash('');
+  }
+  function handleLegalHash() {
+    const k = legalHashKey();
+    if (k) openLegal(k);
+    else if (modalLegal && !modalLegal.hidden) closeLegal();
   }
 
   // v0.4.2: '← 이전' — 같은 사이트 안에서 넘어왔으면 브라우저 뒤로, 아니면 숨김
@@ -3555,7 +3573,9 @@
     bindReceiveEvents();
     renderPayMode(); // 모달을 열기 전 랜딩 티어 안내(tiers-hint)도 모드에 맞게 맞춘다
     route();
+    handleLegalHash(); // v0.7.0: #terms · #privacy · #refund 해시로 약관/정책 모달 바로 열기
     handlePayReturn();
+    window.addEventListener('hashchange', handleLegalHash);
     window.addEventListener('popstate', route);
   }
 
