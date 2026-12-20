@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════
-   생일부르밍 v0.8.2 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
+   생일부르밍 v0.9.0 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
    백엔드 없이 URL 파라미터(Base64) 로만 동작하는 생일 노래 카드 앱
    - 랜딩 : 로그인·결제 없이 3단 탭(🎧 샘플 듣기 | ✨ 무료·유료 차이 | 🎁 카드 만들기) · 샘플 3곡 + 🎈헬륨가스 18초 미리듣기
    - 만들기 모드 : 이름·보내는 사람·생일(월·일)·사연(1~3줄)·노래 분위기(샘플 4종)·테마(5종)·사진 1장·파티 스티커
@@ -116,7 +116,7 @@
       name: '달콤한 어쿠스틱 인디 팝', short: '연인 · 어쿠스틱 인디 팝',
       src: 'audio/samples/sample-lover.mp3',
       duration: 50.18, intro: 1.4, activeEnd: 48.2,
-      quote: '민준아 생일 축하해', desc: '달콤한 어쿠스틱 인디 팝 · “민준아 생일 축하해”',
+      sampleName: '민준', quote: '민준아 생일 축하해', desc: '달콤한 어쿠스틱 인디 팝 · “민준아 생일 축하해”',
       lines: [
         '민준아 생일 축하해', '오늘 네가 제일 빛나',
         '햇살보다 눈부신 너의 웃음', '내 하루를 가득 채워',
@@ -129,7 +129,7 @@
       name: '경쾌한 밴드 시티팝', short: '찐친 · 밴드 시티팝',
       src: 'audio/samples/sample-friend.mp3',
       duration: 50.33, intro: 1.4, activeEnd: 48.4,
-      quote: '지민아 오늘 네 날이야', desc: '경쾌한 밴드 시티팝 · “지민아 오늘 네 날이야”',
+      sampleName: '지민', quote: '지민아 오늘 네 날이야', desc: '경쾌한 밴드 시티팝 · “지민아 오늘 네 날이야”',
       lines: [
         '지민아 오늘 네 날이야', '케이크 앞에 촛불 켜고',
         '세상에서 제일 멋진 너', '오늘만큼은 다 이뤄져',
@@ -142,7 +142,7 @@
       name: '따뜻한 피아노 발라드', short: '부모님·가족 · 피아노 발라드',
       src: 'audio/samples/sample-parents.mp3',
       duration: 50.26, intro: 1.4, activeEnd: 48.3,
-      quote: '엄마 늘 감사하고 사랑해요', desc: '따뜻한 피아노 발라드 · “엄마 늘 감사하고 사랑해요”',
+      sampleName: '엄마', quote: '엄마 늘 감사하고 사랑해요', desc: '따뜻한 피아노 발라드 · “엄마 늘 감사하고 사랑해요”',
       lines: [
         '엄마 늘 감사하고 사랑해요', '말로 다 못 한 마음이지만',
         '오늘만큼은 꼭 전하고 싶어요', '고맙고 사랑해요',
@@ -156,7 +156,7 @@
       name: '하이톤 헬륨 보컬', short: '헬륨가스 · 하이톤 헬륨 보컬',
       src: 'audio/samples/sample-helium.mp3',
       duration: 18.17, intro: 0.25, activeEnd: 17.95,
-      quote: '지민아 오늘 네 날이야 (헬륨 ver.)', desc: '하이톤 헬륨 보컬 · “지민아 오늘 네 날이야”',
+      sampleName: '지민', quote: '지민아 오늘 네 날이야 (헬륨 ver.)', desc: '하이톤 헬륨 보컬 · “지민아 오늘 네 날이야”',
       lines: [
         '지민아 오늘 네 날이야', '케이크 앞에 촛불 켜고',
         '세상에서 제일 멋진 너', '오늘만큼은 다 이뤄져'
@@ -221,6 +221,8 @@
   // v0.4.1: 노출 순서 찐친(웃김) → 부모님(감동) → 연인(설렘) → v0.8.0 헬륨가스(18초 미리듣기)
   const SAMPLE_IDS = ['friend', 'parents', 'lover', 'helium'];
   const SONG_IDS = ['lover', 'friend', 'parents', 'helium', 'acoustic', 'musicbox'];
+  // v0.9.0: 기본곡은 관계를 가리지 않는 '찐친' (엄마→아들 카드에 연인 가사가 나오지 않도록)
+  const DEFAULT_SONG = 'friend';
   /* 샘플 곡별 데모 카드 프리셋 — ‘🎬 이 곡으로 카드 보기’는 그 곡에 맞는 이름·보내는 사람·사연·테마로 열린다 */
   const SAMPLE_DEMOS = {
     lover:   { to: '민준', from: '수아', msg: '민준아, 오늘 하루는 네가 제일 빛나!', theme: 'ruby' },
@@ -254,7 +256,7 @@
      [상품 등록 후 교체할 곳] 아래 SMARTSTORE_PRODUCT_URL 하나만 바꾸면 모달의
      ‘스마트스토어에서 결제하기’ 버튼이 바로 그 상품 페이지로 연결된다.
      1년 보관 연장 +2,900원(프리미엄은 영구 보관 기본 포함)과 전달 안내 문구도 여기서 관리한다. */
-  const SMARTSTORE_PRODUCT_URL = 'https://smartstore.naver.com/mingmiracleyaksa';
+  const SMARTSTORE_PRODUCT_URL = 'https://smartstore.naver.com/mingmiracleyaksa/products/13965916398'; // v0.9.0: 생일부르밍 전용 상품
   const EXTRA_YEAR_PRICE = 2900;
   const DELIVERY_COPY = '스마트스토어 결제 후 24시간 이내로 전달해 드려요. 급하시면 네이버 톡톡으로 문의 시 평균 1시간 이내로 받아보실 수 있어요!';
   const THEME_IDS = ['ruby', 'cream', 'gold', 'drift', 'cake'];
@@ -322,8 +324,24 @@
       const n = daysSinceBirth(birth);
       return n ? ('🌱 태어난 지 ' + fmtNum(n) + '일째 빛나는 날 ✨') : '';
     }
-    // 월·일만 받는 새 카드(연도 없음) — 해가 바뀌어도 항상 맞는 표현
-    return '🎂 ' + b.m + '월 ' + b.d + '일 태어난 날 ✨';
+    // v0.9.0: 월·일만 받는 새 카드 — 카드를 여는 날 기준으로 D-N / 오늘 생일 / 지난 생일을 나눠 보여 준다
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const md = b.m + '월 ' + b.d + '일';
+    function onYear(y) { // 2/29 생일은 평년엔 2/28로 본다
+      const d = Math.min(b.d, daysInMonth(y, b.m));
+      return new Date(y, b.m - 1, d);
+    }
+    const y = today.getFullYear();
+    const thisYear = onYear(y);
+    const diff = Math.round((thisYear - today) / 86400000);
+    if (diff === 0) return '🎉 오늘 생일이에요! (' + md + ')';
+    if (diff < 0 && diff >= -30) return '🎂 ' + md + ' · 지난 생일 축하해요';
+    const next = diff > 0 ? thisYear : onYear(y + 1);
+    const left = Math.round((next - today) / 86400000);
+    if (left > 0 && left <= 30) return '🎂 생일 D-' + left + ' (' + md + ')';
+    if (diff < 0 && diff >= -60) return '🎂 ' + md + ' · 지난 생일 축하해요';
+    return '🎂 ' + md + ' 생일';
   }
 
   /* ───────────── 올해의 생일 포춘 (이름+생일 시드로 결정적) ───────────── */
@@ -760,7 +778,7 @@
       to: str(p.to, 12) || '친구',
       from: str(p.from, 12),
       msg: cleanMsg(p.msg),
-      song: SONG_IDS.indexOf(p.song) !== -1 ? p.song : 'lover',
+      song: SONG_IDS.indexOf(p.song) !== -1 ? p.song : DEFAULT_SONG,
       theme: THEME_IDS.indexOf(p.theme) !== -1 ? p.theme : 'ruby',
       birth: birth,
       photo: rawPhoto,
@@ -824,7 +842,7 @@
      만들기 모드
      ══════════════════════════════════════════════════════════════════ */
   const S = {
-    to: '', from: '', msg: '', song: 'lover', theme: 'ruby',
+    to: '', from: '', msg: '', song: DEFAULT_SONG, theme: 'ruby',
     birth: '', photo: '', photoStyle: 'polaroid', tag: '', date: '', photoBusy: false,
     cardId: null, created: false, lastKey: '', remaining: 2, shared: false, link: ''
   };
@@ -1029,10 +1047,12 @@
     mainTabsEl = $('main-tabs');
   let selTier = 'standard';
   const ORDER_MEMO_LABEL = '📋 주문 메모 복사';
-  const ORDER_MEMO_NEED_CARD = '먼저 [🎁 선물 링크 만들기]를 눌러 카드 링크를 만든 뒤 주문 메모를 복사해 주세요!';
+  const ORDER_MEMO_NEED_CARD = '받는 사람 이름을 먼저 적어 주세요. 이름을 적고 주문 메모를 복사하면 카드 링크가 자동으로 만들어져요!';
+  const ORDER_MEMO_COPIED = '📋 주문 메모를 복사했어요! 결제 후 네이버 톡톡에 붙여 넣어 주세요 (배송메모는 50자까지라 잘려요)';
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const PAY_EMAIL_HINT = '이메일을 적으면 이메일로, 비워 두면 네이버 톡톡으로 완성 카드를 보내 드려요.';
   let orderMemoTimer = 0;
+  let memoCopied = false; // v0.9.0: 이번에 연 결제 창에서 주문 메모를 복사했는지
 
   /* ══════════════════════════════════════════════════════════════════
      v0.8.1 · 첫 화면 3단 탭 (🎧 샘플 듣기 | ✨ 무료·유료 차이 | 🎁 카드 만들기)
@@ -1085,6 +1105,12 @@
      v0.8.2: tmp-… 임시 ID를 없앴다. 실제 카드(S.cardId)를 만든 뒤에만 복사하고,
      보내는분·생일(월·일)·전달 안내(이메일/네이버 톡톡)를 간결하게 담는다. */
   function orderCardId() { return S.cardId || ''; }
+  function shortUrl() { return (S.short && S.short.id) ? (location.origin + location.pathname + '?c=' + S.short.id) : ''; }
+  function orderCardRef() {
+    const u = shortUrl();
+    if (u) return u;
+    return orderCardId() ? ('카드ID ' + orderCardId() + ' (짧은 링크 없음)') : '(미생성)';
+  }
   function readOrderEmail() {
     return String((inPayEmail && inPayEmail.value) || '').trim().slice(0, 120);
   }
@@ -1092,7 +1118,7 @@
     const t = TIERS[selTier] || TIERS.standard;
     const isPremium = t.id === 'premium';
     const extra = (!isPremium && chkExtraYear && chkExtraYear.checked) ? EXTRA_YEAR_PRICE : 0;
-    const song = SONGS[S.song] || SONGS.lover;
+    const song = SONGS[S.song] || SONGS[DEFAULT_SONG];
     const keep = isPremium ? '영구 (프리미엄 기본)'
       : (extra ? '1년 (연장 신청 +' + fmtNum(EXTRA_YEAR_PRICE) + '원)' : '90일 (1년 연장 미신청)');
     const msg = S.msg.trim()
@@ -1109,9 +1135,9 @@
       '보내는분: ' + (S.from.trim() || '(미입력)'),
       '사연: ' + msg,
       '곡: ' + song.rel + ' · ' + song.name,
-      '카드ID: ' + (orderCardId() || '(미생성)')
+      // v0.9.0: 식별자는 하나만 — 짧은 링크 전체 주소(없으면 카드ID)
+      '카드: ' + orderCardRef()
     ];
-    if (S.short && S.short.id) lines.push('짧은 링크 ID: ' + S.short.id);
     lines.push('전달 안내: ' + channel);
     return { text: lines.join('\n'), tier: t, extra: extra, total: t.price + extra, song: song, keep: keep, birth: birth, channel: channel };
   }
@@ -1121,8 +1147,9 @@
     const o = currentOrderSummary();
     const bits = [o.tier.name + ' ' + fmtNum(o.total) + '원', '받는분 ' + (S.to.trim() || '미입력'), o.song.rel];
     if (S.msg.trim()) bits.push('사연 ' + S.msg.trim().split('\n').filter(function (x) { return x.trim(); }).length + '줄');
-    if (S.cardId) bits.push('카드ID ' + S.cardId);
-    else bits.push('카드ID 미생성 — 선물 링크 먼저 만들기');
+    if (shortUrl()) bits.push('카드 ' + shortUrl().replace(/^https?:\/\//, ''));
+    else if (S.cardId) bits.push('카드ID ' + S.cardId);
+    else bits.push('카드 링크는 메모 복사 때 자동으로 만들어요');
     payOrderPreview.textContent = '📋 ' + bits.join(' · ');
   }
 
@@ -1374,7 +1401,7 @@
     pvIco.textContent = playing ? '⏸' : (previewState === 'ended' ? '↻' : '▶');
     pvLabel.textContent = playing ? '일시정지' : previewState === 'paused' ? '이어듣기' : previewState === 'ended' ? '다시 듣기' : '미리듣기';
     btnPreview.classList.toggle('is-playing', playing);
-    const who = S.to.trim() ? callName(S.to.trim()) + ' 생일 노래 ♪' : '생일 노래 ♪';
+    const who = '샘플 곡 ♪'; // v0.9.0: 무료 미리듣기는 받는 사람 이름을 부르지 않으므로 사실대로 표기
     if (playing) previewStatus.textContent = '미리듣기 중 · ' + who;
     else if (previewState === 'paused') previewStatus.textContent = '일시정지됨 — 다시 누르면 이어서 재생돼요';
     else if (previewState === 'ended') previewStatus.textContent = '노래가 끝났어요. 다시 들으려면 눌러주세요';
@@ -1448,7 +1475,7 @@
     // 링크 길이 가드 — 사진이 들어가도 무리 없도록
     if (S.link.length > MAX_LINK_LEN) {
       linkGuard.hidden = false;
-      linkGuard.textContent = '📎 링크가 ' + S.link.length.toLocaleString() + '자로조금 길어요. 카톡·브라우저에선 잘 열리지만 일부 앱에서 잘리면 사진 없이 다시 만들어 주세요.';
+      linkGuard.textContent = '📎 링크가 ' + S.link.length.toLocaleString() + '자로 조금 길어요. 카톡·브라우저에선 잘 열리지만 일부 앱에서 잘리면 사진 없이 다시 만들어 주세요.';
     } else if (S.photo) {
       linkGuard.hidden = false;
       linkGuard.textContent = '📎 사진 포함 링크 ' + S.link.length.toLocaleString() + '자 — 짧은 링크를 만드는 중이에요 (안 되면 이 긴 링크로 보내도 돼요).';
@@ -1460,25 +1487,108 @@
     updatePrimary();
 
     // 짧은 링크로 바꾸기 (서버 저장). 실패하면 위의 긴 링크를 그대로 둔다.
+    // v0.9.0: 만드는 동안에는 복사·공유 버튼을 「링크 만드는 중…」으로 잠가 긴 링크가 먼저 나가지 않게 한다.
     const longLink = S.link;
     const prev = S.short;
     S.short = null;
-    S.shortPending = createShortCard(payload, S.photoHQ).then((j) => {
+    setLinkBusy(true);
+    linkGuard.hidden = false;
+    linkGuard.textContent = '🔗 짧은 링크를 만드는 중이에요… 잠시만 기다려 주세요.';
+    const pending = createShortCard(payload, S.photoHQ).then((j) => {
       if (S.link !== longLink) { deleteShortCard(j.id, j.deleteToken); return; } // 그 사이 다시 수정됨
       S.short = { id: j.id, token: j.deleteToken };
       S.link = base + '?c=' + j.id;
       linkOut.value = S.link;
       btnOpenLink.href = S.link;
       linkGuard.hidden = false;
-      linkGuard.textContent = '🔗 짧은 링크로 바꿨어요. 기본 보관은 90일이에요. 90일 뒤에도 계속 열리게 하려면 1년 보관 연장(+2,900원) 또는 프리미엄 업그레이드(영구 보관 포함)를 선택해 주세요.';
+      linkGuard.textContent = '🔗 짧은 링크로 바꿨어요. 기본 보관은 90일이에요. 1년 보관 연장(+2,900원)이나 프리미엄(영구 보관)을 주문하시면, 주문 메모의 카드 링크를 보고 보관 기간을 늘려 드려요.';
       if (prev) deleteShortCard(prev.id, prev.token);
-    }).catch(() => { if (prev) S.short = prev; });
-    S.shortPending.finally(() => { S.shortPending = null; });
+      saveRecentCard();
+    }).catch(() => {
+      if (S.link !== longLink) return;
+      linkGuard.hidden = false;
+      linkGuard.textContent = '📎 짧은 링크를 만들지 못했어요. 아래 긴 링크로 보내도 똑같이 열려요.';
+      saveRecentCard();
+    });
+    S.shortPending = pending;
+    pending.finally(() => {
+      if (S.shortPending === pending) { S.shortPending = null; setLinkBusy(false); }
+      renderOrderPreview();
+    });
 
     if (!opts.silent) {
       showToast(first ? '🎁 선물 링크를 만들었어요!' : '✏️ 수정했어요! 남은 무료 수정 ' + S.remaining + '회', 2600);
       setTimeout(() => { try { sharePanel.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }, 60);
     }
+  }
+
+  /* v0.9.0: 짧은 링크를 만드는 동안 복사·공유 버튼 잠금 */
+  function setLinkBusy(on) {
+    [btnCopy, btnShare, btnShareMini].forEach(function (b) {
+      if (!b) return;
+      if (on) {
+        b.disabled = true;
+        b.setAttribute('aria-busy', 'true');
+        if (b === btnCopy) { if (!b.dataset.label) b.dataset.label = b.textContent; b.textContent = '링크 만드는 중…'; }
+      } else {
+        b.disabled = false;
+        b.removeAttribute('aria-busy');
+        if (b === btnCopy && b.dataset.label) { b.textContent = b.dataset.label; delete b.dataset.label; }
+      }
+    });
+  }
+  /* v0.9.0: 최근 만든 카드 — 새로고침·카톡 공유 뒤 돌아와도 링크를 다시 찾을 수 있게 이 브라우저에만 저장한다 */
+  const RECENT_KEY = 'sb_recent_card';
+  function saveRecentCard() {
+    if (!S.created || !S.link) return;
+    store.set(RECENT_KEY, {
+      v: 1, cardId: S.cardId, date: S.date, link: S.link,
+      short: S.short ? { id: S.short.id, token: S.short.token } : null,
+      to: S.to.trim(), from: S.from.trim(), msg: S.msg, song: S.song, theme: S.theme,
+      birth: S.birth, tag: S.tag, photoStyle: S.photoStyle, hasPhoto: !!S.photo, savedAt: Date.now()
+    });
+    renderRecentCard();
+  }
+  function readRecentCard() {
+    const r = store.get(RECENT_KEY, null);
+    if (!r || typeof r !== 'object' || !r.link || typeof r.link !== 'string') return null;
+    const base = location.origin + location.pathname;
+    if (r.link.indexOf(base) !== 0) return null; // 다른 주소의 링크는 쓰지 않는다
+    if (r.savedAt && Date.now() - r.savedAt > 90 * 86400000) return null; // 기본 보관 90일
+    return r;
+  }
+  function renderRecentCard() {
+    const box = $('recent-card'), who = $('recent-card-who');
+    if (!box) return;
+    const r = readRecentCard();
+    if (!r) { box.hidden = true; return; }
+    if (who) who.textContent = (r.to || '받는 사람') + '에게 보낸 카드' + (r.from ? ' · from. ' + r.from : '');
+    const open = $('btn-recent-open');
+    if (open) open.href = r.link;
+    box.hidden = false;
+  }
+  // 새로고침 직후 빈 폼이면 최근 카드 내용을 다시 채운다 (사진은 링크 길이 때문에 복원하지 않는다)
+  function restoreRecentDraft() {
+    const r = readRecentCard();
+    if (!r || S.to.trim() || S.created) return false;
+    S.to = clean(r.to).slice(0, 12); S.from = clean(r.from).slice(0, 12);
+    S.msg = cleanMsg(r.msg || '');
+    if (SONGS[r.song] && SONGS[r.song].sample) S.song = r.song;
+    if (THEME_IDS.indexOf(r.theme) !== -1) S.theme = r.theme;
+    S.birth = normalizeBirth(r.birth); S.tag = PARTY_TAGS.indexOf(r.tag) !== -1 ? r.tag : '';
+    if (!r.hasPhoto && r.cardId) {
+      // 사진 없는 카드는 링크·카드ID까지 그대로 이어 쓴다 → 주문 메모에 같은 카드 링크가 들어간다
+      S.cardId = r.cardId; S.date = r.date || todayYMD(); S.link = r.link;
+      S.short = r.short && /^[A-Za-z0-9]{8}$/.test(r.short.id) ? { id: r.short.id, token: r.short.token } : null;
+      S.created = true; S.lastKey = contentKey();
+      loadEdits();
+      linkOut.value = S.link; btnOpenLink.href = S.link;
+      shareLede.textContent = S.to + '에게 보낼 선물 링크예요. (최근 만든 카드를 다시 불러왔어요)';
+      sharePanel.hidden = false;
+      linkGuard.hidden = true;
+      renderEditUi(false);
+    }
+    return true;
   }
 
   function promptShareForEdit() {
@@ -1685,6 +1795,7 @@
     renderModalPersonal();
   }
   function openModal(tierId) {
+    memoCopied = false;
     renderPayModal(tierId || 'standard');
     modalUpgrade.hidden = false;
     document.body.style.overflow = 'hidden';
@@ -1709,11 +1820,11 @@
   function openDemoCard(sampleId, opts) {
     opts = opts || {};
     const sid = (sampleId && SONGS[sampleId] && SONGS[sampleId].sample) ? sampleId
-      : (SONGS[S.song] && SONGS[S.song].sample ? S.song : 'lover');
+      : (SONGS[S.song] && SONGS[S.song].sample ? S.song : DEFAULT_SONG);
     if (sampleId && SONGS[sampleId]) S.song = sid;
     try { SamplePlayer.stop(); } catch (e) {}
     try { if (previewState === 'playing' || previewState === 'paused') { previewState = 'idle'; } Engine.stop(); renderPreviewControls(); } catch (e) {}
-    const preset = SAMPLE_DEMOS[sid] || SAMPLE_DEMOS.lover;
+    const preset = SAMPLE_DEMOS[sid] || SAMPLE_DEMOS[DEFAULT_SONG];
     // 샘플 카드의 ‘이 곡으로 카드 보기’는 그 곡에 맞는 예시 카드로 꽉 채우고,
     // 만들기 화면의 ‘샘플 곡으로 카드 미리보기’는 내가 적은 값(있으면)과 고른 테마를 이어 쓴다.
     const usePreset = !!opts.fromSample;
@@ -2020,15 +2131,6 @@
     }
     if (btnOrderMemo) {
       btnOrderMemo.addEventListener('click', async function () {
-        if (!S.cardId) {
-          closeModal();
-          if (activeTab !== 'create') setTab('create', { push: true });
-          showToast(ORDER_MEMO_NEED_CARD, 3600);
-          setTimeout(function () {
-            try { inTo.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
-          }, 80);
-          return;
-        }
         const email = readOrderEmail();
         if (email && !EMAIL_RE.test(email)) {
           if (hintPayEmail) { hintPayEmail.textContent = '이메일 주소를 정확히 적어 주세요. (예: name@example.com)'; hintPayEmail.classList.add('is-error'); }
@@ -2039,9 +2141,33 @@
           showToast('이메일 주소를 정확히 적어 주세요. 비워 두면 네이버 톡톡으로 보내 드려요', 2800);
           return;
         }
+        // v0.9.0: 카드가 아직 없으면 이 자리에서 카드(짧은 링크)를 만든 뒤 복사한다. 이름이 없을 때만 만들기 탭으로 보낸다.
+        if (!S.cardId || !S.created) {
+          if (!S.to.trim()) {
+            closeModal();
+            if (activeTab !== 'create') setTab('create', { push: true });
+            showToast(ORDER_MEMO_NEED_CARD, 3600);
+            setTimeout(function () {
+              try { inTo.scrollIntoView({ behavior: 'smooth', block: 'center' }); inTo.focus(); } catch (e) {}
+            }, 80);
+            return;
+          }
+          const both = S.to + ' ' + S.msg + ' ' + S.from;
+          if (BAD_WORDS.some(function (w) { return both.indexOf(w) !== -1; })) { showToast('이름이나 사연에 쓸 수 없는 표현이 있어요'); return; }
+          createOrUpdateCard({ silent: true });
+        }
+        if (S.shortPending) {
+          btnOrderMemo.disabled = true;
+          btnOrderMemo.textContent = '카드 링크 만드는 중…';
+          await Promise.race([S.shortPending.catch(function () {}), new Promise(function (r) { setTimeout(r, 4000); })]);
+          btnOrderMemo.disabled = false;
+          btnOrderMemo.textContent = ORDER_MEMO_LABEL;
+        }
+        renderOrderPreview();
         const ok = await copyText(buildOrderMemo());
-        if (!ok) { showToast('주문 메모를 복사하지 못했어요. 길게 눌러 직접 복사해 주세요', 2800); return; }
-        showToast('📋 주문 메모를 복사했어요! 스마트스토어 결제 시 배송메모나 네이버 톡톡에 붙여 넣어 주세요', 3200);
+        if (!ok) { showToast('카드 링크를 만들었어요. 주문 메모 복사를 한 번 더 눌러 주세요', 3000); return; }
+        memoCopied = true;
+        showToast(ORDER_MEMO_COPIED, 3600);
         btnOrderMemo.classList.add('is-done');
         btnOrderMemo.textContent = '✅ 주문 메모 복사됨!';
         clearTimeout(orderMemoTimer);
@@ -2049,6 +2175,37 @@
           btnOrderMemo.classList.remove('is-done');
           btnOrderMemo.textContent = ORDER_MEMO_LABEL;
         }, 1800);
+      });
+    }
+    // v0.9.0: 결제 버튼 — 메모를 아직 복사하지 않았고 카드가 있으면 같은 탭 동작 안에서 메모를 함께 복사한다
+    if (btnSmartstore) {
+      btnSmartstore.addEventListener('click', function () {
+        if (memoCopied) return;
+        if (S.created && S.cardId) {
+          copyText(buildOrderMemo()).then(function (ok) {
+            if (ok) { memoCopied = true; showToast('📋 주문 메모도 함께 복사했어요! 결제 후 네이버 톡톡에 붙여 넣어 주세요', 3600); }
+          });
+        } else {
+          showToast('결제 후 네이버 톡톡으로 받는 분 이름·사연을 꼭 알려 주세요. (먼저 [주문 메모 복사]를 누르면 더 정확해요)', 4200);
+        }
+      });
+    }
+    const btnRecentCopy = $('btn-recent-copy');
+    if (btnRecentCopy) {
+      btnRecentCopy.addEventListener('click', async function () {
+        const r = readRecentCard();
+        if (!r) { renderRecentCard(); return; }
+        const ok = await copyText(r.link);
+        showToast(ok ? '최근 만든 카드 링크를 복사했어요! 💌' : '링크를 복사하지 못했어요. 「열어 보기」로 열어 주세요', 2600);
+      });
+    }
+    const btnRecentEdit = $('btn-recent-edit');
+    if (btnRecentEdit) {
+      btnRecentEdit.addEventListener('click', function () {
+        restoreRecentDraft();
+        syncFromState();
+        setTab('create', { push: true });
+        setTimeout(function () { try { sharePanel.hidden ? inTo.scrollIntoView({ block: 'center' }) : sharePanel.scrollIntoView({ block: 'center' }); } catch (e) {} }, 60);
       });
     }
     $('btn-open-upgrade').addEventListener('click', () => openModal('standard'));
@@ -2103,7 +2260,7 @@
     document.body.classList.remove('lyrics-open');
     try { delete document.body.dataset.theme; } catch (e) { document.body.removeAttribute('data-theme'); }
     document.title = '생일부르밍 · AI 맞춤 생일 노래 카드';
-    if (songParam && SONGS[songParam]) S.song = SONGS[songParam].sample ? songParam : 'lover';
+    if (songParam && SONGS[songParam]) S.song = SONGS[songParam].sample ? songParam : DEFAULT_SONG;
     // 포춘 카드의 ‘답장하기’로 들어오면 받는 사람 이름을 보낸 사람 이름으로 미리 채워준다
     if (prefillTo) {
       const pf = clean(prefillTo).trim().slice(0, 12);
@@ -2111,6 +2268,7 @@
     }
     syncFromState();
     renderPreviewControls();
+    renderRecentCard();
     // v0.8.2: ?song=… / &prefill=… 로 들어오면(받는 사람 화면의 「나도 만들어 보내기」·「답장하기」)
     // 곡·이름을 미리 채운 카드 만들기 폼이 숨지 않도록 create 탭을 자동으로 연다.
     const fromShareLink = !!(songParam || prefillTo);
@@ -2149,7 +2307,7 @@
   const btnPlayPause = $('btn-playpause'), progressEl = $('progress'), progressFill = $('progress-fill'), timeLabel = $('time-label');
   const btnReplay = $('btn-replay');
   const silentBadge = $('silent-badge'), btnCloseSilent = $('btn-close-silent');
-  const btnViral = $('btn-viral');
+  const btnViral = $('btn-viral'), btnReply = $('btn-reply'), storyRowEnv = $('story-row-env');
   let micState = null;
 
   /* ── 스토리 9:16 모드 · 녹화용 깔끔 보기 ── */
@@ -2204,14 +2362,26 @@
     el.setAttribute('content', val);
   }
 
-  function lyricPlain(s) { return String(s).replace('{name}', R ? R.call : ''); }
+  /* v0.9.0: 무료 샘플 곡의 가사에는 샘플 이름(민준·지민·엄마)이 들어 있다.
+     받는 사람과 다른 이름이면 가사 창에서 그 이름을 ‘○○’로 가려, 남의 이름 카드처럼 보이지 않게 한다. */
+  function sampleMaskName() {
+    if (!R) return '';
+    const song = SONGS[R.payload.song];
+    if (!song || !song.sample || !song.sampleName) return '';
+    return V.callName(song.sampleName) === R.call || song.sampleName === String(R.payload.to || '').trim() ? '' : song.sampleName;
+  }
+  function maskSample(s) {
+    const nm = sampleMaskName();
+    return nm ? String(s).split(nm).join('○○') : String(s);
+  }
+  function lyricPlain(s) { return maskSample(String(s).replace('{name}', R ? R.call : '')); }
   function lyricHtml(s) {
-    return esc(s).replace('{name}', '<span class="nm">' + esc(R ? R.call : '') + '</span>');
+    return esc(maskSample(s)).replace('{name}', '<span class="nm">' + esc(R ? R.call : '') + '</span>');
   }
   /* ── 가사 전체 펼치기/접기 (한 줄 싱크 가사 ↔ 전체 가사) ── */
   function markFullLyric(li) {
     if (!lyricFull) return;
-    $$('li', lyricFull).forEach(function (node, idx) {
+    $$('li:not(.lyric-sample-note)', lyricFull).forEach(function (node, idx) {
       const on = idx === li;
       node.classList.toggle('is-cur', on);
       if (on) node.setAttribute('aria-current', 'true'); else node.removeAttribute('aria-current');
@@ -2219,8 +2389,17 @@
   }
   function buildFullLyrics() {
     if (!lyricFull) return;
-    const song = (R && SONGS[R.payload.song]) || SONGS.lover;
+    const song = (R && SONGS[R.payload.song]) || SONGS[DEFAULT_SONG];
     lyricFull.innerHTML = '';
+    if (song.sample) {
+      const note = document.createElement('li');
+      note.className = 'lyric-sample-note';
+      note.setAttribute('aria-hidden', 'false');
+      note.textContent = sampleMaskName()
+        ? '🎵 예시 샘플 가사예요 · 노래 속 ○○ 자리는 샘플 이름이에요'
+        : '🎵 예시 샘플 가사예요';
+      lyricFull.appendChild(note);
+    }
     song.lines.forEach(function (line, idx) {
       const li = document.createElement('li');
       li.innerHTML = lyricHtml(line);
@@ -2495,7 +2674,7 @@
     const p = R.payload;
     const f = R.fortune || (R.fortune = fortuneFor(p));
     if (fEyebrow) fEyebrow.textContent = '🔮 ' + new Date().getFullYear() + ' 올해의 생일 포춘';
-    if (fTitle) fTitle.textContent = R.call + '의 올해';
+    if (fTitle) fTitle.textContent = V.possessive(p.to) + ' 올해';
     if (fKeyword) fKeyword.textContent = f.keyword;
     if (fColor) fColor.textContent = f.color.name;
     if (fColorDot) fColorDot.style.background = f.color.hex;
@@ -2566,7 +2745,7 @@
       : '한 번 탭하면 생일 노래와 케이크 카드가 열려요 🎵'); // v0.4.1: 무료 카드는 가사에 이름이 안 들어가므로 '이름을 불러주는' 표현 제거
     setMeta('property', 'og:url', location.href);
     setMeta('name', 'robots', 'noindex,nofollow');
-    setMeta('name', 'description', R.call + '의 생일을 축하하는 생일 노래 카드예요. 한 번 탭하면 노래와 케이크가 터져요.');
+    setMeta('name', 'description', V.possessive(payload.to) + ' 생일을 축하하는 생일 노래 카드예요. 한 번 탭하면 노래와 케이크가 터져요.');
 
     // 봉투 화면
     envTo.textContent = payload.to;
@@ -2584,10 +2763,13 @@
     const isDemo = !!R.demo;
     if (envDemoChip) envDemoChip.hidden = !isDemo;
     // v0.4.2: 실제 카드에서도 돌아가기 버튼을 항상 보여준다
-    if (envBack) { envBack.hidden = false; envBack.textContent = isDemo ? '← 샘플 고르기로 돌아가기' : '← 처음 화면으로'; }
+    // v0.9.0: 받는 사람에게 봉투 화면의 「← 처음 화면으로」는 카드를 잃는 출구라 숨긴다 (샘플 미리보기만 돌아가기 표시).
+    //         스토리 화면(9:16) 버튼도 봉투를 연 뒤 축하 화면에서만 보인다.
+    if (envBack) { envBack.hidden = !isDemo; envBack.textContent = '← 샘플 고르기로 돌아가기'; }
+    if (storyRowEnv) storyRowEnv.hidden = true;
 
     // 축하 화면
-    celTitle.innerHTML = esc(R.call) + ',<br>생일 축하해!';
+    celTitle.innerHTML = esc(R.call) + ', <br>생일 축하해!';
     if (payload.msg) {
       celMsg.textContent = payload.msg;
       celFrom.textContent = payload.from ? '— ' + payload.from + josaIga(payload.from) : '';
@@ -2625,8 +2807,17 @@
     lyricCur.textContent = '노래를 준비하고 있어요…';
     currentLyricIdx = -1;
     setLyricsOpen(false);
-    btnViral.textContent = '🎂 나도 만들어 보내기';
     btnViral.href = isDemo ? './#create' : ('./?song=' + encodeURIComponent(payload.song) + '#create');
+    // v0.9.0: 하단 고정 바에 「답장하기」·「나도 만들기」를 나란히 둔다 (보낸 사람이 있을 때만 답장)
+    const canReply = !isDemo && !!payload.from;
+    btnViral.textContent = canReply ? '🎂 나도 만들기' : '🎂 나도 만들어 보내기';
+    if (btnReply) {
+      btnReply.hidden = !canReply;
+      if (canReply) {
+        btnReply.textContent = '💌 ' + payload.from + '에게 답장';
+        btnReply.href = './?song=' + encodeURIComponent(payload.song) + '&prefill=' + encodeURIComponent(payload.from) + '#create';
+      }
+    }
 
     // 샘플 곡 안내 (지금 흐르는 곡은 샘플 · 유료 AI 맞춤곡에서는 이름·사연이 가사에)
     const curSong = SONGS[payload.song] || SONGS.lover;
@@ -2644,8 +2835,36 @@
     Engine.setSong(payload.song);
   }
 
+  /* v0.9.0: 폴라로이드·필름 사진을 누르면 고화질(짧은 링크는 1080px) 사진을 크게 보여 준다 */
+  function openPhotoLightbox(src) {
+    const box = $('photo-lightbox'), img = $('photo-lightbox-img');
+    if (!box || !img || !src) return;
+    img.src = src;
+    box.hidden = false;
+    const c = $('btn-photo-lightbox-close');
+    if (c) { try { c.focus(); } catch (e) {} }
+  }
+  function closePhotoLightbox() {
+    const box = $('photo-lightbox');
+    if (box && !box.hidden) { box.hidden = true; }
+  }
   function bindReceiveEvents() {
     btnOpen.addEventListener('click', onOpenTap);
+    [celPolaroidImg, celFilmboxImg].forEach(function (im) {
+      if (!im) return;
+      im.style.cursor = 'zoom-in';
+      im.setAttribute('tabindex', '0');
+      im.setAttribute('role', 'button');
+      im.setAttribute('aria-label', '사진 크게 보기');
+      const open = function (e) { if (e) { e.stopPropagation(); } if (im.getAttribute('src')) openPhotoLightbox(im.getAttribute('src')); };
+      im.addEventListener('click', open);
+      im.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(e); } });
+    });
+    const lb = $('photo-lightbox');
+    if (lb) lb.addEventListener('click', closePhotoLightbox);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePhotoLightbox(); });
+    const storyExit = $('btn-story-exit');
+    if (storyExit) storyExit.addEventListener('click', function () { setStoryMode(false); });
 
     btnStoryEls.forEach(function (b) {
       b.addEventListener('click', function () { setStoryMode(!storyMode); });
@@ -2668,7 +2887,7 @@
     // 포춘 카드 아래 ‘이 카드 공유하기’ — 현재 카드 링크를 그대로 공유
     if (btnFortuneShare) btnFortuneShare.addEventListener('click', async function () {
       const url = location.href;
-      const title = R ? (R.call + '의 생일 카드가 도착했어요! 🎂') : '생일부르밍';
+      const title = R ? (V.possessive(R.payload.to) + ' 생일 카드가 도착했어요! 🎂') : '생일부르밍';
       const text = (R && R.payload && oneLine(R.payload.msg)) || '한 번 탭하면 생일 노래가 시작돼요 🎵';
       if (typeof navigator.share === 'function') {
         try { await navigator.share({ title: title, text: text, url: url }); return; }
@@ -3350,15 +3569,16 @@
       try {
         const p = JSON.parse(b64urlDecode(card));
         if (p && p.to) return { mode: 'receive', payload: normalizePayload(p) };
-      } catch (e) { /* 잘못된 링크는 만들기 모드로 */ }
-      // card 파라미터가 망가졌으면 아래 ?to= 도 확인
+      } catch (e) { /* 잘못된 링크 */ }
+      // v0.9.0: card 파라미터가 망가졌으면 ?to= 가 없을 때 「카드를 열 수 없어요」 안내를 띄운다
+      if (!q.get('to')) return { mode: 'broken', reason: 'card' };
     }
     if (q.get('to')) {
       return {
         mode: 'receive',
         payload: normalizePayload({
           id: '', to: q.get('to'), from: q.get('from') || '', msg: q.get('msg') || '',
-          song: q.get('song') || 'lover', theme: q.get('theme') || 'ruby',
+          song: q.get('song') || DEFAULT_SONG, theme: q.get('theme') || 'ruby',
           birth: q.get('birth') || '', tag: q.get('tag') || '',
           photo: q.get('photo') || '', photoStyle: q.get('photoStyle') || '', d: q.get('d') || ''
         })
@@ -3367,18 +3587,50 @@
     return { mode: 'create', song: q.get('song'), prefill: q.get('prefill') || '' };
   }
 
+  /* v0.9.0: 짧은 링크 로딩 뼈대 · 열 수 없는 카드 안내 */
+  function setCardLoading(on) {
+    document.body.classList.toggle('is-loading-card', !!on);
+    const el = $('card-loading');
+    if (el) el.hidden = !on;
+  }
+  function showCardError(reason) {
+    const el = $('card-error'), txt = $('card-error-txt');
+    if (txt) {
+      txt.textContent = reason === 'short'
+        ? '보관 기간(90일)이 지났거나 지워진 카드일 수 있어요. 보낸 분께 링크를 다시 받아 주세요.'
+        : '링크가 중간에 잘렸거나 망가진 것 같아요. 보낸 분께 링크를 다시 받아 주세요.';
+    }
+    // 같은 오류 주소가 새로고침·재공유되지 않도록 주소를 정리한다
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    if (el) el.hidden = false;
+    document.body.classList.add('card-error-on');
+    const btn = $('btn-card-error-home');
+    if (btn) { try { btn.focus(); } catch (e) {} }
+  }
+  function hideCardError() {
+    const el = $('card-error');
+    if (el) el.hidden = true;
+    document.body.classList.remove('card-error-on');
+  }
+
   function route() {
+    hideCardError();
     const entry = parseEntry();
     if (entry.mode === 'short') {
-      document.body.classList.add('is-loading-card');
+      setCardLoading(true);
       loadShortCard(entry.c).then((p) => {
-        document.body.classList.remove('is-loading-card');
+        setCardLoading(false);
         enterReceive(p, {});
       }).catch(() => {
-        document.body.classList.remove('is-loading-card');
+        setCardLoading(false);
         enterCreate(null, '');
-        showToast('카드를 찾을 수 없어요. 90일이 지났거나 지워진 카드일 수 있어요.', 4000);
+        showCardError('short');
       });
+      return;
+    }
+    if (entry.mode === 'broken') {
+      enterCreate(null, '');
+      showCardError(entry.reason);
       return;
     }
     if (entry.mode === 'receive') enterReceive(entry.payload, { demo: !!entry.demo });
@@ -3386,6 +3638,8 @@
   }
 
   function init() {
+    const errHome = $('btn-card-error-home');
+    if (errHome) errHome.addEventListener('click', function () { hideCardError(); setTab('hear', { hash: true }); window.scrollTo(0, 0); });
     buildLoveFields();
     bindCreateEvents();
     bindReceiveEvents();

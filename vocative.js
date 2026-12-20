@@ -15,6 +15,8 @@
    5) '받침 있는 이름+이'("지민이")는 "지민아"로 바꾼다 (3글자 이상)
    6) 나머지: 마지막 한글 음절에 받침이 있으면 '아', 없거나 한글이 아니면 '야'
       "지민아" "민지야" "라온아" "준아" "Emma야"
+   7) (v0.9.0) 성+이름 3글자(첫 글자가 흔한 성씨)는 성을 떼고 부른다  "김영희" → "영희야" "김준형" → "준형아"
+   · possessive(): 부르는 말에 '의'를 바로 붙이지 않는다  "서준" → "서준이의" "수아" → "수아의" "엄마" → "엄마의"
    ══════════════════════════════════════════════════════════════════ */
 (function (root, factory) {
   const api = factory();
@@ -91,8 +93,11 @@
    *   kind: empty | title | nickname | already | i-form | batchim | open | latin
    */
   function resolveCallName(name) {
-    const s = strip(name);
+    let s = strip(name);
     if (!s) return { call: '', base: '', suffix: '', kind: 'empty' };
+    // 성+이름 3글자 → 이름 2글자로 부른다 (호칭·애칭·이미 붙은 아/야는 아래 규칙이 먼저 판단하도록 그대로 둔다)
+    if (looksLikeFullName(s) && !endsWithTitle(s) && !endsWithNickTail(s) && !alreadyVocative(s) &&
+        !(s.charAt(2) === '이' && syllableHasBatchim(s.charAt(1)))) s = s.slice(1); // '지민이'(이-형)는 성으로 보지 않는다
     if (endsWithTitle(s)) return { call: s, base: s, suffix: '', kind: 'title' };
     if (endsWithNickTail(s)) return { call: s, base: s, suffix: '', kind: 'nickname' };
     if (alreadyVocative(s)) return { call: s, base: s.slice(0, -1), suffix: s.slice(-1), kind: 'already' };
@@ -108,8 +113,17 @@
 
   function callName(name) { return resolveCallName(name).call; }
 
+  // '~의' 꼴: 받침 있는 이름은 '이'를 붙인 꼴에 '의' ("서준이의 올해"), 받침 없는 이름·호칭·영문은 그대로 ("수아의", "엄마의")
+  function possessive(name) {
+    const r = resolveCallName(name);
+    if (r.kind === 'empty') return '';
+    if (r.kind === 'title' || r.kind === 'nickname' || r.kind === 'latin' || r.kind === 'open') return r.base + '의';
+    if (r.kind === 'already' && r.suffix === '야') return r.base + '의';
+    return r.base + '이의'; // batchim · i-form · already(아)
+  }
+
   // 이/가 조사 (보내는 사람 표기용): 수아 → 수아가 / 지훈 → 지훈이
   function josaIga(name) { return hasBatchim(name) ? '이' : '가'; }
 
-  return { resolveCallName: resolveCallName, callName: callName, hasBatchim: hasBatchim, josaIga: josaIga };
+  return { resolveCallName: resolveCallName, callName: callName, possessive: possessive, hasBatchim: hasBatchim, josaIga: josaIga };
 });
