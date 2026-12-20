@@ -1,6 +1,9 @@
 // 생일부르밍 결제·주문 API (Supabase Edge Function "payments", verify_jwt=false)
 // POST /payments { action:'create',  tier, buyerEmail }               -> { orderId, amount, orderName }  (buyerEmail 필수 · 없거나 형식 오류면 400 bad_email)
 // POST /payments { action:'confirm', orderId, amount, paymentKey? }   -> { ok:true, order } | { ok:true, testMode:true, order }
+//   v0.7.1: 토스 승인 거절은 { ok:false, error:'pay_failed', code, tossMessage? } (토스 message 한국어 안내 포함)
+//           ALREADY_PROCESSED_PAYMENT 조회가 주문(orderId·totalAmount)과 불일치하면 409 { ok:false, error:'pay_mismatch', code, tossMessage? }
+//           not_pending은 409 { error:'not_pending', status } (현재 주문 status 포함)
 // POST /payments { action:'status',  orderId }                        -> { orderId, status, tier, amount }
 // POST /payments { action:'lookup',  orderId, email }                 -> 주문 요약 (주문번호+이메일 일치 시)
 // 키는 코드에 없음: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 는 Supabase가 함수 환경에 넣어 줌.
@@ -180,11 +183,16 @@ Deno.serve(async (req) => {
               if (again.data && again.data.status === "paid") return json(req, { ok: true, order: publicOrder(again.data, false), alreadyPaid: true, alreadyProcessed: true, testMode: again.data.mode === "test" }, 200);
               return json(req, { error: "save_failed" }, 500);
             }
-            // 조회 결과가 주문과 맞지 않으면 failed로 덮지 않고 실패 코드만 돌려준다
-            return json(req, { ok: false, error: "pay_failed", code }, 400);
+            // v0.7.1: 조회 결과가 주문과 맞지 않으면 failed로 덮지 않고 별도 코드 pay_mismatch로 돌려준다(클라이언트는 재결제를 막고 고객센터 문의 안내)
+            const mismatchBody: Record<string, unknown> = { ok: false, error: "pay_mismatch", code };
+            if (msg) mismatchBody.tossMessage = msg.slice(0, 200);
+            return json(req, mismatchBody, 409);
           }
           await sb.from("orders").update({ status: "failed", updated_at: new Date().toISOString() }).eq("order_id", orderId).eq("status", "pending");
-          return json(req, { ok: false, error: "pay_failed", code }, 400);
+          // v0.7.1: 토스 한국어 안내(message)를 tossMessage로 함께 돌려준다(app.js가 우선 표시)
+          const failBody: Record<string, unknown> = { ok: false, error: "pay_failed", code };
+          if (msg) failBody.tossMessage = msg.slice(0, 200);
+          return json(req, failBody, 400);
         }
         const upd = await markPaid(orderId, paymentKey);
         if (upd.error) return json(req, { error: "save_failed" }, 500);

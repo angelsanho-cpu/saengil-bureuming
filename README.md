@@ -1,9 +1,24 @@
-# 🎂 생일부르밍 (saengil-bureuming) v0.4.1 — B안
+# 🎂 생일부르밍 (saengil-bureuming) v0.7.1 — B안
 
 > **그 사람만을 위해 부르는, 세상에 하나뿐인 AI 생일 노래.**
 > 완성곡 샘플 3곡을 로그인·결제 없이 먼저 듣고, 카톡 링크 하나로 열리는 생일 노래 + 케이크 카드 (100% 정적 웹앱 · 백엔드 없음)
 
 **라이브**: https://angelsanho-cpu.github.io/saengil-bureuming/
+
+---
+
+
+## v0.7.1 · 리뷰 반영 6건 (중복 문구 정리 · 토스 한국어 안내 · not_pending 분기 · pay_mismatch · rate_limited 4초 쿨다운)
+
+- **"잠시 뒤" 중복 문구 정리** — confirm 재시도 화면에서 `payErrText(...)` 끝의 "잠시 뒤 다시 시도해 주세요."와 안내 뒷문장 "잠시 뒤 다시 확인하기를 눌러 주세요."가 겹치지 않도록 기본 문장과 뒷문장을 분리했다(예: "결제사 확인이 지연되고 있어요. 잠시 뒤 다시 확인하기를 눌러 주세요.").
+- **`pay_failed` 토스 한국어 안내** — 서버 `payments` confirm이 토스 승인 거절 응답의 `message`를 `tossMessage`로 함께 돌려주고, `app.js`는 `tossMessage`를 우선 표시한 뒤 원본 `code`를 괄호 안에 작게 덧붙인다(예: `한도 초과로 결제에 실패했습니다. (EXCEED_MAX_AMOUNT)`). 코드·마침표가 겹치면 자동으로 정리한다.
+- **`not_pending` status 분기** — 서버 confirm 409 `{ error:'not_pending', status }`의 `status`로 화면을 가른다.
+  - `status === 'failed'` → "승인되지 않은 주문이에요. 처음부터 다시 결제해 주세요." + **처음부터 다시 결제하기** 버튼.
+  - 그 밖의 상태(`paid`/`refunded`/`canceled` 등) → "이미 처리된 주문이에요. 내 주문 찾기에서 상태를 확인해 주세요." + 내 주문 찾기 패널을 열어 주문번호를 채워 주고, 재결제 버튼은 숨긴다.
+- **`pay_mismatch` 분리** — 토스가 `ALREADY_PROCESSED_PAYMENT`를 돌려주었으나 `GET /v1/payments/{paymentKey}` 조회가 주문(`orderId`·`totalAmount`)과 일치하지 않는 경로를 `pay_failed` 대신 **409 `pay_mismatch`**로 분리했다. 클라이언트는 재결제 버튼을 숨기고 "결제 확인 중 주문 정보가 일치하지 않아요. 이중 결제를 막기 위해 다시 결제하지 마시고, 주문번호를 복사해 고객센터(032-831-7579 / angelsanho@gmail.com)로 문의해 주세요."를 안내한다.
+- **`rate_limited` 4초 쿨다운** — confirm에서 429 `rate_limited`가 오면 "다시 확인하기" 버튼을 4초 동안 비활성화하고 `다시 확인하기 (4초)` → `(3초)` … 카운트다운 뒤 다시 연다.
+- **미사용 코드 정리** — `isConfirmRetryable`에서 서버가 보내지 않는 `toss_network`·`network` 문자열을 제거했다(실제 네트워크 예외 `status === 0` 분기는 유지).
+- `app.js?v=22`, `style.css?v=17`.
 
 ---
 
