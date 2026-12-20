@@ -242,7 +242,7 @@ input[type="text"]:disabled{background:#f7f1ed;color:#a38a82}
   background:#2a1512;color:#fff;font-size:11px;
 }
 .song-opt.is-on .song-play{background:#c2184a}
-.song-hint{margin-top:10px}
+.song-hint{margin-top:10px;line-height:1.6;word-break:keep-all}
 
 /* 테마 옵션 */
 .theme-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -847,6 +847,7 @@ body.story-mode.clean-mode.controls-peek .clean-exit{display:inline-flex}
   body.receive:not(.story-mode) .cel-title{font-size:25px;line-height:1.22}
   body.receive:not(.story-mode) .cake-wrap{width:min(48vw,156px);margin:4px auto 0}
   body.receive:not(.story-mode) .msg-card{margin-top:8px;padding:10px 12px;border-radius:15px}
+  body.receive:not(.story-mode) .kick-hint{margin-top:6px}
   body.receive:not(.story-mode) .msg-text{font-size:14px;line-height:1.42}
   body.receive:not(.story-mode) .msg-from{font-size:11px;margin-top:4px}
   body.receive:not(.story-mode) .lyric-box{min-height:66px;margin:6px 0 0;gap:2px}
@@ -1076,7 +1077,7 @@ body.story-mode.clean-mode.controls-peek .clean-exit{display:inline-flex}
 .flap-count{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:22px;padding:0 7px;border-radius:999px;background:rgba(255,255,255,.62);font-size:11px;font-weight:900;color:#8c1232;font-variant-numeric:tabular-nums}
 .btn-flap.is-pop{animation:flapPop .34s cubic-bezier(.2,1.5,.4,1)}
 @keyframes flapPop{0%{transform:scale(1)}40%{transform:scale(1.16) rotate(-3deg)}100%{transform:scale(1)}}
-.kick-hint{margin:2px 0 0;font-size:10.5px;font-weight:600;line-height:1.35;color:var(--t-ink);opacity:.62;letter-spacing:-.01em}
+.kick-hint{margin:10px 0 0;font-size:10.5px;font-weight:600;line-height:1.35;color:var(--t-ink);opacity:.62;letter-spacing:-.01em}
 .fortune-reopen{height:34px !important;font-size:11.5px !important}
 
 /* ── 드리프트 시네마틱: 흑백 필름 프레임 스냅샷 ───────────── */
@@ -1132,6 +1133,7 @@ body.story-mode .cel-main.has-photo .cake-wrap{width:min(30vw,112px)}
 body.story-mode .polaroid{width:92px}
 body.story-mode .filmbox{width:96px}
 body.story-mode .kick-row{margin-top:4px}
+body.story-mode .kick-hint{margin-top:4px}
 body.story-mode .btn-blow,body.story-mode .btn-flap{height:34px;font-size:11px;padding:0 10px}
 body.story-mode .fortune-reopen{height:30px !important;font-size:10.5px !important}
 body.story-mode .fortune-modal{position:absolute;padding:12px}
@@ -1350,6 +1352,7 @@ textarea:focus{border-color:#e5486f;background:#fff;box-shadow:0 0 0 4px rgba(22
   body.receive:not(.story-mode) .cake-wrap{width:min(52vw,190px);margin:4px auto 0}
   body.receive:not(.story-mode) .cel-main.has-photo .cake-wrap{width:min(38vw,138px)}
   body.receive:not(.story-mode) .kick-row{margin-top:2px}
+  body.receive:not(.story-mode) .kick-hint{margin-top:6px}
   body.receive:not(.story-mode) .msg-card{margin-top:8px;padding:10px 13px;border-radius:16px}
   body.receive:not(.story-mode) .msg-text{font-size:15px;line-height:1.42}
   body.receive:not(.story-mode) .msg-from{font-size:11.5px;margin-top:4px}
