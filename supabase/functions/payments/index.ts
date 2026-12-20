@@ -1,13 +1,16 @@
 // 생일부르밍 결제·주문 API (Supabase Edge Function "payments", verify_jwt=false)
+// v0.8.0: 프론트 결제는 네이버 스마트스토어로 전환 — 이 함수는 백엔드 보존용(기존 계약·복구 경로 유지 + 방어 2건).
 // POST /payments { action:'create',  tier, buyerEmail }               -> { orderId, amount, orderName }  (buyerEmail 필수 · 없거나 형식 오류면 400 bad_email)
 // POST /payments { action:'confirm', orderId, amount, paymentKey? }   -> { ok:true, order } | { ok:true, testMode:true, order }
 //   v0.7.1: 토스 승인 거절은 { ok:false, error:'pay_failed', code, tossMessage? } (토스 message 한국어 안내 포함)
 //           ALREADY_PROCESSED_PAYMENT 조회가 주문(orderId·totalAmount)과 불일치하면 409 { ok:false, error:'pay_mismatch', code, tossMessage? }
 //           not_pending은 409 { error:'not_pending', status } (현재 주문 status 포함)
+//   v0.8.0: 주문이 canceled여도 paymentKey가 있으면 tossPaidMatches로 조회해 status===DONE·금액 일치 시 paid로 복구한다(restored:true).
 // POST /payments { action:'status',  orderId }                        -> { orderId, status, tier, amount }
 // POST /payments { action:'cancel',  orderId, email }                 -> pending 주문만 canceled로 정리 { ok:true, status:'canceled' } · 이미 pending이 아니면 { ok:true, status, skipped:true }
 //   v0.7.2: ?pay=fail 복귀 시 pending 주문 누적 방지.
-//   v0.7.3: email 필수 — 없거나 형식이 틀리면 400 bad_email(create와 동일), 주문의 buyer_email과 불일치하면 403 forbidden. 일치할 때만 취소한다.
+//   v0.7.3: email 필수 — 없거나 형식이 틀리면 400 bad_email(create와 동일), 주문의 buyer_email과 불일치하면 취소하지 않는다.
+//   v0.8.0: 이메일 불일치 시 403 forbidden 대신 lookup과 동일하게 404 not_found(주문·이메일 존재 여부 비노출).
 // POST /payments { action:'lookup',  orderId, email }                 -> 주문 요약 (주문번호+이메일 일치 시)
 // 키는 코드에 없음: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 는 Supabase가 함수 환경에 넣어 줌.
 // TOSS_SECRET_KEY(시크릿)가 있으면 토스 승인 API로 승인한다. test_sk_…(테스트 키)면 orders.mode='test'·testMode:true.
@@ -148,6 +151,22 @@ Deno.serve(async (req) => {
       if (order.status !== "pending") {
         // v0.6.2: 이미 paid인 주문은 지금 환경 키가 아니라 주문에 기록된 mode로 테스트/실결제를 가린다
         if (order.status === "paid") return json(req, { ok: true, order: publicOrder(order, false), alreadyPaid: true, testMode: order.mode === "test" }, 200);
+        // v0.8.0: cancel이 먼저 canceled로 바꿨지만 토스 승인이 이미 끝난 경우 — paymentKey가 있으면 실제 결제를 조회해 DONE이면 paid로 복구한다.
+        if (order.status === "canceled" && TOSS_SECRET_KEY) {
+          const paymentKey = typeof body.paymentKey === "string" ? body.paymentKey.trim() : "";
+          if (paymentKey && paymentKey.length <= 200 && amount === order.amount) {
+            const match = await tossPaidMatches(orderId, amount, paymentKey);
+            if (match === null) return json(req, { error: "pg_unreachable" }, 502);
+            if (match) {
+              const upd = await markPaid(orderId, paymentKey);
+              if (upd.error) return json(req, { error: "save_failed" }, 500);
+              if (upd.data) return json(req, { ok: true, order: publicOrder(upd.data, false), restored: true, testMode: upd.data.mode === "test" }, 200);
+              const again = await sb.from("orders").select("*").eq("order_id", orderId).maybeSingle();
+              if (again.data && again.data.status === "paid") return json(req, { ok: true, order: publicOrder(again.data, false), alreadyPaid: true, restored: true, testMode: again.data.mode === "test" }, 200);
+              return json(req, { error: "save_failed" }, 500);
+            }
+          }
+        }
         return json(req, { error: "not_pending", status: order.status }, 409);
       }
       if (amount !== order.amount) return json(req, { error: "invalid_amount" }, 400);
@@ -221,7 +240,8 @@ Deno.serve(async (req) => {
 
     if (action === "cancel") {
       // v0.7.2: 사용자 취소·실패로 돌아온 pending 주문을 canceled로 정리한다. pending일 때만 바꾸고 그 밖의 상태는 그대로 둔다(멱등).
-      // v0.7.3: email은 필수 — create와 같은 검증(비었거나 형식 오류면 400 bad_email), 주문의 buyer_email과 불일치하면 403 forbidden.
+      // v0.7.3: email은 필수 — create와 같은 검증(비었거나 형식 오류면 400 bad_email).
+      // v0.8.0: 이메일 불일치는 lookup과 동일하게 404 not_found(주문·이메일 존재 여부를 노출하지 않는다).
       const orderId = typeof body.orderId === "string" ? body.orderId.trim() : "";
       if (!ORDER_RE.test(orderId)) return json(req, { error: "not_found" }, 404);
       const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
@@ -232,7 +252,7 @@ Deno.serve(async (req) => {
       if (r.error) return json(req, { error: "read_failed" }, 500);
       const order = r.data;
       if (!order) return json(req, { error: "not_found" }, 404);
-      if (String(order.buyer_email || "").trim().toLowerCase() !== email) return json(req, { error: "forbidden" }, 403);
+      if (String(order.buyer_email || "").trim().toLowerCase() !== email) return json(req, { error: "not_found" }, 404);
       if (order.status !== "pending") return json(req, { ok: true, status: order.status, skipped: true }, 200);
       const upd = await sb.from("orders").update({ status: "canceled", updated_at: new Date().toISOString() }).eq("order_id", orderId).eq("status", "pending").select("*").maybeSingle();
       if (upd.error) return json(req, { error: "save_failed" }, 500);

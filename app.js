@@ -1,17 +1,18 @@
 /* ══════════════════════════════════════════════════════════════════
-   생일부르밍 v0.4.0 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
+   생일부르밍 v0.8.0 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
    백엔드 없이 URL 파라미터(Base64) 로만 동작하는 생일 노래 카드 앱
-   - 랜딩 : 로그인·결제 없이 완성곡 샘플 3곡(연인·찐친·부모님) 미리듣기 + 카드 연출 체험
-   - 만들기 모드 : 이름·보내는 사람·생일(월·일)·사연(1~3줄)·노래 분위기(샘플 3곡)·테마(5종)·사진 1장·파티 스티커
-                   → 미리듣기 → 선물 링크 (지금은 샘플 곡으로 카드가 완성됨)
+   - 랜딩 : 로그인·결제 없이 완성곡 샘플 3곡(찐친·부모님·연인) + 🎈헬륨가스 13초 미리듣기 + 카드 연출 체험
+   - 만들기 모드 : 이름·보내는 사람·생일(월·일)·사연(1~3줄)·노래 분위기(샘플 4종)·테마(5종)·사진 1장·파티 스티커
+                   → 미리듣기 → 선물 링크 → 💬 카톡 예약 전송 30초 매뉴얼
    - 유료 티어 : 라이트 2,900원 / 스탠다드 4,900원 ⭐추천 / 프리미엄 9,900원
-                 → 결제 모달(테스트 결제 E2E 기본 · 토스페이 키 등록 시 토스 결제창) · 내 주문 찾기 · 샘플 곡으로 카드 미리보기
+                 + 1년 보관 연장 +2,900원 체크박스(프리미엄은 영구 보관 기본 포함)
+                 → 스마트스토어 결제 연결 모달(SMARTSTORE_PRODUCT_URL 하나로 관리)
    - 받는 사람 모드 : ?card=… / ?demo=… / ?to=… 로 진입 → 1탭 봉투 열기 → 무료 감상 + "나도 만들어 보내기"
-   - 오디오 : 샘플 곡 MP3 3종(약 50초)을 처음부터 끝까지 자연스럽게 재생 (이름 클립 합성 없음)
+   - 오디오 : 샘플 곡 MP3 4종(50초 3곡 + 헬륨가스 13초 미리듣기)을 자연스럽게 재생 (이름 클립 합성 없음)
               구버전(v0.1~v0.3) 링크의 템플릿 곡 2종은 호환용으로만 유지
               (MP3 로드 실패 시 Web Audio API '생일 축하' 멜로디 폴백)
    - v0.3 킥 : 커스텀 생일 파티 — 포근 케이크 테마 · 사진 폴라로이드/드리프트 흑백 스냅샷 ·
-                촛불 불어 끄기(마이크 + 터치) · 올해의 생일 포춘 · 축하 팡팡!
+                촛불 불어 끄기(터치) · 올해의 생일 포춘 · 축하 팡팡!
    ══════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -149,6 +150,18 @@
         '당신의 웃음이 내 하루를', '환하게 비춰줘요'
       ]
     },
+    // v0.8.0: 헬륨가스 목소리 샘플 — 무료는 13초 미리듣기만, 실제 맞춤 제작은 라이트(2,900원)부터 전 유료 티어
+    helium: {
+      id: 'helium', sample: true, previewOnly: true, rel: '헬륨가스', emoji: '🎈',
+      name: '하이톤 헬륨 보컬', short: '헬륨가스 · 하이톤 헬륨 보컬',
+      src: 'audio/samples/sample-helium.mp3',
+      duration: 13.2, intro: 0.2, activeEnd: 12.9,
+      quote: '지민아 오늘 네 날이야 (헬륨 ver.)', desc: '하이톤 헬륨 보컬 · “지민아 오늘 네 날이야”',
+      lines: [
+        '지민아 오늘 네 날이야', '케이크 앞에 촛불 켜고',
+        '세상에서 제일 멋진 너', '오늘만큼은 다 이뤄져'
+      ]
+    },
     // 구버전(v0.1~v0.3) 선물 링크 호환용 — 새 UI에는 노출하지 않는다
     acoustic: {
       id: 'acoustic',
@@ -205,47 +218,45 @@
       ]
     }
   };
-  // v0.4.1: 노출 순서 찐친(웃김) → 부모님(감동) → 연인(설렘)
-  const SAMPLE_IDS = ['friend', 'parents', 'lover'];
-  const SONG_IDS = ['lover', 'friend', 'parents', 'acoustic', 'musicbox'];
+  // v0.4.1: 노출 순서 찐친(웃김) → 부모님(감동) → 연인(설렘) → v0.8.0 헬륨가스(13초 미리듣기)
+  const SAMPLE_IDS = ['friend', 'parents', 'lover', 'helium'];
+  const SONG_IDS = ['lover', 'friend', 'parents', 'helium', 'acoustic', 'musicbox'];
   /* 샘플 곡별 데모 카드 프리셋 — ‘🎬 이 곡으로 카드 보기’는 그 곡에 맞는 이름·보내는 사람·사연·테마로 열린다 */
   const SAMPLE_DEMOS = {
     lover:   { to: '민준', from: '수아', msg: '민준아, 오늘 하루는 네가 제일 빛나!', theme: 'ruby' },
     friend:  { to: '지민', from: '수아', msg: '오늘 하루는 네가 제일 주인공이야! 🎉', theme: 'cake' },
-    parents: { to: '엄마', from: '딸',   msg: '엄마, 늘 감사하고 사랑해요. 건강하세요!', theme: 'cream' }
+    parents: { to: '엄마', from: '딸',   msg: '엄마, 늘 감사하고 사랑해요. 건강하세요!', theme: 'cream' },
+    helium:  { to: '지민', from: '수아', msg: '헬륨가스 목소리로 부른 생일 축하 노래야! 🎈🎉', theme: 'cake' }
   };
   const TIERS = {
     light: {
       id: 'light', name: '라이트', price: 2900, priceText: '2,900원',
       summary: 'AI 맞춤곡 1곡 + 사연 1줄',
-      features: ['AI 맞춤곡 1곡', '이름 + 사연 1줄을 실제 보컬 가사에 반영', '카드 테마 · 생일 배지 · 파티 스티커'],
-      note: '라이트는 사연 첫 1줄까지 노래 가사에 들어가요.'
+      features: ['AI 맞춤곡 1곡', '🎈 헬륨가스 버전 선택 가능', '이름 + 사연 1줄을 실제 보컬 가사에 반영', '카드 테마 · 생일 배지 · 파티 스티커'],
+      note: '라이트는 사연 첫 1줄까지 노래 가사에 들어가요. 모든 유료 티어에서 🎈 헬륨가스 버전을 고를 수 있어요.'
     },
     standard: {
       id: 'standard', name: '스탠다드', price: 4900, priceText: '4,900원', hot: true,
       summary: 'AI 2안 중 택1 + 사연 3줄 + 사진',
-      features: ['AI 맞춤곡 2안 중 마음에 드는 1안 선택', '이름 + 사연 3줄 + 사진 1장', '카드 테마 · 생일 배지 · 파티 스티커'],
+      features: ['AI 맞춤곡 2안 중 마음에 드는 1안 선택', '🎈 헬륨가스 버전 선택 가능', '이름 + 사연 3줄 + 사진 1장', '카드 테마 · 생일 배지 · 파티 스티커'],
       note: '가장 많이 고르는 추천 티어예요. AI가 2가지 버전을 불러 주고 하나를 골라요.'
     },
     premium: {
       id: 'premium', name: '프리미엄', price: 9900, priceText: '9,900원',
       summary: '재생성 3회 + MP3 다운로드 + 영구 보관',
-      features: ['스탠다드의 모든 기능', '재생성 3회', 'MP3 다운로드', '영구 보관'],
-      note: '마음에 들 때까지 3번 다시 만들 수 있고 MP3로 소장해요.'
+      features: ['스탠다드의 모든 기능', '🎈 헬륨가스 버전 선택 가능', '재생성 3회', 'MP3 다운로드', '영구 보관 기본 포함'],
+      note: '마음에 들 때까지 3번 다시 만들 수 있고 MP3 소장과 영구 보관이 기본 포함돼요.'
     }
   };
   const TIER_IDS = ['light', 'standard', 'premium'];
-  /* ───────────── 결제 설정 (v0.6.0) ─────────────
-     PAY_CONFIG.tossClientKey 가 비어 있으면 '테스트 결제 모드'(실제 카드 청구 없음)로 동작하고,
-     토스페이먼츠 가입·키 발급이 끝나 이 값만 채우면 토스 결제창 경로로 전환된다. */
-  const PAY_CONFIG = { tossClientKey: 'test_ck_c19FVNskev5Dp1M6GKiOylFF6jVxaihzUu' }; // 토스페이먼츠 테스트 클라이언트 키(공개값) — 비우면 서버 테스트 모드로 폴백
-  const PAY_API = 'https://mxeximgvzodeconahsyr.supabase.co/functions/v1/payments';
-  const PAY_DRAFT_KEY = 'sb_pay_draft';
-  const PAY_ORDER_KEY = 'sb_pay_order'; // 토스 결제창 리다이렉트 사이에 주문(주문번호·금액·상품명·티어)을 들고 있는 sessionStorage 키
-  // v0.6.3: 개인정보 안내 페이지가 아직 없으므로 "보관 기간은 개인정보 안내를 따라요" 같은 빈 약속은 뺀다.
-  const PAY_EMAIL_HINT = '결제 뒤 <b>주문번호+이메일</b>로 내 주문 찾기에서 다시 확인할 수 있어요. 입력한 이메일은 주문 확인과 곡 전달에만 써요.';
-  const TOSS_CUSTOMER_KEY = 'sb_toss_customer_key';
-  const TOSS_SDK_URL = 'https://js.tosspayments.com/v2/standard';
+  /* ───────────── 결제 설정 (v0.8.0) ─────────────
+     결제는 네이버 스마트스토어 상품 페이지로 연결한다.
+     [상품 등록 후 교체할 곳] 아래 SMARTSTORE_PRODUCT_URL 하나만 바꾸면 모달의
+     ‘스마트스토어에서 결제하기’ 버튼이 바로 그 상품 페이지로 연결된다.
+     1년 보관 연장 +2,900원(프리미엄은 영구 보관 기본 포함)과 전달 안내 문구도 여기서 관리한다. */
+  const SMARTSTORE_PRODUCT_URL = 'https://smartstore.naver.com/mingmiracleyaksa';
+  const EXTRA_YEAR_PRICE = 2900;
+  const DELIVERY_COPY = '스마트스토어 결제 후 24시간 이내로 전달해 드려요. 급하시면 네이버 톡톡으로 문의 시 평균 1시간 이내로 받아보실 수 있어요!';
   const THEME_IDS = ['ruby', 'cream', 'gold', 'drift', 'cake'];
   const THEME_NAMES = { ruby: '루비 파티', cream: '포근 크림', gold: '미드나잇 골드', drift: '미드나잇 드리프트', cake: '포근 케이크' };
   const BAD_WORDS = ['시발', '씨발', 'ㅅㅂ', '병신', '좆', '개새끼', '애미', '느금'];
@@ -820,7 +831,7 @@
   let previewState = 'idle'; // idle | playing | paused | ended
 
   /* ══════════════════════════════════════════════════════════════════
-     샘플 미리듣기 플레이어 (랜딩 · 로그인·결제 없이 3곡 바로 듣기) — v0.4.0 B안
+     샘플 미리듣기 플레이어 (랜딩 · 로그인·결제 없이 샘플 바로 듣기) — v0.4.0 B안 · v0.8.0 헬륨가스
      ══════════════════════════════════════════════════════════════════ */
   const SamplePlayer = (function () {
     const audio = $('sample-player');
@@ -1005,16 +1016,12 @@
   const btnPrimary = $('btn-primary');
   const modalUpgrade = $('modal-upgrade'), upModalPersonal = $('up-modal-personal');
   const modalLegal = $('modal-legal'), legalTabs = $('legal-tabs'), legalTitle = $('legal-title');
-  const payMethodPick = $('pay-method-pick');
   const modalTitle = $('up-modal-title'), payTierTabs = $('pay-tier-tabs'), payTierSummary = $('pay-tier-summary'),
-    payTierNote = $('pay-tier-note'), payNote = $('pay-note'), payEyebrow = $('pay-eyebrow'),
-    payFormStep = $('pay-form-step'), payConfirmStep = $('pay-confirm-step'), payDoneStep = $('pay-done-step'),
-    btnPay = $('btn-pay'), inPayEmail = $('in-pay-email'), hintPayEmail = $('hint-pay-email'),
-    btnPayConfirm = $('btn-pay-confirm'), btnPayCancel = $('btn-pay-cancel'), btnCopyOrder = $('btn-copy-order'),
-    btnDemoModal = $('btn-demo-modal'), btnLookup = $('btn-lookup'), inLookupOrder = $('in-lookup-order'),
-    inLookupEmail = $('in-lookup-email'), lookupResult = $('lookup-result'), orderLookup = $('order-lookup'),
-    payConfirmBadge = $('pay-confirm-badge'), payConfirmHint = $('pay-confirm-hint'),
-    payDoneBadge = $('pay-done-badge'), payDoneHint = $('pay-done-hint'), payFine = $('pay-fine'), tiersHint = $('tiers-hint'),
+    payTierNote = $('pay-tier-note'), payEyebrow = $('pay-eyebrow'),
+    payAddonBox = $('pay-addon-box'), chkExtraYear = $('chk-extra-year'), payAddonDesc = $('pay-addon-desc'),
+    payTotalAmount = $('pay-total-amount'), payTotalDetail = $('pay-total-detail'),
+    payDelivery = $('pay-delivery'), btnSmartstore = $('btn-smartstore'), payStoreHint = $('pay-store-hint'),
+    btnDemoModal = $('btn-demo-modal'), payFine = $('pay-fine'), tiersHint = $('tiers-hint'),
     tierPickList = $('tier-pick-list'), btnDemoCard = $('btn-demo-card'), sampleList = $('sample-list');
   let selTier = 'standard';
 
@@ -1362,7 +1369,7 @@
       linkOut.value = S.link;
       btnOpenLink.href = S.link;
       linkGuard.hidden = false;
-      linkGuard.textContent = '🔗 짧은 링크로 바꿨어요. 카드는 90일 뒤 자동으로 지워져요.';
+      linkGuard.textContent = '🔗 짧은 링크로 바꿨어요. 기본 보관은 90일이에요. 90일 뒤에도 계속 열리게 하려면 1년 보관 연장(+2,900원) 또는 프리미엄 업그레이드(영구 보관 포함)를 선택해 주세요.';
       if (prev) deleteShortCard(prev.id, prev.token);
     }).catch(() => { if (prev) S.short = prev; });
     S.shortPending.finally(() => { S.shortPending = null; });
@@ -1497,9 +1504,10 @@
   }
 
   /* ══════════════════════════════════════════════════════════════════
-     유료 티어 · 간편결제 모달 & 샘플 카드 미리보기 — v0.4.0 B안
+     유료 티어 · 스마트스토어 결제 모달 & 샘플 카드 미리보기 — v0.8.0
      ══════════════════════════════════════════════════════════════════ */
-  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  let extraYearWanted = false; // 1년 보관 연장(+2,900원) 체크 상태 — 라이트·스탠다드 공통, 프리미엄은 영구 보관 기본 포함
+
   function renderModalPersonal() {
     if (!upModalPersonal) return;
     const name = S.to.trim();
@@ -1508,15 +1516,42 @@
     if (name) bits.push('“' + callName(name) + '”');
     if (fmtBirthLabel(S.birth)) bits.push(fmtBirthLabel(S.birth));
     if (mLines.length) bits.push('“' + mLines[0] + '”' + (mLines.length > 1 ? ' 외 ' + (mLines.length - 1) + '줄' : ''));
+    if (S.song === 'helium') bits.push('🎈 헬륨가스 버전');
     if (bits.length) {
       upModalPersonal.textContent = '🎤 ' + bits.join(' · ') + ' — 이 정보가 AI 맞춤곡의 실제 보컬 가사에 들어가요.';
     } else {
       upModalPersonal.textContent = '이름 · 생일(월·일) · 사연을 적으면, 그 내용이 AI 맞춤곡의 실제 보컬 가사에 들어가요.';
     }
   }
+
+  // 스마트스토어 상품 URL 연결 — [상품 등록 후 교체할 곳] SMARTSTORE_PRODUCT_URL 하나만 바꾸면 된다.
+  function renderStoreLink() {
+    if (btnSmartstore) btnSmartstore.href = SMARTSTORE_PRODUCT_URL;
+    if (payDelivery) payDelivery.textContent = DELIVERY_COPY;
+  }
+
+  // 합계 금액 계산 — 선택한 티어 + 1년 보관 연장(+2,900원, 프리미엄은 영구 보관 기본 포함)
+  function updatePayTotal() {
+    const t = TIERS[selTier] || TIERS.standard;
+    const isPremium = t.id === 'premium';
+    const extra = (!isPremium && chkExtraYear && chkExtraYear.checked) ? EXTRA_YEAR_PRICE : 0;
+    const total = t.price + extra;
+    if (payTotalAmount) payTotalAmount.textContent = fmtNum(total) + '원';
+    if (payTotalDetail) {
+      if (isPremium) {
+        payTotalDetail.textContent = '프리미엄 ' + fmtNum(t.price) + '원 · 영구 보관 기본 포함';
+      } else if (extra) {
+        payTotalDetail.textContent = t.name + ' ' + fmtNum(t.price) + '원 + 1년 보관 연장 ' + fmtNum(EXTRA_YEAR_PRICE) + '원';
+      } else {
+        payTotalDetail.textContent = t.name + ' ' + fmtNum(t.price) + '원 · 기본 90일 보관';
+      }
+    }
+  }
+
   function renderPayModal(tierId) {
     const t = TIERS[tierId] || TIERS.standard;
     selTier = t.id;
+    if (payEyebrow) payEyebrow.textContent = '🛒 네이버 스마트스토어 결제';
     if (modalTitle) modalTitle.innerHTML = esc(t.name) + ' <span class="pay-tier-price">' + esc(t.priceText) + '</span>';
     if (payTierSummary) payTierSummary.innerHTML = t.features.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('');
     if (payTierNote) payTierNote.textContent = t.note;
@@ -1525,14 +1560,25 @@
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    renderPayMode();
-    resetPayFlow();
+    // 1년 보관 연장 체크박스 — 프리미엄은 영구 보관 기본 포함이므로 비활성·기본 체크
+    if (chkExtraYear) {
+      if (t.id === 'premium') {
+        chkExtraYear.checked = true;
+        chkExtraYear.disabled = true;
+        if (payAddonBox) payAddonBox.classList.add('is-locked');
+        if (payAddonDesc) payAddonDesc.textContent = '프리미엄은 영구 보관이 기본 포함돼 있어요. 1년 보관 연장을 따로 고를 필요가 없어요.';
+      } else {
+        chkExtraYear.disabled = false;
+        chkExtraYear.checked = extraYearWanted;
+        if (payAddonBox) payAddonBox.classList.remove('is-locked');
+        if (payAddonDesc) payAddonDesc.textContent = '기본 90일 보관 → 1년으로 연장 · 90일 뒤에도 계속 열려요. 영구 보관은 프리미엄에 기본 포함돼 있어요.';
+      }
+    }
+    renderStoreLink();
+    updatePayTotal();
     renderModalPersonal();
   }
   function openModal(tierId) {
-    if (inPayEmail && !inPayEmail.value) inPayEmail.value = store.get('sb_pay_email', '');
-    if (inLookupOrder && !inLookupOrder.value) inLookupOrder.value = store.get('sb_last_order', '');
-    if (inLookupEmail && !inLookupEmail.value) inLookupEmail.value = store.get('sb_pay_email', '');
     renderPayModal(tierId || 'standard');
     modalUpgrade.hidden = false;
     document.body.style.overflow = 'hidden';
@@ -1540,7 +1586,6 @@
   }
   function closeModal() {
     if (!modalUpgrade) return;
-    clearConfirmCooldown();
     modalUpgrade.hidden = true;
     document.body.style.overflow = '';
   }
@@ -1583,562 +1628,6 @@
     try { history.pushState({ demo: 1 }, '', location.pathname + '?demo=' + encodeCard(payload)); } catch (e) {}
     enterReceive(payload, { demo: true });
   }
-  /* ══════════════════════════════════════════════════════════════════
-     v0.6.0 · 결제 E2E — 주문 생성 → (테스트 승인 / 토스 승인) → 주문 상태 → 내 주문 찾기
-     ══════════════════════════════════════════════════════════════════ */
-  let payOrder = null;      // { orderId, amount, orderName, tier, email }
-  let payBusy = false;
-  let payPaymentKey = '';   // 토스 결제창에서 돌아온 paymentKey (실결제 경로)
-  // v0.6.2: live 모드에서 토스 결제창 복귀 시 자동 승인 — 평소엔 확인 중 안내만 보여 주고, 승인 실패했을 때만 버튼을 노출한다.
-  // v0.6.3: 승인 실패를 일시적(다시 확인하기)과 확정적(처음부터 다시 결제하기)으로 갈라 안내한다.
-  // v0.7.1: 승인 실패 종류를 retry·restart·lookup·mismatch로 나누고, 토스 한국어 안내·rate_limited 4초 쿨다운을 붙인다.
-  let payAutoReturn = false;
-  let payConfirmFailed = false;
-  let payConfirmKind = '';     // '' | 'retry'(다시 확인하기) | 'restart'(처음부터 다시 결제하기) | 'lookup'(내 주문 찾기 유도) | 'mismatch'(이중 결제 방지 안내)
-  let payConfirmErr = '';      // 기본 안내 문장(뒷문장·코드 제외)
-  let payConfirmErrCode = '';  // 토스 원본 에러 코드(괄호 안에 작게 표시)
-  let payConfirmCooldown = 0;  // rate_limited 쿨다운 남은 초
-  let payConfirmCooldownTimer = null;
-  const PAY_CONFIRM_COOLDOWN_SEC = 4;
-
-  function useTossPay() { return !!PAY_CONFIG.tossClientKey; }
-  // v0.7.0: 결제수단 선택(신용·체크카드 / 토스페이 / 카카오페이)
-  //  - 카드: 토스페이먼츠 통합결제창(method 'CARD')
-  //  - 토스페이·카카오페이: v2 SDK 자체창(method 'CARD' + card.flowMode 'DIRECT' + card.easyPay) — 테스트 키에서 동작 확인
-  const PAY_METHODS = {
-    card: { id: 'card', label: '신용·체크카드', icon: '💳', easyPay: '' },
-    tosspay: { id: 'tosspay', label: '토스페이', icon: '💙', easyPay: 'TOSSPAY' },
-    kakaopay: { id: 'kakaopay', label: '카카오페이', icon: '💛', easyPay: 'KAKAOPAY' }
-  };
-  let payMethod = 'card';
-  function currentPayMethod() { return PAY_METHODS[payMethod] || PAY_METHODS.card; }
-  function renderPayMethodUi() {
-    if (!payMethodPick) return;
-    $$('.pay-method-opt', payMethodPick).forEach(function (b) {
-      const on = b.dataset.payMethod === payMethod;
-      b.classList.toggle('is-on', on);
-      b.setAttribute('aria-checked', on ? 'true' : 'false');
-    });
-  }
-  // 테스트 키(test_ck_…)거나 키가 없으면 화면에 '테스트 결제' 표시를 유지한다(실제 청구 없음).
-  function isTestKey() { const k = PAY_CONFIG.tossClientKey || ''; return !k || k.indexOf('test_') === 0; }
-  // v0.6.3: confirm 실패가 재시도로 회복될 수 있는지 판정한다 ( 서버 supabase/functions/payments/index.ts confirm 응답 기준 ).
-  // 일시적: 실제 네트워크 예외(status 0) · 5xx · pg_unreachable(502) · save_failed · read_failed · rate_limited(429) · pay_unavailable.
-  // 확정적: invalid_amount · not_pending · not_found · bad_request · missing_payment_key · pay_failed(카드 거절 등) · pay_mismatch 등 4xx.
-  function isConfirmRetryable(status, data) {
-    const err = data && data.error ? String(data.error) : '';
-    if (err === 'invalid_amount' || err === 'not_pending' || err === 'not_found' || err === 'bad_request' ||
-        err === 'missing_payment_key' || err === 'pay_failed' || err === 'pay_mismatch' || err === 'bad_action') return false;
-    if (err === 'save_failed' || err === 'read_failed' || err === 'pg_unreachable' ||
-        err === 'rate_limited' || err === 'pay_unavailable') return true;
-    if (!status || status >= 500 || status === 429) return true; // status 0(실제 네트워크 예외) · 일시적 서버 오류
-    if (status >= 400) return false; // 그 밖의 4xx는 다시 호출해도 결과가 같다
-    return true;
-  }
-
-  // v0.6.1: 모드(테스트/실결제)에 따라 모달·확인·완료 단계의 '테스트' 문구를 모두 바꾼다.
-  function setPayModeTexts(test) {
-    if (tiersHint) tiersHint.innerHTML = test
-      ? '티어를 누르면 <b>결제·주문</b> 안내가 열려요. 지금은 <b>테스트 결제 모드</b>라 실제 카드 청구 없이 주문 생성·승인·내 주문 찾기까지 미리 체험할 수 있어요.'
-      : '티어를 누르면 <b>결제·주문</b> 안내가 열려요. 토스페이로 결제하면 주문 생성·승인·내 주문 찾기까지 이어서 진행돼요.';
-    if (payConfirmBadge) payConfirmBadge.textContent = test ? '🧪 테스트 결제 · 실제 청구되지 않아요' : '💳 결제 확인 · 아래 내용을 확인해 주세요';
-    if (payConfirmHint) payConfirmHint.innerHTML = test
-      ? '아래 버튼을 누르면 서버가 주문 금액을 다시 확인한 뒤 <b>테스트 결제 승인</b>으로 상태를 바꿔요. 실제 카드 청구는 없어요.'
-      : '아래 버튼을 누르면 서버가 주문 금액을 다시 확인한 뒤 <b>결제 승인</b>을 확인해요.';
-    if (btnPayConfirm) btnPayConfirm.innerHTML = test ? '🧪 테스트 결제 승인하기' : '💳 결제 승인 확인하기';
-    if (payDoneBadge) payDoneBadge.textContent = test ? '✅ 주문 접수 완료 · 테스트 결제' : '✅ 주문 접수 완료';
-    if (payDoneHint) payDoneHint.innerHTML = test
-      ? '🧪 <b>테스트 결제</b>라 실제 카드 청구는 없었어요. 주문번호와 이메일로 <b>내 주문 찾기</b>에서 다시 확인할 수 있어요.'
-      : '주문번호와 이메일로 <b>내 주문 찾기</b>에서 다시 확인할 수 있어요.';
-    if (payFine) payFine.textContent = test
-      ? 'AI 맞춤곡은 생성형 AI가 가사와 보컬을 만들며, 이름 발음이 틀리거나 가사가 빠지면 1회 무료로 다시 만들어 드려요. 지금은 테스트 결제 단계라 실제 카드 청구·곡 생성은 이뤄지지 않아요.'
-      : 'AI 맞춤곡은 생성형 AI가 가사와 보컬을 만들며, 이름 발음이 틀리거나 가사가 빠지면 1회 무료로 다시 만들어 드려요. 곡 생성은 정식 오픈 때 열려요.';
-  }
-  function orderStatusKo(s) {
-    switch (s) {
-      case 'paid': return '결제 완료';
-      case 'pending': return '결제 대기';
-      case 'failed': return '결제 실패';
-      case 'canceled': return '결제 취소';
-      case 'refunded': return '환불 완료';
-      default: return '확인 중';
-    }
-  }
-  function renderPayMode() {
-    const toss = useTossPay();
-    const test = isTestKey();
-    const pm = currentPayMethod();
-    setPayModeTexts(test);
-    renderPayMethodUi();
-    if (!toss) {
-      if (payEyebrow) payEyebrow.textContent = '🧪 테스트 결제 · 실제 청구되지 않아요';
-      if (btnPay) btnPay.innerHTML = '🧪 테스트 결제 진행하기 <span class="pay-soon">실제 청구 없음</span>';
-      if (payNote) payNote.innerHTML = '지금은 <b>테스트 결제 모드</b>예요. 주문은 실제로 만들어지고 서버가 금액과 상태를 검증하지만, <b>카드 청구는 일어나지 않아요</b>. 실제 토스페이 결제는 PG 가입·키 등록 뒤 열려요.';
-      return;
-    }
-    if (test) {
-      if (payEyebrow) payEyebrow.textContent = '🧪 테스트 결제 · 실제 청구되지 않아요 (토스페이먼츠 테스트)';
-      if (btnPay) btnPay.innerHTML = esc(pm.icon + ' ' + pm.label + ' 테스트 결제하기') + ' <span class="pay-soon">실제 청구 없음</span>';
-      if (payNote) payNote.innerHTML = esc(pm.label) + ' <b>테스트 결제창</b>을 열어요. 주문과 승인은 실제 서버·토스페이먼츠 승인 API를 거치지만 <b>실제 카드 청구는 없어요</b>. 결제가 끝나면 이 화면으로 돌아와 서버가 승인을 확인해요.';
-    } else {
-      if (payEyebrow) payEyebrow.textContent = '💳 ' + pm.label + '로 결제하기';
-      if (btnPay) btnPay.innerHTML = esc(pm.icon + ' ' + pm.label + '로 결제하기');
-      if (payNote) payNote.innerHTML = esc(pm.label) + ' 결제창으로 이동해요. 결제가 끝나면 이 화면으로 돌아와 서버가 승인을 확인해요.';
-    }
-  }
-
-  function showPayStep(step) {
-    if (payFormStep) payFormStep.hidden = step !== 'form';
-    if (payConfirmStep) payConfirmStep.hidden = step !== 'confirm';
-    if (payDoneStep) payDoneStep.hidden = step !== 'done';
-    const sheet = modalUpgrade && modalUpgrade.querySelector('.modal-sheet');
-    if (sheet && step !== 'form') { try { sheet.scrollTop = 0; } catch (e) {} }
-  }
-  function resetPayFlow(force) {
-    if (payBusy && !force) return;
-    clearConfirmCooldown();
-    payOrder = null;
-    payPaymentKey = '';
-    payAutoReturn = false;
-    payConfirmFailed = false;
-    payConfirmKind = '';
-    payConfirmErr = '';
-    payConfirmErrCode = '';
-    if (btnPayConfirm) { btnPayConfirm.hidden = false; btnPayConfirm.disabled = false; }
-    showPayStep('form');
-    if (lookupResult) { lookupResult.hidden = true; lookupResult.textContent = ''; lookupResult.classList.remove('is-good', 'is-error'); }
-    if (hintPayEmail) { hintPayEmail.classList.remove('is-error'); hintPayEmail.innerHTML = PAY_EMAIL_HINT; }
-  }
-
-  // 결제 전 작성 상태를 sessionStorage에 저장 — 토스 결제창을 돌아왔을 때 복원한다.
-  function savePayDraft() {
-    try {
-      store.sessSet(PAY_DRAFT_KEY, JSON.stringify({
-        to: S.to, from: S.from, msg: S.msg, song: S.song, theme: S.theme, birth: S.birth,
-        photo: S.photo, photoStyle: S.photoStyle, tag: S.tag, date: S.date, tier: selTier, email: inPayEmail ? inPayEmail.value : ''
-      }));
-    } catch (e) {}
-  }
-  function restorePayDraft() {
-    let d = null;
-    try { const raw = store.sess(PAY_DRAFT_KEY); d = raw ? JSON.parse(raw) : null; } catch (e) { d = null; }
-    if (!d || typeof d !== 'object') return false;
-    if (typeof d.to === 'string') S.to = clean(d.to).slice(0, 12);
-    if (typeof d.from === 'string') S.from = clean(d.from).slice(0, 12);
-    if (typeof d.msg === 'string') S.msg = clean(d.msg).slice(0, 180);
-    if (typeof d.song === 'string' && SONGS[d.song]) S.song = d.song;
-    if (typeof d.theme === 'string' && THEME_IDS.indexOf(d.theme) !== -1) S.theme = d.theme;
-    if (typeof d.birth === 'string' && validBirth(d.birth)) S.birth = normalizeBirth(d.birth);
-    if (typeof d.photo === 'string') S.photo = d.photo;
-    if (typeof d.photoStyle === 'string' && PHOTO_STYLES.indexOf(d.photoStyle) !== -1) S.photoStyle = d.photoStyle;
-    if (typeof d.tag === 'string' && PARTY_TAGS.indexOf(d.tag) !== -1) S.tag = d.tag;
-    if (typeof d.date === 'string') S.date = d.date;
-    if (typeof d.tier === 'string' && TIERS[d.tier]) selTier = d.tier;
-    if (typeof d.email === 'string' && inPayEmail) inPayEmail.value = d.email;
-    try { syncFromState(); } catch (e) {}
-    return true;
-  }
-
-  async function payApi(payload) {
-    const res = await fetch(PAY_API, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload), cache: 'no-store'
-    });
-    let data = null;
-    try { data = await res.json(); } catch (e) { data = null; }
-    return { status: res.status, data: data || {} };
-  }
-  function payErrText(code) {
-    switch (code) {
-      case 'invalid_amount': return '주문 금액과 결제 금액이 달라 승인할 수 없어요.';
-      case 'not_found': return '주문을 찾을 수 없어요. 주문번호와 이메일을 확인해 주세요.';
-      case 'rate_limited': return '요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.';
-      case 'bad_email': return '이메일 주소 형식을 확인해 주세요.';
-      case 'bad_tier': return '티어 정보를 확인하지 못했어요. 다시 골라 주세요.';
-      case 'not_pending': return '이 주문은 이미 처리되어 승인할 수 없어요. 내 주문 찾기에서 상태를 확인해 주세요.';
-      case 'pay_failed': return '결제가 승인되지 않았어요.';
-      case 'missing_payment_key': return '결제 정보가 비어 있어 승인할 수 없어요.';
-      case 'bad_request': return '결제 요청을 처리하지 못했어요.';
-      case 'pay_unavailable': return '지금은 결제를 받을 수 없어요. 잠시 뒤 다시 시도해 주세요.';
-      case 'pg_unreachable': return '결제사 확인이 지연되고 있어요. 잠시 뒤 다시 시도해 주세요.';
-      case 'save_failed': return '주문 정보를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
-      default: return '결제 서버와 통신하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
-    }
-  }
-  // v0.7.1: rate_limited(429) 4초 쿨다운 — "다시 확인하기" 연타를 막고 카운트다운 뒤 다시 연다.
-  function clearConfirmCooldown() {
-    if (payConfirmCooldownTimer) { clearInterval(payConfirmCooldownTimer); payConfirmCooldownTimer = null; }
-    payConfirmCooldown = 0;
-  }
-  function startConfirmCooldown(sec) {
-    clearConfirmCooldown();
-    payConfirmCooldown = sec;
-    if (btnPayConfirm) { btnPayConfirm.disabled = true; btnPayConfirm.textContent = '다시 확인하기 (' + payConfirmCooldown + '초)'; }
-    payConfirmCooldownTimer = setInterval(function () {
-      payConfirmCooldown -= 1;
-      if (payConfirmCooldown <= 0) {
-        clearConfirmCooldown();
-        if (payConfirmKind === 'retry') applyConfirmUi();
-        return;
-      }
-      if (payConfirmKind === 'retry' && btnPayConfirm && !btnPayConfirm.hidden) {
-        btnPayConfirm.disabled = true;
-        btnPayConfirm.textContent = '다시 확인하기 (' + payConfirmCooldown + '초)';
-      }
-    }, 1000);
-  }
-  // v0.7.1: 승인 실패 응답을 화면 동작 종류와 문구로 정리한다 (서버 confirm 응답 기준).
-  //  - not_pending + status 'failed' → restart("승인되지 않은 주문이에요. 처음부터 다시 결제해 주세요.")
-  //  - not_pending + 그 밖의 상태(paid/refunded/canceled 등) → lookup("이미 처리된 주문이에요. 내 주문 찾기에서 상태를 확인해 주세요.")
-  //  - pay_mismatch → mismatch(이중 결제 방지 안내·고객센터 문의, 재결제 버튼 숨김)
-  //  - 그 밖: 토스 한국어 message(tossMessage)가 있으면 우선하고 원본 code는 괄호에 덧붙인다.
-  function describeConfirmFailure(status, data) {
-    const d = data || {};
-    const err = d.error ? String(d.error) : '';
-    if (err === 'not_pending') {
-      if (d.status === 'failed') {
-        return { kind: 'restart', base: '승인되지 않은 주문이에요.', code: '', toast: '승인되지 않은 주문이에요. 처음부터 다시 결제해 주세요.' };
-      }
-      // v0.7.3: 취소된 주문은 처음부터 다시 결제할 수 있게 재결제 버튼을 노출한다(기존 failed와 같은 restart)
-      if (d.status === 'canceled') {
-        return { kind: 'restart', base: '취소된 주문이에요.', code: '', toast: '취소된 주문이에요. 처음부터 다시 결제해 주세요.' };
-      }
-      return { kind: 'lookup', base: '이미 처리된 주문이에요. 내 주문 찾기에서 상태를 확인해 주세요.', code: '', toast: '이미 처리된 주문이에요. 내 주문 찾기에서 상태를 확인해 주세요.' };
-    }
-    if (err === 'pay_mismatch') {
-      return {
-        kind: 'mismatch',
-        base: '결제 확인 중 주문 정보가 일치하지 않아요. 이중 결제를 막기 위해 다시 결제하지 마시고, 주문번호를 복사해 고객센터(032-831-7579 / angelsanho@gmail.com)로 문의해 주세요.',
-        code: '',
-        toast: '결제 확인 중 주문 정보가 일치하지 않아요. 고객센터로 문의해 주세요.'
-      };
-    }
-    const code = d.code ? String(d.code) : '';
-    const toss = typeof d.tossMessage === 'string' ? d.tossMessage.trim() : (typeof d.message === 'string' ? d.message.trim() : '');
-    const retry = isConfirmRetryable(status, d);
-    let base;
-    if (toss) base = /[.!?…]$/.test(toss) ? toss : toss + '.';
-    else if (code) base = '결제 승인에 실패했어요.';
-    else base = payErrText(err).replace(/\s*잠시 뒤 다시 시도해 주세요\.\s*$/, '');
-    return { kind: retry ? 'retry' : 'restart', base: base, code: code, toast: base + (code ? ' (' + code + ')' : '') };
-  }
-  function confirmErrHtml() {
-    return esc(payConfirmErr || '결제 승인을 확인하지 못했어요.') + (payConfirmErrCode ? ' <small>(' + esc(payConfirmErrCode) + ')</small>' : '');
-  }
-  function guideLookup() {
-    if (!orderLookup) return;
-    try { orderLookup.open = true; } catch (e) {}
-    if (inLookupOrder && payOrder && payOrder.orderId) inLookupOrder.value = payOrder.orderId;
-    try { orderLookup.scrollIntoView({ block: 'nearest' }); } catch (e) {}
-  }
-
-  async function startPay() {
-    if (payBusy) return;
-    const email = String(inPayEmail ? inPayEmail.value : '').trim();
-    // v0.6.1: 이메일은 필수 — 주문 확인·곡 전달·내 주문 찾기에 쓰인다
-    if (!email || email.length > 120 || !EMAIL_RE.test(email)) {
-      const msg = !email ? '이메일 주소를 꼭 적어 주세요. 주문 확인과 곡 전달, 내 주문 찾기에 쓰여요.' : '이메일 주소를 정확히 적어 주세요. (예: name@example.com)';
-      if (hintPayEmail) { hintPayEmail.textContent = msg; hintPayEmail.classList.add('is-error'); }
-      try { inPayEmail.classList.remove('shake'); void inPayEmail.offsetWidth; inPayEmail.classList.add('shake'); inPayEmail.focus(); } catch (e) {}
-      return;
-    }
-    if (hintPayEmail) { hintPayEmail.classList.remove('is-error'); hintPayEmail.innerHTML = PAY_EMAIL_HINT; }
-    payBusy = true;
-    const oldLabel = btnPay ? btnPay.innerHTML : '';
-    if (btnPay) { btnPay.disabled = true; btnPay.textContent = '주문을 준비하는 중…'; }
-    savePayDraft();
-    try {
-      const r = await payApi({ action: 'create', tier: selTier, buyerEmail: email });
-      if (r.status !== 201 || !r.data.orderId) {
-        showToast(payErrText(r.data.error), 3200);
-        return;
-      }
-      // v0.7.3: cancel 호출에 쓸 email도 payOrder에 함께 보관한다(sessionStorage에도 같이 저장)
-      payOrder = { orderId: r.data.orderId, amount: r.data.amount, orderName: r.data.orderName, tier: selTier, email: email };
-      store.set('sb_pay_email', email);
-      store.set('sb_last_order', r.data.orderId);
-      try { store.sessSet(PAY_ORDER_KEY, JSON.stringify(payOrder)); } catch (e) {} // 토스 결제창 돌아왔을 때 상품명·금액·이메일 복원용
-      if (!useTossPay()) showPayConfirm();
-      else await startTossPayment();
-    } catch (e) {
-      showToast(payErrText('network'), 3200);
-    } finally {
-      payBusy = false;
-      if (btnPay) { btnPay.disabled = false; btnPay.innerHTML = oldLabel; }
-    }
-  }
-
-  function showPayConfirm(opts) {
-    if (!payOrder) return;
-    if ($('pay-confirm-order')) $('pay-confirm-order').textContent = payOrder.orderId;
-    if ($('pay-confirm-item')) $('pay-confirm-item').textContent = payOrder.orderName || ((TIERS[payOrder.tier] || TIERS.standard).name + ' AI 맞춤곡');
-    if ($('pay-confirm-amount')) $('pay-confirm-amount').textContent = fmtNum(payOrder.amount) + '원';
-    payAutoReturn = !!(opts && opts.auto) && !isTestKey();
-    clearConfirmCooldown();
-    payConfirmFailed = false;
-    payConfirmKind = '';
-    payConfirmErr = '';
-    payConfirmErrCode = '';
-    applyConfirmUi();
-    showPayStep('confirm');
-  }
-
-  // v0.6.2: 확인 단계 표시 — 테스트 모드는 기존 수동 승인 버튼 유지, live 자동 승인 중이면 버튼 숨김, 실패했을 때만 버튼 노출
-  // v0.6.3: 일시적 실패는 "다시 확인하기", 결과가 정해진 실패는 "처음부터 다시 결제하기"
-  function applyConfirmUi() {
-    if (btnPayConfirm) btnPayConfirm.hidden = false;
-    if (isTestKey()) {
-      if (btnPayConfirm) { btnPayConfirm.disabled = false; btnPayConfirm.innerHTML = '🧪 테스트 결제 승인하기'; }
-      return;
-    }
-    if (payConfirmFailed) {
-      if (payConfirmKind === 'mismatch') {
-        // v0.7.1: 이중 결제를 막기 위해 재결제 버튼을 숨기고 고객센터 문의만 안내한다 (주문번호는 위 목록에 그대로 표시)
-        if (payConfirmBadge) payConfirmBadge.textContent = '⚠️ 주문 정보가 일치하지 않아요';
-        if (payConfirmHint) payConfirmHint.textContent = payConfirmErr;
-        if (btnPayConfirm) btnPayConfirm.hidden = true;
-        return;
-      }
-      if (payConfirmKind === 'lookup') {
-        // v0.7.1: 이미 처리된 주문(paid/refunded/canceled 등) — 재결제 버튼을 숨기고 내 주문 찾기로 유도한다
-        if (payConfirmBadge) payConfirmBadge.textContent = '⚠️ 이미 처리된 주문이에요';
-        if (payConfirmHint) payConfirmHint.textContent = payConfirmErr;
-        if (btnPayConfirm) btnPayConfirm.hidden = true;
-        guideLookup();
-        return;
-      }
-      if (payConfirmKind === 'retry') {
-        if (payConfirmBadge) payConfirmBadge.textContent = '⚠️ 결제 승인을 확인하지 못했어요';
-        if (payConfirmHint) payConfirmHint.innerHTML = confirmErrHtml() + ' 잠시 뒤 다시 확인하기를 눌러 주세요.';
-        if (btnPayConfirm) {
-          btnPayConfirm.textContent = payConfirmCooldown > 0 ? ('다시 확인하기 (' + payConfirmCooldown + '초)') : '다시 확인하기';
-          btnPayConfirm.disabled = payConfirmCooldown > 0;
-        }
-        return;
-      }
-      if (payConfirmBadge) payConfirmBadge.textContent = '⚠️ 결제를 다시 진행해 주세요';
-      if (payConfirmHint) payConfirmHint.innerHTML = confirmErrHtml() + ' 처음부터 다시 결제해 주세요.';
-      if (btnPayConfirm) { btnPayConfirm.textContent = '처음부터 다시 결제하기'; btnPayConfirm.disabled = false; }
-      return;
-    }
-    if (payAutoReturn) {
-      if (payConfirmBadge) payConfirmBadge.textContent = '⏳ 결제 승인 확인 중…';
-      if (payConfirmHint) payConfirmHint.textContent = '결제창에서 돌아왔어요. 서버가 결제 승인을 자동으로 확인하고 있어요. 잠시만 기다려 주세요.';
-      if (btnPayConfirm) btnPayConfirm.hidden = true;
-      return;
-    }
-    if (payConfirmBadge) payConfirmBadge.textContent = '💳 결제 확인 · 아래 내용을 확인해 주세요';
-    if (payConfirmHint) payConfirmHint.innerHTML = '아래 버튼을 누르면 서버가 주문 금액을 다시 확인한 뒤 <b>결제 승인</b>을 확인해요.';
-    if (btnPayConfirm) { btnPayConfirm.textContent = '💳 결제 승인 확인하기'; btnPayConfirm.disabled = false; }
-  }
-
-  async function confirmPay() {
-    if (payBusy || !payOrder) return;
-    if (payConfirmFailed && payConfirmKind === 'retry' && payConfirmCooldown > 0) return; // v0.7.1: 쿨다운 중 연타 차단
-    payBusy = true;
-    const btn = btnPayConfirm;
-    const live = !isTestKey();
-    const oldLabel = btn ? btn.innerHTML : '';
-    let succeeded = false;
-    if (btn) { btn.disabled = true; btn.textContent = live ? (payConfirmFailed ? '다시 확인하는 중…' : '결제 승인 확인 중…') : '테스트 결제 승인 중…'; }
-    try {
-      const payload = { action: 'confirm', orderId: payOrder.orderId, amount: payOrder.amount };
-      if (payPaymentKey) payload.paymentKey = payPaymentKey;
-      const r = await payApi(payload);
-      if (r.status === 200 && r.data && r.data.ok) {
-        succeeded = true;
-        // v0.6.3: 서버 confirm 응답을 받은 경우 testMode는 응답값만 기준으로 판정한다(클라이언트 키 판정과 섞지 않음)
-        showPayDone(r.data.order || {}, r.data.testMode === true);
-        try { store.sessSet(PAY_DRAFT_KEY, ''); store.sessSet(PAY_ORDER_KEY, ''); } catch (e) {}
-        payPaymentKey = '';
-        clearConfirmCooldown();
-        payConfirmFailed = false;
-        payConfirmKind = '';
-        payConfirmErr = '';
-        payConfirmErrCode = '';
-      } else {
-        // v0.7.1: 토스 한국어 안내(tossMessage) 우선 + 원본 코드 괄호 표시, not_pending/pay_mismatch는 status·오류 코드로 분기
-        const f = describeConfirmFailure(r.status, r.data);
-        showToast(f.toast, 3600);
-        if (live) {
-          payConfirmFailed = true;
-          payConfirmKind = f.kind;
-          payConfirmErr = f.base;
-          payConfirmErrCode = f.code;
-          if (f.kind === 'retry' && r.data && r.data.error === 'rate_limited') startConfirmCooldown(PAY_CONFIRM_COOLDOWN_SEC);
-        }
-      }
-    } catch (e) {
-      const msg = payErrText('network');
-      showToast(msg, 3200);
-      if (live) {
-        payConfirmFailed = true;
-        payConfirmKind = 'retry';
-        payConfirmErr = msg.replace(/\s*잠시 뒤 다시 시도해 주세요\.\s*$/, '');
-        payConfirmErrCode = '';
-      }
-    } finally {
-      payBusy = false;
-      // v0.6.3: 승인 성공으로 완료 화면에 넘어갔으면 확인 단계 UI를 다시 그리지 않는다
-      if (!succeeded) {
-        if (live) applyConfirmUi();
-        else if (btn) { btn.disabled = false; btn.innerHTML = oldLabel; }
-      }
-    }
-  }
-
-  function showPayDone(order, testMode) {
-    const oid = order.orderId || (payOrder && payOrder.orderId) || '';
-    setPayModeTexts(!!testMode); // 서버가 알려준 실제 모드로 완료 화면 문구를 맞춘다
-    if ($('pay-done-order')) $('pay-done-order').textContent = oid;
-    if ($('pay-done-item')) $('pay-done-item').textContent = order.orderName || (payOrder && payOrder.orderName) || '';
-    if ($('pay-done-amount')) $('pay-done-amount').textContent = fmtNum(Number(order.amount || (payOrder && payOrder.amount) || 0)) + '원';
-    if ($('pay-done-status')) $('pay-done-status').textContent = orderStatusKo(order.status || 'paid');
-    const dt = payDoneStep && payDoneStep.querySelector('.pay-done-title');
-    if (dt) dt.textContent = testMode ? '테스트 결제가 완료됐어요' : '결제가 완료됐어요';
-    showPayStep('done');
-    showToast(testMode ? '🧪 테스트 결제 완료 · 실제 청구 없음' : '✅ 결제가 완료됐어요', 2800);
-  }
-
-  /* 토스 결제창(Toss Payments SDK v2) — PAY_CONFIG.tossClientKey가 채워질 때만 호출된다. */
-  function loadTossSdk() {
-    return new Promise(function (resolve, reject) {
-      if (window.TossPayments) return resolve(window.TossPayments);
-      const s = document.createElement('script');
-      s.src = TOSS_SDK_URL; s.async = true;
-      s.onload = function () { window.TossPayments ? resolve(window.TossPayments) : reject(new Error('sdk')); };
-      s.onerror = function () { reject(new Error('sdk')); };
-      document.head.appendChild(s);
-    });
-  }
-  // v0.7.2: 사용자가 결제창을 직접 닫거나 취소한 경우 — 통합결제창으로 다시 열지 않고 그대로 취소로 처리한다
-  // v0.7.3: "카드사 승인 취소" 같은 비사용자 취소까지 걸리지 않도록 코드(USER_CANCEL·PAY_PROCESS_CANCELED) 중심으로 판별하고, 메시지는 "사용자…취소"일 때만 인정한다
-  function isUserCancelError(err) {
-    if (!err) return false;
-    const code = String(err.code || '');
-    if (code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED') return true;
-    const msg = String(err.message || '');
-    return /사용자.*취소/.test(msg);
-  }
-  async function startTossPayment() {
-    const pm = currentPayMethod();
-    try {
-      const TossPayments = await loadTossSdk();
-      let ck = store.get(TOSS_CUSTOMER_KEY, '');
-      if (!ck) { ck = 'sb-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); store.set(TOSS_CUSTOMER_KEY, ck); }
-      const payment = TossPayments(PAY_CONFIG.tossClientKey).payment({ customerKey: ck });
-      const base = location.origin + location.pathname;
-      const req = {
-        method: 'CARD',
-        amount: { currency: 'KRW', value: payOrder.amount },
-        orderId: payOrder.orderId,
-        orderName: payOrder.orderName,
-        successUrl: base + '?pay=success',
-        failUrl: base + '?pay=fail'
-      };
-      // v0.7.0: 토스페이·카카오페이는 v2 SDK 자체창(DIRECT + easyPay), 카드는 통합결제창(CARD)
-      if (pm.easyPay) {
-        try {
-          await payment.requestPayment(Object.assign({}, req, { card: { flowMode: 'DIRECT', easyPay: pm.easyPay } }));
-          return;
-        } catch (directErr) {
-          // v0.7.2: 사용자가 직접 취소한 경우(USER_CANCEL)에는 통합결제창을 다시 열지 않고 바깥 catch로 넘긴다
-          if (isUserCancelError(directErr)) throw directErr;
-          // 자체창을 열지 못하면(파라미터·계약 사유 등) 통합결제창으로 안전하게 대체한다
-          showToast(pm.label + ' 전용 창을 열지 못해 통합결제창으로 열어요.', 2600);
-        }
-      }
-      await payment.requestPayment(req);
-    } catch (e) {
-      // v0.7.3: 같은 페이지 안에서 취소(자체창 닫기·PC 통합결제창 닫기)돼도 pending 주문이 남지 않도록 best-effort로 cancel을 부른다.
-      // resetPayFlow가 payOrder를 null로 만들기 전에 orderId·email을 먼저 지역 변수로 복사한다.
-      const cancelOrderId = payOrder && payOrder.orderId ? String(payOrder.orderId) : '';
-      const cancelEmail = payOrder && payOrder.email ? String(payOrder.email) : '';
-      showToast(isUserCancelError(e) ? '결제를 취소했어요.' : '결제를 취소했거나 결제창을 열지 못했어요.', 3000);
-      if (cancelOrderId) {
-        try { payApi({ action: 'cancel', orderId: cancelOrderId, email: cancelEmail }).catch(function () {}); } catch (err) {}
-        try { store.sessSet(PAY_ORDER_KEY, ''); } catch (err) {}
-      }
-      resetPayFlow(true); // v0.7.2: startPay의 payBusy(true) 중에도 결제 폼으로 되돌린다
-    }
-  }
-
-  async function lookupOrder() {
-    const orderId = String(inLookupOrder ? inLookupOrder.value : '').trim();
-    const email = String(inLookupEmail ? inLookupEmail.value : '').trim();
-    if (!orderId || !email) {
-      if (lookupResult) { lookupResult.hidden = false; lookupResult.className = 'hint is-error'; lookupResult.textContent = '주문번호와 이메일을 모두 적어 주세요.'; }
-      return;
-    }
-    if (btnLookup) btnLookup.disabled = true;
-    if (lookupResult) { lookupResult.hidden = false; lookupResult.className = 'hint'; lookupResult.textContent = '주문을 찾는 중…'; }
-    try {
-      const r = await payApi({ action: 'lookup', orderId: orderId, email: email });
-      if (r.status === 200 && r.data && r.data.order) {
-        const o = r.data.order;
-        const st = orderStatusKo(o.status);
-        if (lookupResult) {
-          lookupResult.className = 'hint is-good';
-          lookupResult.textContent = '✅ ' + o.orderName + ' · ' + fmtNum(o.amount) + '원 · 상태: ' + st + ' · 주문번호 ' + o.orderId;
-        }
-      } else {
-        if (lookupResult) { lookupResult.className = 'hint is-error'; lookupResult.textContent = payErrText(r.data.error || 'not_found'); }
-      }
-    } catch (e) {
-      if (lookupResult) { lookupResult.className = 'hint is-error'; lookupResult.textContent = payErrText('network'); }
-    } finally {
-      if (btnLookup) btnLookup.disabled = false;
-    }
-  }
-
-  // 토스 결제창 리다이렉트(?pay=success|fail) 처리 — 작성 상태 복원 후 승인 확인/안내
-  function handlePayReturn() {
-    const q = new URLSearchParams(location.search);
-    const pay = q.get('pay');
-    if (!pay) return false;
-    restorePayDraft();
-    // v0.6.1: create 응답에서 저장해 둔 주문(상품명·금액·티어)이 있으면 그걸 쓴다 — 확인 중 화면 상품명이 틀리지 않게
-    let saved = null;
-    try { const raw = store.sess(PAY_ORDER_KEY); saved = raw ? JSON.parse(raw) : null; } catch (e) { saved = null; }
-    const tier = (saved && TIERS[saved.tier]) ? saved.tier : (TIERS[selTier] ? selTier : 'standard');
-    try { history.replaceState({}, '', location.pathname); } catch (e) {}
-    if (pay === 'success') {
-      const orderId = q.get('orderId') || '';
-      const paymentKey = q.get('paymentKey') || '';
-      const amount = Number(q.get('amount') || 0);
-      openModal(tier);
-      if (!orderId || !paymentKey) { showToast('결제 정보가 비어 있어 승인을 확인할 수 없어요.', 3200); return true; }
-      const sameOrder = !!(saved && saved.orderId === orderId);
-      const returnEmail = (sameOrder && saved.email) ? String(saved.email) : ((inPayEmail && inPayEmail.value ? String(inPayEmail.value).trim() : '') || store.get('sb_pay_email', ''));
-      payOrder = {
-        orderId: orderId,
-        amount: amount || (sameOrder ? Number(saved.amount) : 0),
-        orderName: (sameOrder && saved.orderName) ? saved.orderName : ((TIERS[tier] || TIERS.standard).name + ' AI 맞춤곡'),
-        tier: tier,
-        email: returnEmail
-      };
-      payPaymentKey = paymentKey;
-      showPayConfirm({ auto: true });
-      confirmPay();
-      return true;
-    }
-    openModal(tier);
-    // v0.7.2: 결제창 취소·실패로 돌아오면 남아 있는 pending 주문을 canceled로 정리한다(best-effort — 실패해도 화면 안내는 그대로)
-    const failedOrderId = q.get('orderId') || '';
-    if (failedOrderId) {
-      // v0.7.3: cancel은 email 필수 — 저장해 둔 주문(payOrder)의 이메일을 우선 쓰고, 없으면 입력값·저장 이메일로 보완한다
-      const email = (saved && saved.orderId === failedOrderId && saved.email)
-        ? String(saved.email)
-        : ((inPayEmail && inPayEmail.value ? String(inPayEmail.value).trim() : '') || store.get('sb_pay_email', ''));
-      try { payApi({ action: 'cancel', orderId: failedOrderId, email: email }).catch(function () {}); } catch (e) {}
-      try { store.sessSet(PAY_ORDER_KEY, ''); } catch (e) {}
-    }
-    const code = q.get('code') || '';
-    if (payNote) payNote.textContent = '결제가 취소되었거나 실패했어요' + (code ? ' (' + code + ')' : '') + '. 다시 시도해 주세요.';
-    showToast('결제가 취소되었거나 실패했어요.', 3000);
-    return true;
-  }
-
   /* ══════════════════════════════════════════════════════════════════
      v0.7.0 · 이용약관 · 개인정보 처리방침 · 제공·환불 안내 모달
      같은 페이지 안 모달로 열어 외부 .html 이동 없이 미니앱에서도 동작한다.
@@ -2338,7 +1827,7 @@
         if (pvBtn) { selectSample(pvBtn.dataset.samplePreview, { keepPreview: true }); openDemoCard(pvBtn.dataset.samplePreview, { fromSample: true }); }
       });
     }
-    // 유료 티어 선택 → 간편결제 모달
+    // 유료 티어 선택 → 스마트스토어 결제 모달
     if (tierPickList) {
       tierPickList.addEventListener('click', (e) => {
         const btn = e.target.closest('.tier-pick');
@@ -2351,34 +1840,17 @@
         if (btn) renderPayModal(btn.dataset.tier);
       });
     }
+    // v0.8.0: 1년 보관 연장(+2,900원) 체크박스 — 합계 금액을 즉시 다시 계산
+    if (chkExtraYear) {
+      chkExtraYear.addEventListener('change', () => {
+        if (chkExtraYear.disabled) return;
+        extraYearWanted = !!chkExtraYear.checked;
+        updatePayTotal();
+      });
+    }
     $('btn-open-upgrade').addEventListener('click', () => openModal('standard'));
     if (btnDemoCard) btnDemoCard.addEventListener('click', () => openDemoCard(S.song));
     if (btnDemoModal) btnDemoModal.addEventListener('click', () => openDemoCard(S.song));
-    if (btnPay) btnPay.addEventListener('click', startPay);
-    if (btnPayConfirm) btnPayConfirm.addEventListener('click', () => {
-      if (payBusy) return;
-      // v0.6.3: 결과가 정해진 실패 뒤에는 같은 주문으로 재시도하지 않고 결제 선택 단계로 되돌린다
-      // v0.7.1: lookup/mismatch는 버튼을 숨기고, rate_limited 쿨다운 중에는 클릭을 무시한다
-      if (payConfirmFailed) {
-        if (payConfirmKind === 'restart') { resetPayFlow(); return; }
-        if (payConfirmKind === 'lookup' || payConfirmKind === 'mismatch') return;
-        if (payConfirmCooldown > 0) return;
-      }
-      confirmPay();
-    });
-    if (btnPayCancel) btnPayCancel.addEventListener('click', () => { if (!payBusy) showPayStep('form'); });
-    if (btnCopyOrder) btnCopyOrder.addEventListener('click', async () => {
-      const oid = $('pay-done-order') ? $('pay-done-order').textContent : '';
-      if (!oid) return;
-      const ok = await copyText(oid);
-      showToast(ok ? '📋 주문번호를 복사했어요' : '주문번호를 길게 눌러 복사해 주세요', 2400);
-    });
-    if (btnLookup) btnLookup.addEventListener('click', lookupOrder);
-    if (inLookupOrder) inLookupOrder.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); lookupOrder(); } });
-    if (inLookupEmail) inLookupEmail.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); lookupOrder(); } });
-    if (inPayEmail) inPayEmail.addEventListener('input', () => {
-      if (hintPayEmail && hintPayEmail.classList.contains('is-error')) { hintPayEmail.classList.remove('is-error'); hintPayEmail.innerHTML = PAY_EMAIL_HINT; }
-    });
     modalUpgrade.addEventListener('click', (e) => {
       if (e.target.closest('[data-close]') || e.target === modalUpgrade) closeModal();
     });
@@ -2397,17 +1869,6 @@
       });
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && !modalLegal.hidden) closeLegal();
-      });
-    }
-    // v0.7.0: 결제수단 선택 (신용·체크카드 / 토스페이 / 카카오페이)
-    if (payMethodPick) {
-      payMethodPick.addEventListener('click', function (e) {
-        const btn = e.target.closest('.pay-method-opt');
-        if (!btn) return;
-        const id = btn.dataset.payMethod;
-        if (!PAY_METHODS[id] || id === payMethod) return;
-        payMethod = id;
-        renderPayMode();
       });
     }
     document.addEventListener('keydown', (e) => {
@@ -2959,7 +2420,9 @@
     // 샘플 곡 안내 (지금 흐르는 곡은 샘플 · 유료 AI 맞춤곡에서는 이름·사연이 가사에)
     const curSong = SONGS[payload.song] || SONGS.lover;
     if (celAiNote) {
-      if (curSong.sample) {
+      if (curSong.id === 'helium') {
+        celAiNote.innerHTML = '🎈 지금 흐르는 곡은 <b>헬륨가스 보컬 13초 미리듣기 샘플</b>이에요. 유료 <b>AI 맞춤곡</b>(라이트 2,900원부터)에서는 <b>“' + esc(R.call) + '”</b> 이름과 사연이 가사에 들어가요.';
+      } else if (curSong.sample) {
         celAiNote.innerHTML = '🎵 지금 흐르는 곡은 <b>샘플 곡</b>이에요. 유료 <b>AI 맞춤곡</b>에서는 <b>“' + esc(R.call) + '”</b> 이름과 사연이 가사에 들어가요. (생성형 AI 제작)';
       } else {
         celAiNote.textContent = '🎵 노래와 가사는 생성형 AI로 만든 템플릿이에요. 받는 사람 이름은 제목과 가사에 담겨요.';
@@ -3715,10 +3178,9 @@
     buildLoveFields();
     bindCreateEvents();
     bindReceiveEvents();
-    renderPayMode(); // 모달을 열기 전 랜딩 티어 안내(tiers-hint)도 모드에 맞게 맞춘다
+    renderPayModal('standard'); // v0.8.0: 모달을 열기 전 스마트스토어 링크·티어·합계를 미리 그려 둔다
     route();
     handleLegalHash(); // v0.7.0: #terms · #privacy · #refund 해시로 약관/정책 모달 바로 열기
-    handlePayReturn();
     window.addEventListener('hashchange', handleLegalHash);
     window.addEventListener('popstate', route);
   }

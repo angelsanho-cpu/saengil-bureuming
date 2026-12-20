@@ -1462,3 +1462,53 @@ body.clean-mode .back-chip-cel{display:none}
   .pay-method-opt{font-size:11px;min-height:54px}
   .legal-tab{font-size:10.5px}
 }
+
+/* ══════════════════════════════════════════════════════════
+   v0.8.0 · 스마트스토어 결제 모달 · 1년 보관 연장 · 헬륨가스 · 카톡 예약 매뉴얼
+   ══════════════════════════════════════════════════════════ */
+/* 헬륨가스 샘플 카드 */
+.sample-card-helium{border-color:#f3d9c0;background:linear-gradient(180deg,#fffdf6,#fff8ef)}
+.sample-rel-helium{color:#8a4a12;background:#ffe9c7}
+.sample-limit{grid-column:1/-1;margin:0;padding:8px 10px;border-radius:11px;background:#fff4e2;border:1px dashed #f0cfa0;font-size:11.5px;line-height:1.45;color:#7a5224}
+.sample-limit b{color:#8a4a12}
+.sample-foot-hint{margin-top:9px}
+.song-opt-helium{border-style:dashed}
+.song-paid{font-style:normal;font-size:9.5px;font-weight:800;color:#8a4a12;background:#ffe9c7;padding:2px 6px;border-radius:999px;margin-left:4px;white-space:nowrap}
+
+/* 카톡 생일 당일 예약 전송 30초 매뉴얼 */
+.kakao-manual{margin-top:12px;border-radius:15px;border:1.5px solid #f5e2b0;background:#fffdf3;overflow:hidden}
+.kakao-manual summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:8px 12px;font-size:12.5px;font-weight:800;color:#6a4a12;cursor:pointer}
+.kakao-manual summary::-webkit-details-marker{display:none}
+.kakao-manual[open] summary{border-bottom:1px dashed #ecd9a6}
+.kakao-manual-ico{flex:none;font-size:12px;color:#a38a82;transition:transform .15s}
+.kakao-manual[open] .kakao-manual-ico{transform:rotate(180deg)}
+.kakao-manual-steps{margin:10px 12px 6px;padding-left:18px;font-size:12px;line-height:1.65;color:#5f4740}
+.kakao-manual-steps li+li{margin-top:2px}
+.kakao-manual .hint{margin:0 12px 11px}
+
+/* 1년 보관 연장 체크박스 · 합계 · 스마트스토어 연결 */
+.pay-addon{display:flex;align-items:flex-start;gap:10px;margin:2px 0 10px;padding:12px 13px;border-radius:15px;border:1.5px solid #f3d9c0;background:linear-gradient(120deg,#fffdf6,#fff4e8);cursor:pointer}
+.pay-addon input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:#c2184a}
+.pay-addon-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pay-addon-txt b{font-size:13.5px;font-weight:800;color:#4a2c22}
+.pay-addon-txt b em{font-style:normal;font-size:12px;font-weight:800;color:#c2184a;margin-left:3px}
+.pay-addon-txt small{font-size:11.5px;line-height:1.45;color:#8a6a62}
+.pay-addon.is-locked{background:#f7f2ee;border-color:#e8d9cf;cursor:default;opacity:.92}
+.pay-addon.is-locked input{accent-color:#a38a82}
+.pay-total{margin:0 0 12px;padding:12px 14px;border-radius:15px;background:#2a1512;color:#fff7ef}
+.pay-total-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.pay-total-k{font-size:12.5px;font-weight:700;color:rgba(255,244,232,.78)}
+.pay-total-v{font-size:21px;font-weight:800;letter-spacing:-.02em;color:#ffd166;font-variant-numeric:tabular-nums}
+.pay-total-detail{margin:4px 0 0;font-size:11px;line-height:1.45;color:rgba(255,244,232,.68)}
+.pay-smartstore{margin:0 0 12px;padding:12px 13px;border-radius:16px;background:#f4fbf4;border:1.5px solid #cfe6c4}
+.pay-delivery{margin:0 0 10px;font-size:12.5px;font-weight:700;line-height:1.5;color:#2f5a24}
+.btn-smartstore{width:100%;height:52px;border-radius:15px;background:#03c75a;color:#fff;font-size:15.5px;font-weight:800;box-shadow:0 10px 22px -12px rgba(3,150,75,.75)}
+.pay-store-hint{margin-top:8px;color:#6b7a64}
+.pay-store-hint b{color:#2f5a24}
+
+/* 조그맣고 단정한 하단 링크 · 고객센터 메일 */
+.foot-contact{margin:0 0 3px;font-size:11px;color:#9a827a}
+.foot-contact a{color:#8a736c;text-decoration:underline;text-underline-offset:2px}
+.footer .foot-legal-links{margin:0 0 4px;gap:0 2px}
+.footer .foot-legal-btn{min-height:36px;padding:0 4px;font-size:10.5px;font-weight:600;color:#a38a82;text-decoration:none;opacity:.9}
+.footer .foot-legal-sep{color:#c9b6ae;font-size:10px}

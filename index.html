@@ -2,10 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://js.tosspayments.com; style-src 'self'; img-src 'self' data: blob: https://mxeximgvzodeconahsyr.supabase.co; media-src 'self' data: blob:; font-src 'self'; frame-src https://*.tosspayments.com; connect-src 'self' https://mxeximgvzodeconahsyr.supabase.co https://*.tosspayments.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://mxeximgvzodeconahsyr.supabase.co; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://mxeximgvzodeconahsyr.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#c2184a">
-<meta name="description" content="이름과 사연을 넣으면 세상에 하나뿐인 생일 노래가 도착합니다. 완성곡 샘플 3곡을 로그인 없이 먼저 들어보고, 카톡 링크 한 번으로 열리는 생일 노래 카드 — 생일부르밍.">
+<meta name="description" content="이름과 사연을 넣으면 세상에 하나뿐인 생일 노래가 도착합니다. 완성곡 샘플과 헬륨가스 보컬을 로그인 없이 먼저 들어보고, 카톡 링크 한 번으로 열리는 생일 노래 카드 — 생일부르밍.">
 <title>생일부르밍 · AI 맞춤 생일 노래 카드</title>
 <link rel="canonical" href="https://angelsanho-cpu.github.io/saengil-bureuming/">
 <meta property="og:type" content="website">
@@ -28,7 +28,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름과 사연을 넣으면 AI 맞춤 생일 노래와 케이크 카드가 카톡 링크로 도착하는 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"2900","priceCurrency":"KRW"}}</script>
 </head>
 <body>
@@ -50,14 +50,14 @@
     <section class="hero">
       <p class="eyebrow"><span class="eyebrow-dot"></span>그 사람만을 위해 부르는 생일 노래</p>
       <h1>이름과 사연을 넣으면,<br><span class="txt-grad">세상에 하나뿐인<br>AI 생일 노래</span>가 도착해요</h1>
-      <p class="hero-sub">먼저 <b>완성곡 샘플 3곡</b>을 로그인·결제 없이 바로 들어보세요. 받는 사람은 앱 설치 없이 <b>한 번 탭</b>으로 노래·케이크·편지를 만나요.</p>
+      <p class="hero-sub">먼저 <b>완성곡 샘플 3곡 + 🎈헬륨가스 버전</b>을 로그인·결제 없이 바로 들어보세요. 받는 사람은 앱 설치 없이 <b>한 번 탭</b>으로 노래·케이크·편지를 만나요.</p>
     </section>
 
-    <!-- 샘플 미리듣기 (로그인·결제 없이 3곡 바로 듣기) -->
+    <!-- 샘플 미리듣기 (로그인·결제 없이 샘플 3곡 + 헬륨가스 13초 미리듣기) -->
     <section class="panel sample-panel" id="sample-panel" aria-labelledby="sample-title">
       <div class="sample-head">
         <h2 class="sec-title" id="sample-title">🎧 완성곡 샘플 미리듣기 <span class="sample-free">무료</span></h2>
-        <p class="hint">실제 AI 보컬로 만든 완성곡이에요. 누르면 <b>바로 보컬부터</b> 시작돼요 · 전곡 50초 · 로그인 없이 재생</p>
+        <p class="hint">실제 AI 보컬로 만든 완성곡 3곡(50초)과 <b>🎈 헬륨가스 버전(13초 미리듣기)</b>이에요. 누르면 <b>바로 보컬부터</b> 시작돼요 · 로그인 없이 재생</p>
       </div>
       <div class="sample-list" id="sample-list">
         <article class="sample-card" data-sample="friend">
@@ -96,7 +96,21 @@
           </div>
           <button class="sample-card-preview" type="button" data-sample-preview="lover">🎬 이 곡으로 카드 보기 →</button>
         </article>
+        <article class="sample-card sample-card-helium" data-sample="helium">
+          <button class="sample-play" type="button" data-sample-play="helium" aria-label="헬륨가스 버전 샘플곡 재생">
+            <span class="sample-play-ico" data-sample-ico="helium" aria-hidden="true">▶</span>
+          </button>
+          <div class="sample-meta">
+            <div class="sample-title"><span class="sample-rel sample-rel-helium">🎈 헬륨가스</span><b>하이톤 헬륨 보컬</b></div>
+            <p class="sample-quote">“지민아 오늘 네 날이야” (헬륨 ver.)</p>
+            <div class="sample-prog" id="sample-prog-helium" data-sample-seek="helium" role="slider" tabindex="0" aria-label="헬륨가스 버전 샘플곡 재생 위치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-sample-bar="helium"></span></div>
+            <div class="sample-sub"><span data-sample-time="helium">0:00 / 0:13</span><span class="sample-tag">미리듣기 13초</span></div>
+          </div>
+          <p class="sample-limit">🔒 무료는 13초 미리듣기만 · 실제 이름·사연 맞춤 제작은 <b>라이트(2,900원)부터 전 유료 티어</b>에서 고를 수 있어요</p>
+          <button class="sample-card-preview" type="button" data-sample-preview="helium">🎬 이 곡으로 카드 보기 →</button>
+        </article>
       </div>
+      <p class="hint sample-foot-hint">🎈 헬륨가스 목소리는 원곡을 템포 그대로 두고 피치·포먼트를 올려 만든 미리듣기용 샘플이에요.</p>
     </section>
 
     <!-- 실시간 카드 미리보기 + 미리듣기 -->
@@ -176,7 +190,7 @@
       </div>
     </section>
 
-    <!-- 노래 분위기 선택 (샘플 3곡) -->
+    <!-- 노래 분위기 선택 (샘플 3곡 + 헬륨가스) -->
     <section class="panel">
       <h2 class="sec-title">🎵 노래 분위기 고르기</h2>
       <div class="song-list" id="song-list">
@@ -204,8 +218,16 @@
           </span>
           <span class="song-play" data-role="song-toggle" aria-hidden="true">▶</span>
         </button>
+        <button class="song-opt song-opt-helium" type="button" data-song="helium">
+          <span class="song-ico">🎈</span>
+          <span class="song-meta">
+            <b>헬륨가스 버전 · 하이톤 헬륨 보컬 <em class="song-paid">유료부터</em></b>
+            <small>“지민아 오늘 네 날이야” — 웃음 터지는 헬륨가스 목소리 · 무료는 13초 미리듣기</small>
+          </span>
+          <span class="song-play" data-role="song-toggle" aria-hidden="true">▶</span>
+        </button>
       </div>
-      <p class="hint song-hint">곡을 누르면 선택되고 <b>바로 미리듣기</b>가 시작돼요. 지금은 이 샘플 곡으로 카드가 완성되고, 정식 오픈하면 같은 분위기로 <b>AI 맞춤곡</b>을 만들어 드려요.</p>
+      <p class="hint song-hint">곡을 누르면 선택되고 <b>바로 미리듣기</b>가 시작돼요. 🎈 헬륨가스 버전은 무료로 <b>13초 미리듣기</b>만 열려 있고, 이름·사연이 들어간 헬륨가스 맞춤 제작은 <b>라이트(2,900원)부터 모든 유료 티어</b>에서 고를 수 있어요. 지금은 이 샘플 곡으로 카드가 완성되고, 정식 오픈하면 같은 분위기로 <b>AI 맞춤곡</b>을 만들어 드려요.</p>
     </section>
 
     <!-- 테마 선택 -->
@@ -306,6 +328,17 @@
       <p class="hint link-guard" id="link-guard" hidden></p>
       <button class="btn btn-kakao" id="btn-share" type="button">💬 카톡·링크로 공유하기</button>
       <a class="btn btn-ghost" id="btn-open-link" href="#" target="_blank" rel="noopener">받는 사람 화면 미리보기 →</a>
+      <details class="kakao-manual" id="kakao-manual">
+        <summary><span>💬 카톡으로 생일 당일 예약 전송하는 법 (30초 매뉴얼)</span><span class="kakao-manual-ico" aria-hidden="true">▾</span></summary>
+        <ol class="kakao-manual-steps">
+          <li>위 <b>복사</b> 버튼을 눌러 선물 링크를 복사해요.</li>
+          <li>휴대폰 카카오톡에서 생일 주인공과의 채팅방을 열어요.</li>
+          <li>채팅방 오른쪽 아래 <b>＋</b> → <b>예약 메시지</b>를 눌러요.</li>
+          <li>보낼 <b>날짜·시간</b>을 생일 당일에 맞춰 설정해요.</li>
+          <li>복사해 둔 <b>카드 링크를 붙여넣고</b> 예약 전송을 누르면 끝!</li>
+        </ol>
+        <p class="hint">💡 생일 당일 0시(자정)에 도착하게 미리 걸어 둘 수 있어요. PC 카카오톡에는 예약 메시지 메뉴가 없을 수 있으니 휴대폰 카카오톡 앱에서 설정해 주세요. 자동 알림톡 발송은 지원하지 않아요.</p>
+      </details>
     </section>
 
     <!-- 유료 티어 & 간편결제 -->
@@ -317,21 +350,21 @@
         <button class="tier-pick" type="button" data-tier="light">
           <span class="tier-pick-head"><b>라이트</b><span class="tier-pick-price">2,900원</span></span>
           <span class="tier-pick-desc">AI 맞춤곡 1곡 + 사연 1줄</span>
-          <span class="tier-pick-go">간편결제로 만들기 →</span>
+          <span class="tier-pick-go">티어 고르고 주문하기 →</span>
         </button>
         <button class="tier-pick is-hot" type="button" data-tier="standard">
           <span class="tier-badge">⭐ 추천</span>
           <span class="tier-pick-head"><b>스탠다드</b><span class="tier-pick-price">4,900원</span></span>
           <span class="tier-pick-desc">AI 2안 중 택1 + 사연 3줄 + 사진</span>
-          <span class="tier-pick-go">간편결제로 만들기 →</span>
+          <span class="tier-pick-go">티어 고르고 주문하기 →</span>
         </button>
         <button class="tier-pick" type="button" data-tier="premium">
           <span class="tier-pick-head"><b>프리미엄</b><span class="tier-pick-price">9,900원</span></span>
           <span class="tier-pick-desc">재생성 3회 + MP3 다운로드 + 영구 보관</span>
-          <span class="tier-pick-go">간편결제로 만들기 →</span>
+          <span class="tier-pick-go">티어 고르고 주문하기 →</span>
         </button>
       </div>
-      <p class="hint tiers-hint" id="tiers-hint">티어를 누르면 <b>결제·주문</b> 안내가 열려요. 지금은 <b>테스트 결제 모드</b>라 실제 카드 청구 없이 주문 생성·승인·내 주문 찾기까지 미리 체험할 수 있어요.</p>
+      <p class="hint tiers-hint" id="tiers-hint">티어를 누르면 <b>스마트스토어 주문</b> 안내가 열려요. 기본 보관은 90일이고, <b>1년 보관 연장(+2,900원)</b>을 고르거나 <b>프리미엄(영구 보관 포함)</b>으로 업그레이드할 수 있어요.</p>
     </section>
 
     <!-- 구매 전 카드 연출 체험 -->
@@ -343,7 +376,8 @@
 
     <footer class="footer">
       <p class="foot-ai">🎵 생일부르밍의 노래와 가사는 <b>생성형 AI</b>로 만든 거예요. 지금은 샘플 곡으로 카드가 완성되고, 유료 AI 맞춤곡에서는 받는 사람의 이름과 사연이 가사에 담겨요.</p>
-      <p class="foot-privacy">🔒 카드 내용과 사진은 짧은 링크를 위해 서버에 저장되고 90일 뒤 자동으로 지워져요. 링크를 가진 사람만 볼 수 있어요.</p>
+      <p class="foot-privacy">🔒 카드 내용과 사진은 짧은 링크를 위해 서버에 저장되고 기본 90일 뒤 자동으로 지워져요. 1년 보관 연장(+2,900원) 또는 프리미엄(영구 보관)을 고를 수 있어요. 링크를 가진 사람만 볼 수 있어요.</p>
+      <p class="foot-contact">고객센터 · <a href="mailto:angelsanho@gmail.com">angelsanho@gmail.com</a></p>
       <nav class="foot-legal-links" aria-label="약관 및 정책">
         <button class="foot-legal-btn" type="button" data-legal="terms">이용약관</button>
         <span class="foot-legal-sep" aria-hidden="true">·</span>
@@ -351,12 +385,6 @@
         <span class="foot-legal-sep" aria-hidden="true">·</span>
         <button class="foot-legal-btn" type="button" data-legal="refund">제공·환불 안내</button>
       </nav>
-      <div class="foot-biz" aria-label="사업자 정보">
-        <p><span class="foot-biz-k">상호명</span> 감성약국 <span class="foot-biz-sep" aria-hidden="true">|</span> <span class="foot-biz-k">대표자명</span> 최산호</p>
-        <p><span class="foot-biz-k">사업자등록번호</span> 452-02-03691</p>
-        <p><span class="foot-biz-k">사업장 주소</span> 인천광역시 연수구 랜드마크로 68, 301동 2층 254호 (송도동, 랜드마크시티센트럴더샵)</p>
-        <p><span class="foot-biz-k">고객센터</span> <a href="tel:0328317579">032-831-7579</a> <span class="foot-biz-sep" aria-hidden="true">·</span> <a href="mailto:angelsanho@gmail.com">angelsanho@gmail.com</a></p>
-      </div>
       <p class="foot-copy">© 2026 생일부르밍</p>
     </footer>
   </main>
@@ -708,12 +736,12 @@
 
 </div>
 
-<!-- ═══════════════ 유료 티어 · 간편결제 안내 모달 ═══════════════ -->
+<!-- ═══════════════ v0.8.0 · 유료 티어 · 스마트스토어 결제 안내 모달 ═══════════════ -->
 <div class="modal" id="modal-upgrade" hidden>
   <div class="modal-backdrop" data-close="modal-upgrade"></div>
   <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="up-modal-title">
     <button class="modal-close" type="button" data-close="modal-upgrade" aria-label="닫기">×</button>
-    <p class="modal-eyebrow" id="pay-eyebrow">🧪 테스트 결제 · 실제 청구되지 않아요</p>
+    <p class="modal-eyebrow" id="pay-eyebrow">🛒 네이버 스마트스토어 결제</p>
     <h2 class="modal-title" id="up-modal-title">스탠다드 <span class="pay-tier-price">4,900원</span></h2>
     <div class="pay-tier-tabs" id="pay-tier-tabs" role="group" aria-label="티어 선택">
       <button class="pay-tier-tab" type="button" data-tier="light" aria-pressed="false">라이트</button>
@@ -722,84 +750,44 @@
     </div>
     <ul class="pay-feature-list" id="pay-tier-summary"></ul>
     <p class="pay-tier-note" id="pay-tier-note"></p>
-    <ul class="pay-policy" id="pay-policy" aria-label="결제 전 안내">
-      <li>⏱️ 만드는 시간: 결제 후 약 30~90초</li>
+
+    <!-- 1년 보관 연장 add-on (프리미엄은 영구 보관 기본 포함 → 비활성·기본 체크) -->
+    <label class="pay-addon" id="pay-addon-box" for="chk-extra-year">
+      <input type="checkbox" id="chk-extra-year">
+      <span class="pay-addon-txt">
+        <b>1년 보관 연장 <em>+2,900원</em></b>
+        <small id="pay-addon-desc">기본 90일 보관 → 1년으로 연장 · 90일 뒤에도 계속 열려요. 영구 보관은 프리미엄에 기본 포함돼 있어요.</small>
+      </span>
+    </label>
+
+    <!-- 합계 금액 (티어 + 1년 보관 연장 한눈에 계산) -->
+    <div class="pay-total" id="pay-total" aria-live="polite">
+      <div class="pay-total-row">
+        <span class="pay-total-k">총 결제 금액</span>
+        <span class="pay-total-v" id="pay-total-amount">4,900원</span>
+      </div>
+      <p class="pay-total-detail" id="pay-total-detail">스탠다드 4,900원 · 기본 90일 보관</p>
+    </div>
+
+    <ul class="pay-policy" id="pay-policy" aria-label="주문 전 안내">
+      <li>⏱️ 스마트스토어 결제 후 24시간 이내로 전달해 드려요</li>
+      <li>💬 급하시면 네이버 톡톡으로 문의 시 평균 1시간 이내로 받아보실 수 있어요</li>
       <li>🔁 이름 발음이 틀리거나 가사가 빠지면 1회 무료로 다시 만들어요</li>
       <li>💯 생성에 실패하면 100% 자동 환불돼요</li>
       <li>📄 완성된 뒤 단순 변심 환불은 어려워요 (디지털 맞춤 상품)</li>
     </ul>
     <p class="modal-desc" id="up-modal-personal">이름 · 생일(월·일) · 사연을 적으면, 그 내용이 AI 맞춤곡의 실제 보컬 가사에 들어가요.</p>
 
-    <!-- 1단계: 주문 준비 -->
-    <div id="pay-form-step">
-      <div class="notify-box">
-        <label class="lbl" for="in-pay-email">🧾 주문 확인·곡 전달 이메일 <span class="pay-req">필수</span></label>
-        <input id="in-pay-email" type="email" inputmode="email" placeholder="이메일 주소" autocomplete="email" required aria-required="true">
-        <p class="hint" id="hint-pay-email">결제 뒤 <b>주문번호+이메일</b>로 내 주문 찾기에서 다시 확인할 수 있어요. 입력한 이메일은 주문 확인과 곡 전달에만 써요.</p>
-      </div>
-      <div class="pay-method-head">
-        <span class="lbl">💳 결제수단</span>
-        <span class="pay-method-hint">원하는 수단을 골라 주세요</span>
-      </div>
-      <div class="pay-method-pick" id="pay-method-pick" role="radiogroup" aria-label="결제수단 선택">
-        <button class="pay-method-opt is-on" type="button" role="radio" data-pay-method="card" aria-checked="true">
-          <span class="pm-ico" aria-hidden="true">💳</span><span class="pm-name">신용·체크카드</span>
-        </button>
-        <button class="pay-method-opt" type="button" role="radio" data-pay-method="tosspay" aria-checked="false">
-          <span class="pm-ico" aria-hidden="true">💙</span><span class="pm-name">토스페이</span>
-        </button>
-        <button class="pay-method-opt" type="button" role="radio" data-pay-method="kakaopay" aria-checked="false">
-          <span class="pm-ico" aria-hidden="true">💛</span><span class="pm-name">카카오페이</span>
-        </button>
-      </div>
-      <div class="pay-methods" id="pay-methods">
-        <button class="pay-btn pay-test" id="btn-pay" type="button">🧪 테스트 결제 진행하기 <span class="pay-soon">실제 청구 없음</span></button>
-      </div>
-      <p class="pay-note" id="pay-note">지금은 <b>테스트 결제 모드</b>예요. 주문은 실제로 만들어지고 서버가 금액과 상태를 검증하지만, <b>카드 청구는 일어나지 않아요</b>. 실제 토스페이 결제는 PG 가입·키 등록 뒤 열려요.</p>
+    <!-- 스마트스토어 결제 연결 -->
+    <div class="pay-smartstore">
+      <p class="pay-delivery" id="pay-delivery">스마트스토어 결제 후 24시간 이내로 전달해 드려요. 급하시면 네이버 톡톡으로 문의 시 평균 1시간 이내로 받아보실 수 있어요!</p>
+      <a class="btn btn-smartstore" id="btn-smartstore" href="https://smartstore.naver.com/mingmiracleyaksa" target="_blank" rel="noopener">🛒 스마트스토어에서 결제하기 →</a>
+      <p class="hint pay-store-hint" id="pay-store-hint">스마트스토어에서 티어와 1년 보관 연장을 선택해 결제해 주세요. 생일부르밍 전용 상품이 등록되면 이 버튼이 바로 상품 페이지로 연결돼요. (문의: angelsanho@gmail.com)</p>
     </div>
-
-    <!-- 2단계: 테스트 결제 확인 -->
-    <section class="pay-step" id="pay-confirm-step" hidden aria-live="polite">
-      <p class="pay-step-badge" id="pay-confirm-badge">🧪 테스트 결제 · 실제 청구되지 않아요</p>
-      <dl class="pay-step-list">
-        <div><dt>주문번호</dt><dd id="pay-confirm-order"></dd></div>
-        <div><dt>상품</dt><dd id="pay-confirm-item"></dd></div>
-        <div><dt>결제 금액</dt><dd id="pay-confirm-amount"></dd></div>
-      </dl>
-      <p class="hint" id="pay-confirm-hint">아래 버튼을 누르면 서버가 주문 금액을 다시 확인한 뒤 <b>테스트 결제 승인</b>으로 상태를 바꿔요. 실제 카드 청구는 없어요.</p>
-      <button class="btn btn-primary btn-lg" id="btn-pay-confirm" type="button">🧪 테스트 결제 승인하기</button>
-      <button class="btn btn-ghost" id="btn-pay-cancel" type="button">취소하고 돌아가기</button>
-    </section>
-
-    <!-- 3단계: 완료 -->
-    <section class="pay-step" id="pay-done-step" hidden aria-live="polite">
-      <p class="pay-step-badge pay-step-ok" id="pay-done-badge">✅ 주문 접수 완료 · 테스트 결제</p>
-      <p class="pay-done-title">결제가 완료됐어요</p>
-      <dl class="pay-step-list">
-        <div><dt>주문번호</dt><dd id="pay-done-order"></dd></div>
-        <div><dt>상품</dt><dd id="pay-done-item"></dd></div>
-        <div><dt>결제 금액</dt><dd id="pay-done-amount"></dd></div>
-        <div><dt>주문 상태</dt><dd id="pay-done-status"></dd></div>
-      </dl>
-      <p class="hint" id="pay-done-next">곡 생성은 정식 오픈 때 열려요. 주문번호를 복사해 두세요.</p>
-      <p class="hint" id="pay-done-hint">🧪 <b>테스트 결제</b>라 실제 카드 청구는 없었어요. 주문번호와 이메일로 <b>내 주문 찾기</b>에서 다시 확인할 수 있어요.</p>
-      <button class="btn btn-copy" id="btn-copy-order" type="button">📋 주문번호 복사</button>
-    </section>
-
-    <!-- 내 주문 찾기 -->
-    <details class="order-lookup" id="order-lookup">
-      <summary>🔎 내 주문 찾기 <small>주문번호 + 이메일</small></summary>
-      <div class="lookup-fields">
-        <input id="in-lookup-order" type="text" autocomplete="off" placeholder="주문번호 (sb…)" aria-label="주문번호">
-        <input id="in-lookup-email" type="email" inputmode="email" autocomplete="email" placeholder="결제 때 적은 이메일" aria-label="이메일">
-        <button class="btn btn-notify" id="btn-lookup" type="button">주문 찾기</button>
-      </div>
-      <p class="hint" id="lookup-result" hidden></p>
-    </details>
 
     <button class="btn btn-demo-modal" id="btn-demo-modal" type="button">🎬 샘플 곡으로 카드 미리보기</button>
     <button class="btn btn-ghost" type="button" data-close="modal-upgrade">닫기</button>
-    <p class="modal-fine" id="pay-fine">AI 맞춤곡은 생성형 AI가 가사와 보컬을 만들며, 이름 발음이 틀리거나 가사가 빠지면 1회 무료로 다시 만들어 드려요. 지금은 테스트 결제 단계라 실제 카드 청구·곡 생성은 이뤄지지 않아요.</p>
+    <p class="modal-fine" id="pay-fine">AI 맞춤곡은 생성형 AI가 가사와 보컬을 만들며, 이름 발음이 틀리거나 가사가 빠지면 1회 무료로 다시 만들어 드려요. 🎈 헬륨가스 버전은 라이트(2,900원)부터 모든 유료 티어에서 고를 수 있어요.</p>
   </div>
 </div>
 
@@ -808,7 +796,7 @@
   <div class="modal-backdrop" data-close="modal-legal"></div>
   <div class="modal-sheet legal-sheet" role="dialog" aria-modal="true" aria-labelledby="legal-title">
     <button class="modal-close" type="button" data-close="modal-legal" aria-label="닫기">×</button>
-    <p class="modal-eyebrow">생일부르밍 · 감성약국</p>
+    <p class="modal-eyebrow">생일부르밍</p>
     <h2 class="modal-title" id="legal-title">이용약관</h2>
     <div class="legal-tabs" id="legal-tabs" role="tablist" aria-label="약관 및 안내 선택">
       <button class="legal-tab is-on" type="button" role="tab" data-legal-tab="terms" aria-selected="true" aria-controls="legal-terms">이용약관</button>
@@ -819,16 +807,18 @@
     <!-- 이용약관 -->
     <article class="legal-body" id="legal-terms" data-legal-panel="terms" role="tabpanel">
       <h3>제1조 (목적)</h3>
-      <p>본 약관은 감성약국(이하 “회사”)이 운영하는 생일부르밍 서비스(이하 “서비스”)의 이용 조건과 절차, 회사와 이용자의 권리·의무를 정하는 것을 목적으로 합니다.</p>
+      <p>본 약관은 생일부르밍 서비스(이하 “서비스”)의 이용 조건과 절차, 운영자와 이용자의 권리·의무를 정하는 것을 목적으로 합니다.</p>
       <h3>제2조 (서비스의 내용)</h3>
-      <p>회사는 받는 사람의 이름과 사연을 바탕으로 AI가 만든 맞춤 생일 노래와 축하 웹카드를 제작·전달하는 디지털 콘텐츠 서비스를 제공합니다. 결과물은 링크로 전달되는 비실물 콘텐츠입니다.</p>
+      <p>운영자는 받는 사람의 이름과 사연을 바탕으로 AI가 만든 맞춤 생일 노래와 축하 웹카드를 제작·전달하는 디지털 콘텐츠 서비스를 제공합니다. 결과물은 링크로 전달되는 비실물 콘텐츠입니다.</p>
       <h3>제3조 (티어 및 가격)</h3>
-      <p>유료 티어와 가격은 아래와 같으며, 모든 금액은 부가세 포함입니다. 티어별 구성은 결제 화면에 표시합니다.</p>
+      <p>유료 티어와 가격은 아래와 같으며, 모든 금액은 부가세 포함입니다. 티어별 구성과 결제는 네이버 스마트스토어 상품 페이지에서 확인·진행합니다.</p>
       <ul>
         <li>라이트: 2,900원</li>
         <li>스탠다드: 4,900원</li>
-        <li>프리미엄: 9,900원</li>
+        <li>프리미엄: 9,900원 (영구 보관 포함)</li>
+        <li>1년 보관 연장(라이트·스탠다드 선택): +2,900원</li>
       </ul>
+      <p>결제는 네이버 스마트스토어를 통해 이루어지며, 스마트스토어 결제 후 24시간 이내로 전달됩니다. 급하시면 네이버 톡톡으로 문의 시 평균 1시간 이내로 받아보실 수 있습니다.</p>
       <h3>제4조 (이용자의 의무)</h3>
       <ul>
         <li>본인 또는 정당한 권리를 가진 사람의 정보·사진만 입력하고, 타인의 초상권·저작권을 침해하지 않아야 합니다.</li>
@@ -838,56 +828,49 @@
       <h3>제5조 (면책)</h3>
       <ul>
         <li>AI가 생성하는 노래와 가사는 매번 같은 결과가 나오지 않을 수 있으며, 화면에 안내한 범위 안에서 재생성으로 보완합니다.</li>
-        <li>천재지변, 통신 장애, 결제사·통신사 사정 등 회사의 귀책 사유가 없는 경우 서비스 제공이 일시 중단될 수 있습니다.</li>
-        <li>받는 사람이 선물 링크를 열람 권한이 없는 제3자에게 공유해 발생하는 문제에 대해서는 회사가 책임지지 않습니다.</li>
+        <li>천재지변, 통신 장애, 결제사·통신사 사정 등 운영자의 귀책 사유가 없는 경우 서비스 제공이 일시 중단될 수 있습니다.</li>
+        <li>받는 사람이 선물 링크를 열람 권한이 없는 제3자에게 공유해 발생하는 문제에 대해서는 운영자가 책임지지 않습니다.</li>
       </ul>
-      <h3>제6조 (사업자 및 문의처)</h3>
+      <h3>제6조 (문의처)</h3>
       <ul>
-        <li>상호명: 감성약국</li>
-        <li>대표자명: 최산호</li>
-        <li>사업자등록번호: 452-02-03691</li>
-        <li>사업장 주소: 인천광역시 연수구 랜드마크로 68, 301동 2층 254호 (송도동, 랜드마크시티센트럴더샵)</li>
-        <li>고객센터: 032-831-7579</li>
-        <li>이메일: angelsanho@gmail.com</li>
+        <li>고객센터: angelsanho@gmail.com (네이버 톡톡 문의 가능)</li>
       </ul>
-      <p class="legal-note">시행일: 2026년 12월 20일</p>
+      <p class="legal-note">시행일: 2026년 12월 21일</p>
     </article>
 
     <!-- 개인정보 처리방침 -->
     <article class="legal-body" id="legal-privacy" data-legal-panel="privacy" role="tabpanel" hidden>
-      <p class="legal-lead">감성약국은 생일부르밍 서비스 제공에 필요한 최소한의 정보만 수집하며, 아래 목적 범위에서만 이용합니다.</p>
+      <p class="legal-lead">생일부르밍은 서비스 제공에 필요한 최소한의 정보만 수집하며, 아래 목적 범위에서만 이용합니다.</p>
       <h3>1. 수집하는 항목</h3>
       <ul>
-        <li>주문 확인·곡 전달용 이메일</li>
-        <li>결제·주문 기록: 주문번호(orderId), 결제 키(paymentKey), 결제 수단·금액</li>
         <li>카드 제작 시 입력한 받는 사람 이름·생일(월·일)·사연·사진, 카드 삭제 토큰(서버에는 해시로 저장)</li>
         <li>요청 횟수 제한용 IP 해시(2일 보관)</li>
-        <li>브라우저 저장 토스 customerKey(결제창 고객 식별용)</li>
+        <li>고객 문의 시 이메일 주소와 문의 내용</li>
+        <li>주문 확인 시 스마트스토어 주문번호·결제 금액(결제 정보는 네이버 스마트스토어에서 처리)</li>
       </ul>
       <h3>2. 이용 목적</h3>
       <ul>
         <li>주문 확인·곡 전달</li>
-        <li>내 주문 찾기</li>
         <li>고객 문의(CS) 및 환불 처리</li>
         <li>카드 링크 열람</li>
       </ul>
       <h3>3. 보관 기간</h3>
       <ul>
-        <li>카드·사연·사진: 생성일로부터 90일 보관 (기존 1년 보관 정책이 적용된 카드는 1년)</li>
+        <li>카드·사연·사진: 생성일로부터 90일 보관 (1년 보관 연장을 구매한 카드는 1년, 프리미엄 카드는 영구 보관 · 기존 1년 보관 정책이 적용된 카드는 1년)</li>
         <li>주문·결제 및 소비자 불만 기록: 「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 5년(분쟁 처리 3년) 보관</li>
       </ul>
       <h3>4. 결제 처리</h3>
-      <p>결제는 토스페이먼츠를 통해 처리되며, 결제 승인을 위해 결제 정보가 토스페이먼츠에 전달됩니다.</p>
+      <p>결제는 네이버 스마트스토어를 통해 처리되며, 결제 정보는 네이버의 개인정보 처리방침에 따라 처리됩니다.</p>
       <h3>5. 개인정보 처리 위탁</h3>
       <ul>
-        <li>Supabase Inc. — 서버 운영 및 데이터 저장(카드·사진·주문 정보)</li>
+        <li>Supabase Inc. — 서버 운영 및 데이터 저장(카드·사진)</li>
+        <li>네이버 주식회사 — 스마트스토어 결제·주문 처리</li>
       </ul>
       <h3>6. 개인정보 보호책임자</h3>
-      <p>개인정보 보호책임자: 최산호 (angelsanho@gmail.com)</p>
+      <p>개인정보 보호책임자 이메일: angelsanho@gmail.com</p>
       <h3>7. 문의·삭제 요청</h3>
       <p>수집한 정보의 열람·정정·삭제를 원하시면 아래로 연락해 주세요.</p>
       <ul>
-        <li>전화: 032-831-7579</li>
         <li>이메일: angelsanho@gmail.com</li>
       </ul>
     </article>
@@ -897,7 +880,7 @@
       <h3>상품 형태</h3>
       <p>비실물 디지털 맞춤 콘텐츠 (AI 맞춤 생일 노래 및 축하 웹카드)</p>
       <h3>제공 기간</h3>
-      <p>결제 완료 후 약 30~90초 이내 제공됩니다. (정식 오픈 후 즉시 생성·전달)</p>
+      <p>스마트스토어 결제 후 24시간 이내로 전달됩니다. 급하시면 네이버 톡톡으로 문의 시 평균 1시간 이내로 받아보실 수 있어요. 카드 기본 보관은 90일이며, 1년 보관 연장(+2,900원) 또는 프리미엄(영구 보관)을 선택할 수 있습니다.</p>
       <h3>환불·재생성 정책</h3>
       <ul>
         <li>생성 실패 시: 100% 자동 전액 환불</li>
@@ -905,7 +888,7 @@
         <li>디지털 맞춤 콘텐츠가 완성·전달된 이후에는 단순 변심에 의한 청약철회·환불이 제한됩니다. (전자상거래법 제17조 제2항 제5호 고지)</li>
       </ul>
       <h3>문의처</h3>
-      <p>감성약국 · 고객센터 032-831-7579 · angelsanho@gmail.com</p>
+      <p>고객센터 · angelsanho@gmail.com</p>
     </article>
 
     <button class="btn btn-ghost" type="button" data-close="modal-legal">닫기</button>
@@ -917,6 +900,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="vocative.js?v=15"></script>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>

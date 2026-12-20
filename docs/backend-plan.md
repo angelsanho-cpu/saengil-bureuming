@@ -1,6 +1,6 @@
 # 생일부르밍 서버 설계안 (단축 링크 · 고화질 사진 · 결제 테스트 E2E · 내 주문 찾기)
 
-> 상태: 1단계(단축 링크·고화질 사진)와 2·3단계 결제 테스트 E2E·내 주문 찾기는 v0.6.0에서, 보안 보강(키 없는 테스트 모드 차단·orders.mode·ALREADY_PROCESSED 조회·confirm/status 시도 제한·이메일 필수)은 v0.6.1에서, 리뷰 반영(서버 이메일 필수 검증·paid 재confirm mode·live 자동 승인 UI·보관 문구 사실화)은 v0.6.2에서, 리뷰 반영(보관 문구 정리·live 승인 실패 재시도/재결제 분기·confirm testMode 판정·완료 후 중복 UI 갱신 제거)은 v0.6.3에서, PG 가맹 심사용 사업자 정보 푸터·약관/개인정보/제공·환불 모달·결제수단 선택(카드·토스페이·카카오페이)은 v0.7.0에서, 리뷰 반영(토스 한국어 안내 tossMessage·not_pending status 분기·pay_mismatch 409 분리·rate_limited 4초 쿨다운·중복 문구 정리)은 v0.7.1에서, 리뷰 반영(DIRECT 결제창 USER_CANCEL 처리·`?pay=fail` 복귀 시 pending 주문 cancel·약관/개인정보 정정)은 v0.7.2에서, 리뷰 반영(confirm·cancel 레이스 방지·같은 페이지 취소 pending 정리·canceled 주문 재결제 안내·isUserCancelError 범위 축소)은 v0.7.3에서 구현됨(토스 실결제 키 등록은 남음). 이 파일은 공개 주소에서 열리므로 키·계정·개인정보를 적지 않아요.
+> 상태: 1단계(단축 링크·고화질 사진)와 2·3단계 결제 테스트 E2E·내 주문 찾기는 v0.6.0에서, 보안 보강(키 없는 테스트 모드 차단·orders.mode·ALREADY_PROCESSED 조회·confirm/status 시도 제한·이메일 필수)은 v0.6.1에서, 리뷰 반영(서버 이메일 필수 검증·paid 재confirm mode·live 자동 승인 UI·보관 문구 사실화)은 v0.6.2에서, 리뷰 반영(보관 문구 정리·live 승인 실패 재시도/재결제 분기·confirm testMode 판정·완료 후 중복 UI 갱신 제거)은 v0.6.3에서, PG 가맹 심사용 사업자 정보 푸터·약관/개인정보/제공·환불 모달·결제수단 선택(카드·토스페이·카카오페이)은 v0.7.0에서, 리뷰 반영(토스 한국어 안내 tossMessage·not_pending status 분기·pay_mismatch 409 분리·rate_limited 4초 쿨다운·중복 문구 정리)은 v0.7.1에서, 리뷰 반영(DIRECT 결제창 USER_CANCEL 처리·`?pay=fail` 복귀 시 pending 주문 cancel·약관/개인정보 정정)은 v0.7.2에서, 리뷰 반영(confirm·cancel 레이스 방지·같은 페이지 취소 pending 정리·canceled 주문 재결제 안내·isUserCancelError 범위 축소)은 v0.7.3에서 구현됨. v0.8.0부터 **프론트 결제는 토스페이먼츠 직접 호출을 내리고 네이버 스마트스토어 결제 링크로 전환**했으며(모달의 `SMARTSTORE_PRODUCT_URL` 한 곳만 교체), `payments` Edge Function은 백엔드 보존 + 방어 2건을 반영했다. 이 파일은 공개 주소에서 열리므로 키·계정·개인정보를 적지 않아요.
 
 ## 0. 먼저 정할 것: 생일부르밍 전용 Supabase 프로젝트
 
@@ -83,3 +83,30 @@
 | 진행바 드래그·탭 | ✅ 포인터·터치 이벤트 코드 | 실제 스크롤과 충돌 없는지 |
 
 **실기기 30분 점검표 (사람이 직접):** ① 무음 스위치 켜고 카톡으로 받은 링크 열기 → 봉투 탭 → 소리 ② 카톡 인앱·사파리 각각 공유하기 → 취소·완료 ③ 사진 첨부(HEIC) → 카드 확인 ④ 깔끔 보기 진입·탈출 ⑤ 「← 이전」 버튼 ⑥ 촛불 탭 → 포춘 카드 → 공유·답장
+
+## 6. v0.8.0 — 스마트스토어 결제 연결 · 1년 보관 연장 · `payments` 보존 · `generate-song` 연동 규격
+
+### 6-1. 프론트 결제 경로 (스마트스토어)
+
+- `app.js` 맨 위 `SMARTSTORE_PRODUCT_URL` 하나로 스마트스토어 상품 링크를 관리한다. **상품 등록 후 이 한 줄만 교체**하면 모달의 `🛒 스마트스토어에서 결제하기 →` 버튼이 그 상품 페이지로 연결된다(기본값은 스마트스토어 가게 주소).
+- 결제 모달(`#modal-upgrade`)은 티어 탭(라이트 2,900 · 스탠다드 4,900 · 프리미엄 9,900) · 포함 내역 · **1년 보관 연장 `+2,900원` 체크박스** · 합계 금액 자동 계산 · 전달 안내 문구("스마트스토어 결제 후 24시간 이내로 전달해 드려요. 급하시면 네이버 톡톡으로 문의 시 평균 1시간 이내로 받아보실 수 있어요!")만 둔다. 프리미엄은 영구 보관 기본 포함이므로 체크박스가 비활성·기본 체크로 표시되고 합계는 9,900원이다.
+- 금액 규칙: 라이트 2,900 / 스탠다드 4,900 / 프리미엄 9,900 / 1년 보관 연장 +2,900(라이트·스탠다드만, 프리미엄은 영구 보관 포함). 합계 = 티어 + (연장 선택 시 2,900).
+- 보관 기간: 카드 기본 90일(`cards.expires_at` 기본값). 1년 보관 연장·프리미엄(영구 보관)은 **스마트스토어 주문 확인 후 운영자가 해당 카드의 만료일을 연장/제거**하는 수동 처리로 시작한다(자동 연장은 스마트스토어 주문 연동 전까지 미구현 — 남은 일).
+- 클라이언트의 토스페이먼츠 SDK 로드·테스트 키·결제수단 선택·주문 조회 UI는 제거했고, CSP에서 `js.tosspayments.com`·`*.tosspayments.com`도 뺐다.
+
+### 6-2. `payments` Edge Function (백엔드 보존 + 방어 2건)
+
+프론트는 더 이상 호출하지 않지만 코드·테이블은 삭제하지 않고 유지한다. v0.8.0 반영:
+
+1. `confirm` — 주문이 `canceled`여도 `paymentKey`가 있고 `amount === order.amount`이면 `tossPaidMatches(orderId, amount, paymentKey)`로 실제 결제를 조회해 `DONE`·금액 일치 시 `markPaid()`로 `paid` 복구(`restored:true`). 조회 실패(타임아웃·네트워크)는 502 `pg_unreachable`, 일치하지 않으면 기존처럼 409 `not_pending`.
+2. `cancel` — 이메일 불일치 시 `403 forbidden` 대신 `lookup`과 동일하게 `404 not_found`(주문·이메일 존재 여부 비노출).
+
+### 6-3. 생성형 음악 API 연동 규격 (`supabase/functions/generate-song/index.ts` 스텁)
+
+- **시크릿(저장소 금지)**: `MUSIC_API_KEY`(필수), `MUSIC_API_URL`(선택), `MUSIC_MODEL`(선택), `MUSIC_TIMEOUT_MS`(기본 120000).
+- **요청** `POST /generate-song` (verify_jwt=false): `{ orderId, tier:'light'|'standard'|'premium', song:'lover'|'friend'|'parents'|'helium', name, callName?, msg, extraYear? }`.
+- **응답**: 키 없음 → `503 { ok:false, error:'music_not_configured' }`, 키 있음·제공자 호출부 미연결 → `501 { ok:false, error:'provider_not_wired' }`. 연결 후에는 `200 { ok:true, jobId, status:'queued', orderId, tier, song, amount, addon1y }`.
+- **서버 검증·금액**: `tier`·`song` 목록 검증, `name` 12자·`msg` 180자/3줄 제한, 금액은 서버 표로 재계산(프리미엄은 `addon1y=false`).
+- **제공자 어댑터**: `requestProvider(input)` 한 곳만 제공자 규격에 맞춰 채우면 된다. 요청 프롬프트는 `buildPrompt()`에 분리(분위기·호칭·사연·이름을 첫 소절/후렴에).
+- **생성 후 흐름(구현 예정)**: `queued` → 제공자 요청(타임아웃 120초) → 오디오를 비공개 버킷에 저장 → 카드 `song_url` 갱신 → 상태 `done` → 사용자 링크 안내. 실패 시 오류 코드 기록 + 환불/재생성 안내.
+- **헬륨가스 버전**: `song:'helium'`도 같은 파이프라인으로 요청하며, 라이트부터 전 유료 티어에서 선택 가능(무료 미리듣기는 13.2초 `audio/samples/sample-helium.mp3`만 제공).
