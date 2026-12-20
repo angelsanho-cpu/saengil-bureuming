@@ -242,7 +242,8 @@
   const PAY_API = 'https://mxeximgvzodeconahsyr.supabase.co/functions/v1/payments';
   const PAY_DRAFT_KEY = 'sb_pay_draft';
   const PAY_ORDER_KEY = 'sb_pay_order'; // 토스 결제창 리다이렉트 사이에 주문(주문번호·금액·상품명·티어)을 들고 있는 sessionStorage 키
-  const PAY_EMAIL_HINT = '주문 확인과 곡 전달에 쓰는 이메일이에요. 결제 뒤 <b>주문번호+이메일</b>로 내 주문 찾기에서 다시 확인할 수 있어요. 주문 확인용으로만 쓰고, 보관 기간은 개인정보 안내를 따라요.';
+  // v0.6.3: 개인정보 안내 페이지가 아직 없으므로 "보관 기간은 개인정보 안내를 따라요" 같은 빈 약속은 뺀다.
+  const PAY_EMAIL_HINT = '결제 뒤 <b>주문번호+이메일</b>로 내 주문 찾기에서 다시 확인할 수 있어요. 입력한 이메일은 주문 확인과 곡 전달에만 써요.';
   const TOSS_CUSTOMER_KEY = 'sb_toss_customer_key';
   const TOSS_SDK_URL = 'https://js.tosspayments.com/v2/standard';
   const THEME_IDS = ['ruby', 'cream', 'gold', 'drift', 'cake'];
@@ -1585,14 +1586,29 @@
   let payOrder = null;      // { orderId, amount, orderName, tier }
   let payBusy = false;
   let payPaymentKey = '';   // 토스 결제창에서 돌아온 paymentKey (실결제 경로)
-  // v0.6.2: live 모드에서 토스 결제창 복귀 시 자동 승인 — 평소엔 확인 중 안내만 보여 주고, 승인 실패했을 때만 "다시 확인하기" 버튼을 노출한다.
+  // v0.6.2: live 모드에서 토스 결제창 복귀 시 자동 승인 — 평소엔 확인 중 안내만 보여 주고, 승인 실패했을 때만 버튼을 노출한다.
+  // v0.6.3: 승인 실패를 일시적(다시 확인하기)과 확정적(처음부터 다시 결제하기)으로 갈라 안내한다.
   let payAutoReturn = false;
   let payConfirmFailed = false;
+  let payConfirmRetry = true;  // true=일시적 실패(재시도), false=결과가 정해진 실패(처음부터 다시 결제)
   let payConfirmErr = '';
 
   function useTossPay() { return !!PAY_CONFIG.tossClientKey; }
   // 테스트 키(test_ck_…)거나 키가 없으면 화면에 '테스트 결제' 표시를 유지한다(실제 청구 없음).
   function isTestKey() { const k = PAY_CONFIG.tossClientKey || ''; return !k || k.indexOf('test_') === 0; }
+  // v0.6.3: confirm 실패가 재시도로 회복될 수 있는지 판정한다 ( 서버 supabase/functions/payments/index.ts confirm 응답 기준 ).
+  // 일시적: 네트워크 오류 · 5xx · pg_unreachable(502) · toss_network · save_failed · read_failed · rate_limited 등.
+  // 확정적: invalid_amount · not_pending · not_found · bad_request · missing_payment_key · pay_failed(카드 거절 등) 등 4xx.
+  function isConfirmRetryable(status, data) {
+    const err = data && data.error ? String(data.error) : '';
+    if (err === 'invalid_amount' || err === 'not_pending' || err === 'not_found' || err === 'bad_request' ||
+        err === 'missing_payment_key' || err === 'pay_failed' || err === 'bad_action') return false;
+    if (err === 'save_failed' || err === 'read_failed' || err === 'pg_unreachable' || err === 'toss_network' ||
+        err === 'rate_limited' || err === 'pay_unavailable' || err === 'network') return true;
+    if (!status || status >= 500 || status === 429) return true; // 네트워크 · 일시적 서버 오류
+    if (status >= 400) return false; // 그 밖의 4xx는 다시 호출해도 결과가 같다
+    return true;
+  }
 
   // v0.6.1: 모드(테스트/실결제)에 따라 모달·확인·완료 단계의 '테스트' 문구를 모두 바꾼다.
   function setPayModeTexts(test) {
@@ -1655,6 +1671,7 @@
     payPaymentKey = '';
     payAutoReturn = false;
     payConfirmFailed = false;
+    payConfirmRetry = true;
     payConfirmErr = '';
     if (btnPayConfirm) btnPayConfirm.hidden = false;
     showPayStep('form');
@@ -1707,7 +1724,10 @@
       case 'rate_limited': return '요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.';
       case 'bad_email': return '이메일 주소 형식을 확인해 주세요.';
       case 'bad_tier': return '티어 정보를 확인하지 못했어요. 다시 골라 주세요.';
-      case 'not_pending': return '이미 처리된 주문이에요. 내 주문 찾기에서 상태를 확인해 주세요.';
+      case 'not_pending': return '이 주문은 이미 처리되어 승인할 수 없어요. 내 주문 찾기에서 상태를 확인해 주세요.';
+      case 'pay_failed': return '결제가 승인되지 않았어요.';
+      case 'missing_payment_key': return '결제 정보가 비어 있어 승인할 수 없어요.';
+      case 'bad_request': return '결제 요청을 처리하지 못했어요.';
       case 'pay_unavailable': return '지금은 결제를 받을 수 없어요. 잠시 뒤 다시 시도해 주세요.';
       case 'pg_unreachable': return '결제사 확인이 지연되고 있어요. 잠시 뒤 다시 시도해 주세요.';
       case 'save_failed': return '주문 정보를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
@@ -1757,12 +1777,14 @@
     if ($('pay-confirm-amount')) $('pay-confirm-amount').textContent = fmtNum(payOrder.amount) + '원';
     payAutoReturn = !!(opts && opts.auto) && !isTestKey();
     payConfirmFailed = false;
+    payConfirmRetry = true;
     payConfirmErr = '';
     applyConfirmUi();
     showPayStep('confirm');
   }
 
-  // v0.6.2: 확인 단계 표시 — 테스트 모드는 기존 수동 승인 버튼 유지, live 자동 승인 중이면 버튼 숨김, 실패했을 때만 "다시 확인하기"
+  // v0.6.2: 확인 단계 표시 — 테스트 모드는 기존 수동 승인 버튼 유지, live 자동 승인 중이면 버튼 숨김, 실패했을 때만 버튼 노출
+  // v0.6.3: 일시적 실패는 "다시 확인하기", 결과가 정해진 실패는 "처음부터 다시 결제하기"
   function applyConfirmUi() {
     if (btnPayConfirm) btnPayConfirm.hidden = false;
     if (isTestKey()) {
@@ -1770,9 +1792,15 @@
       return;
     }
     if (payConfirmFailed) {
-      if (payConfirmBadge) payConfirmBadge.textContent = '⚠️ 결제 승인을 확인하지 못했어요';
-      if (payConfirmHint) payConfirmHint.textContent = (payConfirmErr || '결제 승인을 확인하지 못했어요.') + ' 잠시 뒤 다시 확인하기를 눌러 주세요.';
-      if (btnPayConfirm) btnPayConfirm.textContent = '다시 확인하기';
+      if (payConfirmRetry) {
+        if (payConfirmBadge) payConfirmBadge.textContent = '⚠️ 결제 승인을 확인하지 못했어요';
+        if (payConfirmHint) payConfirmHint.textContent = (payConfirmErr || '결제 승인을 확인하지 못했어요.') + ' 잠시 뒤 다시 확인하기를 눌러 주세요.';
+        if (btnPayConfirm) btnPayConfirm.textContent = '다시 확인하기';
+      } else {
+        if (payConfirmBadge) payConfirmBadge.textContent = '⚠️ 결제를 다시 진행해 주세요';
+        if (payConfirmHint) payConfirmHint.textContent = (payConfirmErr || '결제를 승인하지 못했어요.') + ' 처음부터 다시 결제해 주세요.';
+        if (btnPayConfirm) btnPayConfirm.textContent = '처음부터 다시 결제하기';
+      }
       return;
     }
     if (payAutoReturn) {
@@ -1792,30 +1820,41 @@
     const btn = btnPayConfirm;
     const live = !isTestKey();
     const oldLabel = btn ? btn.innerHTML : '';
+    let succeeded = false;
     if (btn) { btn.disabled = true; btn.textContent = live ? (payConfirmFailed ? '다시 확인하는 중…' : '결제 승인 확인 중…') : '테스트 결제 승인 중…'; }
     try {
       const payload = { action: 'confirm', orderId: payOrder.orderId, amount: payOrder.amount };
       if (payPaymentKey) payload.paymentKey = payPaymentKey;
       const r = await payApi(payload);
       if (r.status === 200 && r.data && r.data.ok) {
-        showPayDone(r.data.order || {}, r.data.testMode === true || isTestKey());
+        succeeded = true;
+        // v0.6.3: 서버 confirm 응답을 받은 경우 testMode는 응답값만 기준으로 판정한다(클라이언트 키 판정과 섞지 않음)
+        showPayDone(r.data.order || {}, r.data.testMode === true);
         try { store.sessSet(PAY_DRAFT_KEY, ''); store.sessSet(PAY_ORDER_KEY, ''); } catch (e) {}
         payPaymentKey = '';
         payConfirmFailed = false;
+        payConfirmRetry = true;
         payConfirmErr = '';
       } else {
         const msg = r.data.code ? ('결제 승인에 실패했어요 (' + r.data.code + ')') : payErrText(r.data.error);
         showToast(msg, 3600);
-        if (live) { payConfirmFailed = true; payConfirmErr = msg; }
+        if (live) {
+          payConfirmFailed = true;
+          payConfirmErr = msg;
+          payConfirmRetry = isConfirmRetryable(r.status, r.data);
+        }
       }
     } catch (e) {
       const msg = payErrText('network');
       showToast(msg, 3200);
-      if (live) { payConfirmFailed = true; payConfirmErr = msg; }
+      if (live) { payConfirmFailed = true; payConfirmErr = msg; payConfirmRetry = true; }
     } finally {
       payBusy = false;
       if (btn) btn.disabled = false;
-      if (live) applyConfirmUi(); else if (btn) btn.innerHTML = oldLabel;
+      // v0.6.3: 승인 성공으로 완료 화면에 넘어갔으면 확인 단계 UI를 다시 그리지 않는다
+      if (!succeeded) {
+        if (live) applyConfirmUi(); else if (btn) btn.innerHTML = oldLabel;
+      }
     }
   }
 
@@ -2095,7 +2134,11 @@
     if (btnDemoCard) btnDemoCard.addEventListener('click', () => openDemoCard(S.song));
     if (btnDemoModal) btnDemoModal.addEventListener('click', () => openDemoCard(S.song));
     if (btnPay) btnPay.addEventListener('click', startPay);
-    if (btnPayConfirm) btnPayConfirm.addEventListener('click', confirmPay);
+    if (btnPayConfirm) btnPayConfirm.addEventListener('click', () => {
+      // v0.6.3: 결과가 정해진 실패 뒤에는 같은 주문으로 재시도하지 않고 결제 선택 단계로 되돌린다
+      if (!payBusy && payConfirmFailed && !payConfirmRetry) { resetPayFlow(); return; }
+      confirmPay();
+    });
     if (btnPayCancel) btnPayCancel.addEventListener('click', () => { if (!payBusy) showPayStep('form'); });
     if (btnCopyOrder) btnCopyOrder.addEventListener('click', async () => {
       const oid = $('pay-done-order') ? $('pay-done-order').textContent : '';

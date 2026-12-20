@@ -8,6 +8,17 @@
 ---
 
 
+## v0.6.3 · 리뷰 반영 4건 (보관 문구 정리 · live 승인 실패 재시도/재결제 분기 · testMode 판정 정리 · 완료 후 중복 UI 갱신 제거)
+
+- **이메일 안내 문구 정리** — 개인정보 안내 페이지가 아직 없어 빈 약속이던 "주문 확인용으로만 쓰고, 보관 기간은 개인정보 안내를 따라요"를 "결제 뒤 **주문번호+이메일**로 내 주문 찾기에서 다시 확인할 수 있어요. 입력한 이메일은 주문 확인과 곡 전달에만 써요."로 바꿨다(`index.html` `#hint-pay-email` · `app.js` `PAY_EMAIL_HINT`). "90일"·"개인정보 안내" 문구 제거.
+- **live 승인 실패 분기** — 서버 `confirm` 응답의 `error`/HTTP 상태로 일시적 실패(네트워크 오류, 5xx, `pg_unreachable`(502), `toss_network`, `save_failed`, `read_failed`, `rate_limited`)와 확정적 실패(`invalid_amount`, `not_pending`, `not_found`, `bad_request`, `missing_payment_key`, `pay_failed`(카드 거절 등))를 갈랐다. 일시적 실패는 "다시 확인하기" 버튼(재시도), 확정적 실패는 "처음부터 다시 결제하기" 버튼(누르면 `resetPayFlow()`로 결제 선택 단계 복귀).
+- **testMode 판정** — `confirmPay()` 완료 처리에서 `r.data.testMode === true || isTestKey()` 혼합을 없애고 서버 `confirm` 응답의 `r.data.testMode === true`만 기준으로 완료 화면을 그린다.
+- **중복 UI 갱신 제거** — 승인 성공으로 완료 화면에 넘어간 뒤 `finally`에서 `applyConfirmUi()`를 다시 부르지 않는다.
+- `style.css?v=16` 유지, `app.js?v=19`.
+
+---
+
+
 ## v0.6.2 · 리뷰 반영 6건 (이메일 서버 검증 · `.req` 분리 · paid mode · 완료 카피 · live 자동 승인 UI · 보관 문구)
 
 - **서버 이메일 필수** — `create`에서 `buyerEmail`이 비었거나 형식(`EMAIL_RE`, 120자)이 틀리면 `400 { ok:false, error:'bad_email' }`. 프론트 `app.js`와 같은 기준.

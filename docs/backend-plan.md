@@ -1,6 +1,6 @@
 # 생일부르밍 서버 설계안 (단축 링크 · 고화질 사진 · 결제 테스트 E2E · 내 주문 찾기)
 
-> 상태: 1단계(단축 링크·고화질 사진)와 2·3단계 결제 테스트 E2E·내 주문 찾기는 v0.6.0에서, 보안 보강(키 없는 테스트 모드 차단·orders.mode·ALREADY_PROCESSED 조회·confirm/status 시도 제한·이메일 필수)은 v0.6.1에서, 리뷰 반영(서버 이메일 필수 검증·paid 재confirm mode·live 자동 승인 UI·보관 문구 사실화)은 v0.6.2에서 구현됨(토스 실결제 키 등록은 남음). 이 파일은 공개 주소에서 열리므로 키·계정·개인정보를 적지 않아요.
+> 상태: 1단계(단축 링크·고화질 사진)와 2·3단계 결제 테스트 E2E·내 주문 찾기는 v0.6.0에서, 보안 보강(키 없는 테스트 모드 차단·orders.mode·ALREADY_PROCESSED 조회·confirm/status 시도 제한·이메일 필수)은 v0.6.1에서, 리뷰 반영(서버 이메일 필수 검증·paid 재confirm mode·live 자동 승인 UI·보관 문구 사실화)은 v0.6.2에서, 리뷰 반영(보관 문구 정리·live 승인 실패 재시도/재결제 분기·confirm testMode 판정·완료 후 중복 UI 갱신 제거)은 v0.6.3에서 구현됨(토스 실결제 키 등록은 남음). 이 파일은 공개 주소에서 열리므로 키·계정·개인정보를 적지 않아요.
 
 ## 0. 먼저 정할 것: 생일부르밍 전용 Supabase 프로젝트
 
@@ -42,7 +42,8 @@
 - **결제 모드 가드(v0.6.1)**: `TOSS_SECRET_KEY`가 없으면 `create`·`confirm`은 `503 pay_unavailable`. 키 없이 검증만 하는 서버 테스트 모드는 `PAY_TEST_MODE=1` 시크릿을 명시했을 때만 동작.
 - **승인 후 저장 실패 복구(v0.6.1)**: 토스가 `ALREADY_PROCESSED_PAYMENT`(이미 처리됨)를 돌려주면 `GET /v1/payments/{paymentKey}`로 조회해 `status=DONE` + `orderId`·`totalAmount` 일치 시 `paid`로 마무리. 토스 호출 타임아웃 8초.
 - **시도 제한(v0.6.1)**: `create`·`confirm`·`status`·`lookup` 모두 `rate_check` RPC.
-- **이메일 필수 서버 검증(v0.6.2)**: `create`는 `buyerEmail`이 비었거나 형식이 틀리면 `400 { ok:false, error:'bad_email' }`. 이미 `paid`인 주문의 재confirm `testMode`는 환경 키가 아니라 `order.mode === 'test'`로 판단. 주문 정보 보관 기간 문구는 개인정보 처리방침 확정 전까지 "주문 확인용으로만 쓰고, 보관 기간은 개인정보 안내를 따라요"로 임시 표기(주문 자동 삭제 작업은 아직 없음).
+- **이메일 필수 서버 검증(v0.6.2)**: `create`는 `buyerEmail`이 비었거나 형식이 틀리면 `400 { ok:false, error:'bad_email' }`. 이미 `paid`인 주문의 재confirm `testMode`는 환경 키가 아니라 `order.mode === 'test'`로 판단. 주문 정보 보관 기간은 개인정보 처리방침 확정 전까지 안내하지 않고, v0.6.3부터 이메일 안내를 "입력한 이메일은 주문 확인과 곡 전달에만 써요."로 정리(주문 자동 삭제 작업은 아직 없음).
+- **live 승인 실패 분기(v0.6.3)**: `confirm` 실패 시 `app.js`가 `error`/HTTP 상태로 일시적(네트워크·5xx·`pg_unreachable`·`toss_network`·`save_failed`·`read_failed`·`rate_limited` → "다시 확인하기")과 확정적(`invalid_amount`·`not_pending`·`not_found`·`bad_request`·`missing_payment_key`·`pay_failed` → "처음부터 다시 결제하기")을 갈라 안내한다. 완료 화면의 `testMode`는 서버 `confirm` 응답값만 사용.
 - 카드 연결(`card_id`)은 곡 생성 기능이 붙을 때 연결한다(아직 미연결).
 - 금액은 **클라이언트 값을 믿지 않고** 서버의 티어 표에서 다시 계산
 - 재생성 1회: 「이름 발음 오류·가사 누락」 신고 버튼 → `regen_left` 1 차감 후 재생성
