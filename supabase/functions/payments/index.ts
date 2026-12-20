@@ -1,5 +1,5 @@
 // 생일부르밍 결제·주문 API (Supabase Edge Function "payments", verify_jwt=false)
-// POST /payments { action:'create',  tier, buyerEmail }               -> { orderId, amount, orderName }
+// POST /payments { action:'create',  tier, buyerEmail }               -> { orderId, amount, orderName }  (buyerEmail 필수 · 없거나 형식 오류면 400 bad_email)
 // POST /payments { action:'confirm', orderId, amount, paymentKey? }   -> { ok:true, order } | { ok:true, testMode:true, order }
 // POST /payments { action:'status',  orderId }                        -> { orderId, status, tier, amount }
 // POST /payments { action:'lookup',  orderId, email }                 -> 주문 요약 (주문번호+이메일 일치 시)
@@ -13,7 +13,7 @@ const ALLOWED = ["https://angelsanho-cpu.github.io", "http://localhost:8080", "h
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const TOSS_SECRET_KEY = (Deno.env.get("TOSS_SECRET_KEY") || "").trim();
 const PAY_TEST_MODE = (Deno.env.get("PAY_TEST_MODE") || "").trim() === "1"; // 키 없이 서버 테스트 모드로 돌 때만 명시
-const TOSS_TEST = TOSS_SECRET_KEY.startsWith("test_sk_"); // 테스트 시크릿 키면 응답에 testMode:true
+const TOSS_TEST = TOSS_SECRET_KEY.startsWith("test_sk_"); // 테스트 시크릿 키면 orders.mode='test' (결과 testMode는 주문의 mode로 판단)
 const PAY_MODE: "test" | "live" = !TOSS_SECRET_KEY || TOSS_TEST ? "test" : "live";
 const TOSS_TIMEOUT_MS = 8_000;
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -114,12 +114,9 @@ Deno.serve(async (req) => {
       const tier = typeof body.tier === "string" ? body.tier : "";
       const amount = PRICES[tier];
       if (!amount) return json(req, { error: "bad_tier" }, 400);
-      let buyerEmail: string | null = null;
-      if (body.buyerEmail != null && String(body.buyerEmail).trim() !== "") {
-        const e = String(body.buyerEmail).trim().toLowerCase();
-        if (e.length > 120 || !EMAIL_RE.test(e)) return json(req, { error: "bad_email" }, 400);
-        buyerEmail = e;
-      }
+      // v0.6.2: 이메일 필수 — 비어 있거나 형식이 틀리면 400 bad_email (프론트 app.js의 EMAIL_RE·120자 기준과 동일)
+      const buyerEmail = typeof body.buyerEmail === "string" ? body.buyerEmail.trim().toLowerCase() : "";
+      if (!buyerEmail || buyerEmail.length > 120 || !EMAIL_RE.test(buyerEmail)) return json(req, { ok: false, error: "bad_email" }, 400);
       if (!payReady()) return json(req, { ok: false, error: "pay_unavailable" }, 503);
       const rl = await limited(req, "pay_create");
       if (rl) return json(req, { error: rl }, rl === "rate_limited" ? 429 : 503);
@@ -142,7 +139,8 @@ Deno.serve(async (req) => {
       const order = r.data;
       if (!order) return json(req, { error: "not_found" }, 404);
       if (order.status !== "pending") {
-        if (order.status === "paid") return json(req, { ok: true, order: publicOrder(order, false), alreadyPaid: true, testMode: TOSS_TEST || !TOSS_SECRET_KEY }, 200);
+        // v0.6.2: 이미 paid인 주문은 지금 환경 키가 아니라 주문에 기록된 mode로 테스트/실결제를 가린다
+        if (order.status === "paid") return json(req, { ok: true, order: publicOrder(order, false), alreadyPaid: true, testMode: order.mode === "test" }, 200);
         return json(req, { error: "not_pending", status: order.status }, 409);
       }
       if (amount !== order.amount) return json(req, { error: "invalid_amount" }, 400);
@@ -177,9 +175,9 @@ Deno.serve(async (req) => {
             if (match) {
               const upd = await markPaid(orderId, paymentKey);
               if (upd.error) return json(req, { error: "save_failed" }, 500);
-              if (upd.data) return json(req, { ok: true, order: publicOrder(upd.data, false), alreadyProcessed: true, testMode: TOSS_TEST }, 200);
+              if (upd.data) return json(req, { ok: true, order: publicOrder(upd.data, false), alreadyProcessed: true, testMode: upd.data.mode === "test" }, 200);
               const again = await sb.from("orders").select("*").eq("order_id", orderId).maybeSingle();
-              if (again.data && again.data.status === "paid") return json(req, { ok: true, order: publicOrder(again.data, false), alreadyPaid: true, alreadyProcessed: true, testMode: TOSS_TEST }, 200);
+              if (again.data && again.data.status === "paid") return json(req, { ok: true, order: publicOrder(again.data, false), alreadyPaid: true, alreadyProcessed: true, testMode: again.data.mode === "test" }, 200);
               return json(req, { error: "save_failed" }, 500);
             }
             // 조회 결과가 주문과 맞지 않으면 failed로 덮지 않고 실패 코드만 돌려준다
@@ -192,10 +190,10 @@ Deno.serve(async (req) => {
         if (upd.error) return json(req, { error: "save_failed" }, 500);
         if (!upd.data) {
           const again = await sb.from("orders").select("*").eq("order_id", orderId).maybeSingle();
-          if (again.data && again.data.status === "paid") return json(req, { ok: true, order: publicOrder(again.data, false), alreadyPaid: true, testMode: TOSS_TEST }, 200);
+          if (again.data && again.data.status === "paid") return json(req, { ok: true, order: publicOrder(again.data, false), alreadyPaid: true, testMode: again.data.mode === "test" }, 200);
           return json(req, { error: "save_failed" }, 500);
         }
-        return json(req, { ok: true, order: publicOrder(upd.data, false), testMode: TOSS_TEST }, 200);
+        return json(req, { ok: true, order: publicOrder(upd.data, false), testMode: upd.data.mode === "test" }, 200);
       }
 
       // 서버 테스트 모드: TOSS_SECRET_KEY가 없고 PAY_TEST_MODE=1 을 명시했을 때만 도달 — 결제 키만 테스트 값으로 남긴다

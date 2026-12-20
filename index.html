@@ -28,7 +28,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름과 사연을 넣으면 AI 맞춤 생일 노래와 케이크 카드가 카톡 링크로 도착하는 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"2900","priceCurrency":"KRW"}}</script>
 </head>
 <body>
@@ -720,9 +720,9 @@
     <!-- 1단계: 주문 준비 -->
     <div id="pay-form-step">
       <div class="notify-box">
-        <label class="lbl" for="in-pay-email">🧾 주문 확인·곡 전달 이메일 <span class="req">필수</span></label>
+        <label class="lbl" for="in-pay-email">🧾 주문 확인·곡 전달 이메일 <span class="pay-req">필수</span></label>
         <input id="in-pay-email" type="email" inputmode="email" placeholder="이메일 주소" autocomplete="email" required aria-required="true">
-        <p class="hint" id="hint-pay-email">주문 확인과 곡 전달에 쓰는 이메일이에요. 결제 뒤 <b>주문번호+이메일</b>로 내 주문 찾기에서 다시 확인할 수 있어요. 주문 정보는 <b>90일 뒤 자동 삭제</b>돼요.</p>
+        <p class="hint" id="hint-pay-email">주문 확인과 곡 전달에 쓰는 이메일이에요. 결제 뒤 <b>주문번호+이메일</b>로 내 주문 찾기에서 다시 확인할 수 있어요. 주문 확인용으로만 쓰고, 보관 기간은 개인정보 안내를 따라요.</p>
       </div>
       <div class="pay-methods" id="pay-methods">
         <button class="pay-btn pay-test" id="btn-pay" type="button">🧪 테스트 결제 진행하기 <span class="pay-soon">실제 청구 없음</span></button>
@@ -753,7 +753,7 @@
         <div><dt>결제 금액</dt><dd id="pay-done-amount"></dd></div>
         <div><dt>주문 상태</dt><dd id="pay-done-status"></dd></div>
       </dl>
-      <p class="hint" id="pay-done-next">곡 생성은 정식 오픈 때 열려요. 주문번호와 이메일을 꼭 남겨 주세요.</p>
+      <p class="hint" id="pay-done-next">곡 생성은 정식 오픈 때 열려요. 주문번호를 복사해 두세요.</p>
       <p class="hint" id="pay-done-hint">🧪 <b>테스트 결제</b>라 실제 카드 청구는 없었어요. 주문번호와 이메일로 <b>내 주문 찾기</b>에서 다시 확인할 수 있어요.</p>
       <button class="btn btn-copy" id="btn-copy-order" type="button">📋 주문번호 복사</button>
     </section>
@@ -780,6 +780,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="vocative.js?v=15"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
