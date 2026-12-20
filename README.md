@@ -1,9 +1,20 @@
-# 🎂 생일부르밍 (saengil-bureuming) v0.7.2 — B안
+# 🎂 생일부르밍 (saengil-bureuming) v0.7.3 — B안
 
 > **그 사람만을 위해 부르는, 세상에 하나뿐인 AI 생일 노래.**
 > 완성곡 샘플 3곡을 로그인·결제 없이 먼저 듣고, 카톡 링크 하나로 열리는 생일 노래 + 케이크 카드 (100% 정적 웹앱 · 백엔드 없음)
 
 **라이브**: https://angelsanho-cpu.github.io/saengil-bureuming/
+
+---
+
+
+## v0.7.3 · Round5 리뷰 반영 (confirm·cancel 레이스 방지 · 같은 페이지 취소 pending 정리 · canceled 주문 재결제 안내 · 취소 판별 범위 축소)
+
+- **confirm·cancel 레이스 방지 (P1)** — `payments` Edge Function `markPaid()`가 토스 승인 성공 시 `pending`뿐 아니라 `canceled`도 `paid`로 올리도록 `.in('status', ['pending', 'canceled'])`로 바꿔, 승인 직전/도중 `cancel`이 먼저 들어가도 돈만 빠지고 `canceled`로 남지 않게 했다. `action:'cancel'`은 `email`을 필수로 받는다(비었거나 형식 오류 400 `bad_email`, 주문의 `buyer_email`과 불일치 403 `forbidden` — create와 같은 이메일 검증). `app.js`는 `payOrder`에 `email`을 함께 보관하고(sessionStorage 포함) `?pay=fail` 복귀 때 저장된 주문 이메일로 `cancel`을 호출한다.
+- **같은 페이지 내 취소 시 pending 정리 (P2)** — `startTossPayment()` 바깥 catch에서 `resetPayFlow(true)`를 부르기 전에 `payOrder.orderId`·`payOrder.email`을 지역 변수로 먼저 복사해 두고, 취소·결제창 이탈 reject일 때도 `cancel` API를 best-effort로 호출한다.
+- **canceled 주문 confirm 시 재결제 안내 (P3)** — `describeConfirmFailure()`에서 `not_pending` + `status:'canceled'`면 **"취소된 주문이에요. 처음부터 다시 결제해 주세요."** 안내와 **처음부터 다시 결제하기** 버튼(restart)을 노출한다.
+- **`isUserCancelError` 범위 축소 (nit)** — `code === 'USER_CANCEL'` / `code === 'PAY_PROCESS_CANCELED'` 중심으로 판별하고 메시지는 `사용자…취소`인 경우만 인정해, "카드사 승인 취소" 같은 비사용자 취소를 사용자 취소로 보지 않는다.
+- `app.js?v=24`.
 
 ---
 

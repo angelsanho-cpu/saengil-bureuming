@@ -1586,7 +1586,7 @@
   /* ══════════════════════════════════════════════════════════════════
      v0.6.0 · 결제 E2E — 주문 생성 → (테스트 승인 / 토스 승인) → 주문 상태 → 내 주문 찾기
      ══════════════════════════════════════════════════════════════════ */
-  let payOrder = null;      // { orderId, amount, orderName, tier }
+  let payOrder = null;      // { orderId, amount, orderName, tier, email }
   let payBusy = false;
   let payPaymentKey = '';   // 토스 결제창에서 돌아온 paymentKey (실결제 경로)
   // v0.6.2: live 모드에서 토스 결제창 복귀 시 자동 승인 — 평소엔 확인 중 안내만 보여 주고, 승인 실패했을 때만 버튼을 노출한다.
@@ -1799,6 +1799,10 @@
       if (d.status === 'failed') {
         return { kind: 'restart', base: '승인되지 않은 주문이에요.', code: '', toast: '승인되지 않은 주문이에요. 처음부터 다시 결제해 주세요.' };
       }
+      // v0.7.3: 취소된 주문은 처음부터 다시 결제할 수 있게 재결제 버튼을 노출한다(기존 failed와 같은 restart)
+      if (d.status === 'canceled') {
+        return { kind: 'restart', base: '취소된 주문이에요.', code: '', toast: '취소된 주문이에요. 처음부터 다시 결제해 주세요.' };
+      }
       return { kind: 'lookup', base: '이미 처리된 주문이에요. 내 주문 찾기에서 상태를 확인해 주세요.', code: '', toast: '이미 처리된 주문이에요. 내 주문 찾기에서 상태를 확인해 주세요.' };
     }
     if (err === 'pay_mismatch') {
@@ -1849,10 +1853,11 @@
         showToast(payErrText(r.data.error), 3200);
         return;
       }
-      payOrder = { orderId: r.data.orderId, amount: r.data.amount, orderName: r.data.orderName, tier: selTier };
+      // v0.7.3: cancel 호출에 쓸 email도 payOrder에 함께 보관한다(sessionStorage에도 같이 저장)
+      payOrder = { orderId: r.data.orderId, amount: r.data.amount, orderName: r.data.orderName, tier: selTier, email: email };
       store.set('sb_pay_email', email);
       store.set('sb_last_order', r.data.orderId);
-      try { store.sessSet(PAY_ORDER_KEY, JSON.stringify(payOrder)); } catch (e) {} // 토스 결제창 돌아왔을 때 상품명·금액 복원용
+      try { store.sessSet(PAY_ORDER_KEY, JSON.stringify(payOrder)); } catch (e) {} // 토스 결제창 돌아왔을 때 상품명·금액·이메일 복원용
       if (!useTossPay()) showPayConfirm();
       else await startTossPayment();
     } catch (e) {
@@ -2007,11 +2012,13 @@
     });
   }
   // v0.7.2: 사용자가 결제창을 직접 닫거나 취소한 경우 — 통합결제창으로 다시 열지 않고 그대로 취소로 처리한다
+  // v0.7.3: "카드사 승인 취소" 같은 비사용자 취소까지 걸리지 않도록 코드(USER_CANCEL·PAY_PROCESS_CANCELED) 중심으로 판별하고, 메시지는 "사용자…취소"일 때만 인정한다
   function isUserCancelError(err) {
     if (!err) return false;
     const code = String(err.code || '');
+    if (code === 'USER_CANCEL' || code === 'PAY_PROCESS_CANCELED') return true;
     const msg = String(err.message || '');
-    return code === 'USER_CANCEL' || /USER_CANCEL|취소/i.test(msg);
+    return /사용자.*취소/.test(msg);
   }
   async function startTossPayment() {
     const pm = currentPayMethod();
@@ -2043,7 +2050,15 @@
       }
       await payment.requestPayment(req);
     } catch (e) {
+      // v0.7.3: 같은 페이지 안에서 취소(자체창 닫기·PC 통합결제창 닫기)돼도 pending 주문이 남지 않도록 best-effort로 cancel을 부른다.
+      // resetPayFlow가 payOrder를 null로 만들기 전에 orderId·email을 먼저 지역 변수로 복사한다.
+      const cancelOrderId = payOrder && payOrder.orderId ? String(payOrder.orderId) : '';
+      const cancelEmail = payOrder && payOrder.email ? String(payOrder.email) : '';
       showToast(isUserCancelError(e) ? '결제를 취소했어요.' : '결제를 취소했거나 결제창을 열지 못했어요.', 3000);
+      if (cancelOrderId) {
+        try { payApi({ action: 'cancel', orderId: cancelOrderId, email: cancelEmail }).catch(function () {}); } catch (err) {}
+        try { store.sessSet(PAY_ORDER_KEY, ''); } catch (err) {}
+      }
       resetPayFlow(true); // v0.7.2: startPay의 payBusy(true) 중에도 결제 폼으로 되돌린다
     }
   }
@@ -2094,11 +2109,13 @@
       openModal(tier);
       if (!orderId || !paymentKey) { showToast('결제 정보가 비어 있어 승인을 확인할 수 없어요.', 3200); return true; }
       const sameOrder = !!(saved && saved.orderId === orderId);
+      const returnEmail = (sameOrder && saved.email) ? String(saved.email) : ((inPayEmail && inPayEmail.value ? String(inPayEmail.value).trim() : '') || store.get('sb_pay_email', ''));
       payOrder = {
         orderId: orderId,
         amount: amount || (sameOrder ? Number(saved.amount) : 0),
         orderName: (sameOrder && saved.orderName) ? saved.orderName : ((TIERS[tier] || TIERS.standard).name + ' AI 맞춤곡'),
-        tier: tier
+        tier: tier,
+        email: returnEmail
       };
       payPaymentKey = paymentKey;
       showPayConfirm({ auto: true });
@@ -2109,7 +2126,10 @@
     // v0.7.2: 결제창 취소·실패로 돌아오면 남아 있는 pending 주문을 canceled로 정리한다(best-effort — 실패해도 화면 안내는 그대로)
     const failedOrderId = q.get('orderId') || '';
     if (failedOrderId) {
-      const email = (inPayEmail && inPayEmail.value ? String(inPayEmail.value).trim() : '') || store.get('sb_pay_email', '');
+      // v0.7.3: cancel은 email 필수 — 저장해 둔 주문(payOrder)의 이메일을 우선 쓰고, 없으면 입력값·저장 이메일로 보완한다
+      const email = (saved && saved.orderId === failedOrderId && saved.email)
+        ? String(saved.email)
+        : ((inPayEmail && inPayEmail.value ? String(inPayEmail.value).trim() : '') || store.get('sb_pay_email', ''));
       try { payApi({ action: 'cancel', orderId: failedOrderId, email: email }).catch(function () {}); } catch (e) {}
       try { store.sessSet(PAY_ORDER_KEY, ''); } catch (e) {}
     }
