@@ -5,6 +5,8 @@
 //           ALREADY_PROCESSED_PAYMENT 조회가 주문(orderId·totalAmount)과 불일치하면 409 { ok:false, error:'pay_mismatch', code, tossMessage? }
 //           not_pending은 409 { error:'not_pending', status } (현재 주문 status 포함)
 // POST /payments { action:'status',  orderId }                        -> { orderId, status, tier, amount }
+// POST /payments { action:'cancel',  orderId, email? }                -> pending 주문만 canceled로 정리 { ok:true, status:'canceled' } · 이미 pending이 아니면 { ok:true, status, skipped:true }
+//   v0.7.2: ?pay=fail 복귀 시 pending 주문 누적 방지. email이 있으면 주문의 buyer_email과 일치할 때만 취소한다(불일치 404 not_found).
 // POST /payments { action:'lookup',  orderId, email }                 -> 주문 요약 (주문번호+이메일 일치 시)
 // 키는 코드에 없음: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 는 Supabase가 함수 환경에 넣어 줌.
 // TOSS_SECRET_KEY(시크릿)가 있으면 토스 승인 API로 승인한다. test_sk_…(테스트 키)면 orders.mode='test'·testMode:true.
@@ -213,6 +215,30 @@ Deno.serve(async (req) => {
         return json(req, { error: "save_failed" }, 500);
       }
       return json(req, { ok: true, testMode: true, order: publicOrder(upd.data, false) }, 200);
+    }
+
+    if (action === "cancel") {
+      // v0.7.2: 사용자 취소·실패로 돌아온 pending 주문을 canceled로 정리한다. pending일 때만 바꾸고 그 밖의 상태는 그대로 둔다(멱등).
+      const orderId = typeof body.orderId === "string" ? body.orderId.trim() : "";
+      if (!ORDER_RE.test(orderId)) return json(req, { error: "not_found" }, 404);
+      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      if (email && (email.length > 120 || !EMAIL_RE.test(email))) return json(req, { error: "bad_email" }, 400);
+      const rl = await limited(req, "pay_cancel");
+      if (rl) return json(req, { error: rl }, rl === "rate_limited" ? 429 : 503);
+      const r = await sb.from("orders").select("*").eq("order_id", orderId).maybeSingle();
+      if (r.error) return json(req, { error: "read_failed" }, 500);
+      const order = r.data;
+      if (!order) return json(req, { error: "not_found" }, 404);
+      if (email && String(order.buyer_email || "").toLowerCase() !== email) return json(req, { error: "not_found" }, 404);
+      if (order.status !== "pending") return json(req, { ok: true, status: order.status, skipped: true }, 200);
+      const upd = await sb.from("orders").update({ status: "canceled", updated_at: new Date().toISOString() }).eq("order_id", orderId).eq("status", "pending").select("*").maybeSingle();
+      if (upd.error) return json(req, { error: "save_failed" }, 500);
+      if (!upd.data) {
+        const again = await sb.from("orders").select("status").eq("order_id", orderId).maybeSingle();
+        if (again.data) return json(req, { ok: true, status: again.data.status, skipped: true }, 200);
+        return json(req, { error: "save_failed" }, 500);
+      }
+      return json(req, { ok: true, status: "canceled" }, 200);
     }
 
     if (action === "status") {

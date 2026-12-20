@@ -1659,6 +1659,7 @@
       case 'paid': return '결제 완료';
       case 'pending': return '결제 대기';
       case 'failed': return '결제 실패';
+      case 'canceled': return '결제 취소';
       case 'refunded': return '환불 완료';
       default: return '확인 중';
     }
@@ -1693,8 +1694,8 @@
     const sheet = modalUpgrade && modalUpgrade.querySelector('.modal-sheet');
     if (sheet && step !== 'form') { try { sheet.scrollTop = 0; } catch (e) {} }
   }
-  function resetPayFlow() {
-    if (payBusy) return;
+  function resetPayFlow(force) {
+    if (payBusy && !force) return;
     clearConfirmCooldown();
     payOrder = null;
     payPaymentKey = '';
@@ -2005,6 +2006,13 @@
       document.head.appendChild(s);
     });
   }
+  // v0.7.2: 사용자가 결제창을 직접 닫거나 취소한 경우 — 통합결제창으로 다시 열지 않고 그대로 취소로 처리한다
+  function isUserCancelError(err) {
+    if (!err) return false;
+    const code = String(err.code || '');
+    const msg = String(err.message || '');
+    return code === 'USER_CANCEL' || /USER_CANCEL|취소/i.test(msg);
+  }
   async function startTossPayment() {
     const pm = currentPayMethod();
     try {
@@ -2027,14 +2035,16 @@
           await payment.requestPayment(Object.assign({}, req, { card: { flowMode: 'DIRECT', easyPay: pm.easyPay } }));
           return;
         } catch (directErr) {
+          // v0.7.2: 사용자가 직접 취소한 경우(USER_CANCEL)에는 통합결제창을 다시 열지 않고 바깥 catch로 넘긴다
+          if (isUserCancelError(directErr)) throw directErr;
           // 자체창을 열지 못하면(파라미터·계약 사유 등) 통합결제창으로 안전하게 대체한다
           showToast(pm.label + ' 전용 창을 열지 못해 통합결제창으로 열어요.', 2600);
         }
       }
       await payment.requestPayment(req);
     } catch (e) {
-      showToast('결제를 취소했거나 결제창을 열지 못했어요.', 3000);
-      resetPayFlow();
+      showToast(isUserCancelError(e) ? '결제를 취소했어요.' : '결제를 취소했거나 결제창을 열지 못했어요.', 3000);
+      resetPayFlow(true); // v0.7.2: startPay의 payBusy(true) 중에도 결제 폼으로 되돌린다
     }
   }
 
@@ -2096,6 +2106,13 @@
       return true;
     }
     openModal(tier);
+    // v0.7.2: 결제창 취소·실패로 돌아오면 남아 있는 pending 주문을 canceled로 정리한다(best-effort — 실패해도 화면 안내는 그대로)
+    const failedOrderId = q.get('orderId') || '';
+    if (failedOrderId) {
+      const email = (inPayEmail && inPayEmail.value ? String(inPayEmail.value).trim() : '') || store.get('sb_pay_email', '');
+      try { payApi({ action: 'cancel', orderId: failedOrderId, email: email }).catch(function () {}); } catch (e) {}
+      try { store.sessSet(PAY_ORDER_KEY, ''); } catch (e) {}
+    }
     const code = q.get('code') || '';
     if (payNote) payNote.textContent = '결제가 취소되었거나 실패했어요' + (code ? ' (' + code + ')' : '') + '. 다시 시도해 주세요.';
     showToast('결제가 취소되었거나 실패했어요.', 3000);
