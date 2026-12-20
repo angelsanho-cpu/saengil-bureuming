@@ -28,7 +28,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름과 사연을 넣으면 AI 맞춤 생일 노래와 케이크 카드가 카톡 링크로 도착하는 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"2900","priceCurrency":"KRW"}}</script>
 </head>
 <body>
@@ -50,14 +50,23 @@
     <section class="hero">
       <p class="eyebrow"><span class="eyebrow-dot"></span>그 사람만을 위해 부르는 생일 노래</p>
       <h1>이름과 사연을 넣으면,<br><span class="txt-grad">세상에 하나뿐인<br>AI 생일 노래</span>가 도착해요</h1>
-      <p class="hero-sub">먼저 <b>완성곡 샘플 3곡 + 🎈헬륨가스 버전</b>을 로그인·결제 없이 바로 들어보세요. 받는 사람은 앱 설치 없이 <b>한 번 탭</b>으로 노래·케이크·편지를 만나요.</p>
+      <p class="hero-sub"><b>샘플 3곡 + 🎈헬륨가스 보컬</b>을 로그인 없이 먼저 들어보고, <b>한 번 탭</b>으로 열리는 생일 카드를 보내 보세요.</p>
     </section>
 
-    <!-- 샘플 미리듣기 (로그인·결제 없이 샘플 3곡 + 헬륨가스 13초 미리듣기) -->
+    <!-- v0.8.1 · 3단 탭: 🎧 샘플 듣기 | ✨ 무료·유료 차이 | 🎁 카드 만들기 -->
+    <nav class="main-tabs" id="main-tabs" role="tablist" aria-label="생일부르밍 메뉴">
+      <button class="main-tab is-on" type="button" role="tab" id="tabbtn-hear" data-tab="hear" aria-selected="true" aria-controls="tab-hear">🎧 샘플 듣기</button>
+      <button class="main-tab" type="button" role="tab" id="tabbtn-compare" data-tab="compare" aria-selected="false" aria-controls="tab-compare" tabindex="-1">✨ 무료·유료 차이</button>
+      <button class="main-tab" type="button" role="tab" id="tabbtn-create" data-tab="create" aria-selected="false" aria-controls="tab-create" tabindex="-1">🎁 카드 만들기</button>
+    </nav>
+
+    <!-- ═══ 탭 1 · 🎧 샘플 듣기 (기본 활성) ═══ -->
+    <section class="tab-panel" id="tab-hear" data-tab-panel="hear" role="tabpanel" aria-labelledby="tabbtn-hear">
+    <!-- 샘플 미리듣기 (로그인·결제 없이 샘플 3곡 + 헬륨가스 19초 미리듣기) -->
     <section class="panel sample-panel" id="sample-panel" aria-labelledby="sample-title">
       <div class="sample-head">
         <h2 class="sec-title" id="sample-title">🎧 완성곡 샘플 미리듣기 <span class="sample-free">무료</span></h2>
-        <p class="hint">실제 AI 보컬로 만든 완성곡 3곡(50초)과 <b>🎈 헬륨가스 버전(13초 미리듣기)</b>이에요. 누르면 <b>바로 보컬부터</b> 시작돼요 · 로그인 없이 재생</p>
+        <p class="hint">완성곡 샘플 3곡(50초)과 <b>🎈헬륨가스 보컬(19초)</b>이에요. 누르면 <b>바로 보컬부터</b> 재생돼요 · 로그인 없이</p>
       </div>
       <div class="sample-list" id="sample-list">
         <article class="sample-card" data-sample="friend">
@@ -104,15 +113,83 @@
             <div class="sample-title"><span class="sample-rel sample-rel-helium">🎈 헬륨가스</span><b>하이톤 헬륨 보컬</b></div>
             <p class="sample-quote">“지민아 오늘 네 날이야” (헬륨 ver.)</p>
             <div class="sample-prog" id="sample-prog-helium" data-sample-seek="helium" role="slider" tabindex="0" aria-label="헬륨가스 버전 샘플곡 재생 위치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-sample-bar="helium"></span></div>
-            <div class="sample-sub"><span data-sample-time="helium">0:00 / 0:13</span><span class="sample-tag">미리듣기 13초</span></div>
+            <div class="sample-sub"><span data-sample-time="helium">0:00 / 0:19</span><span class="sample-tag">미리듣기 19초</span></div>
           </div>
-          <p class="sample-limit">🔒 무료는 13초 미리듣기만 · 실제 이름·사연 맞춤 제작은 <b>라이트(2,900원)부터 전 유료 티어</b>에서 고를 수 있어요</p>
+          <p class="sample-limit">🔒 무료는 <b>19초 미리듣기</b>만 · 이름·사연 맞춤 제작은 <b>라이트(2,900원)부터 전 유료 티어</b></p>
           <button class="sample-card-preview" type="button" data-sample-preview="helium">🎬 이 곡으로 카드 보기 →</button>
         </article>
       </div>
-      <p class="hint sample-foot-hint">🎈 헬륨가스 목소리는 원곡을 템포 그대로 두고 피치·포먼트를 올려 만든 미리듣기용 샘플이에요.</p>
+      <p class="hint sample-foot-hint">🎈 원곡 템포 그대로 피치·포먼트만 올려 만든 미리듣기 샘플이에요.</p>
+    </section>
+      <div class="tab-cta-row">
+        <button class="btn btn-tab-next" type="button" data-tab-go="compare">✨ 무료·유료 차이 보기 →</button>
+        <button class="btn btn-tab-next btn-tab-go" type="button" data-tab-go="create">🎁 카드 만들기 →</button>
+      </div>
     </section>
 
+    <!-- ═══ 탭 2 · ✨ 무료·유료 차이 ═══ -->
+    <section class="tab-panel" id="tab-compare" data-tab-panel="compare" role="tabpanel" aria-labelledby="tabbtn-compare" hidden>
+      <section class="panel compare-panel" id="compare-free-paid" aria-labelledby="compare-title">
+        <h2 class="sec-title" id="compare-title">🆚 무료 카드 vs 유료 AI 맞춤곡</h2>
+        <div class="compare-grid">
+          <article class="compare-card compare-free">
+            <span class="compare-flag compare-flag-free">무료 · 0원</span>
+            <h3>샘플 곡으로 카드 만들기</h3>
+            <ul class="compare-list">
+              <li class="ok">완성곡 샘플 4곡(50초 3곡 + 🎈헬륨가스 19초) 중 선택</li>
+              <li class="ok">받는 사람 이름 · 사연 · 사진 · 테마 카드</li>
+              <li class="ok">선물 링크 · 카톡 30초 예약 매뉴얼</li>
+              <li class="no">이름·사연이 가사에 들어가는 AI 맞춤곡</li>
+              <li class="no">🎈헬륨가스 버전 맞춤 제작</li>
+              <li class="note">기본 90일 보관</li>
+            </ul>
+            <button class="btn btn-compare-go" type="button" data-tab-go="create">🎁 무료로 카드 만들기 →</button>
+          </article>
+          <article class="compare-card compare-paid">
+            <span class="compare-flag compare-flag-paid">유료 · 2,900원부터</span>
+            <h3>🎤 AI 맞춤곡 (라이트·스탠다드·프리미엄)</h3>
+            <ul class="compare-list">
+              <li class="ok">받는 사람 <b>이름 + 사연이 실제 보컬 가사</b>에</li>
+              <li class="ok">🎈헬륨가스 버전 선택 가능</li>
+              <li class="ok">라이트 1곡 · 스탠다드 AI 2안 중 택1+사진 · 프리미엄 재생성 3회+MP3+영구 보관</li>
+              <li class="note">기본 90일 보관 · 1년 연장 +2,900원 · 프리미엄 영구 보관</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+    <!-- 유료 티어 & 간편결제 -->
+    <section class="tiers-panel" id="tiers" aria-labelledby="tiers-title">
+      <span class="up-flag">🎤 AI 맞춤곡 · 유료 티어</span>
+      <h2 id="tiers-title">사연까지 노래로 불러주는 <span class="txt-grad">진짜 AI 맞춤곡</span></h2>
+      <p class="tiers-lede">받는 사람의 이름과 사연이 실제 보컬 가사에 들어간 새 노래를 만들어 드려요.</p>
+      <div class="tier-pick-list" id="tier-pick-list">
+        <button class="tier-pick" type="button" data-tier="light">
+          <span class="tier-pick-head"><b>라이트</b><span class="tier-pick-price">2,900원</span></span>
+          <span class="tier-pick-desc">AI 맞춤곡 1곡 + 사연 1줄</span>
+          <span class="tier-pick-go">티어 고르고 주문하기 →</span>
+        </button>
+        <button class="tier-pick is-hot" type="button" data-tier="standard">
+          <span class="tier-badge">⭐ 추천</span>
+          <span class="tier-pick-head"><b>스탠다드</b><span class="tier-pick-price">4,900원</span></span>
+          <span class="tier-pick-desc">AI 2안 중 택1 + 사연 3줄 + 사진</span>
+          <span class="tier-pick-go">티어 고르고 주문하기 →</span>
+        </button>
+        <button class="tier-pick" type="button" data-tier="premium">
+          <span class="tier-pick-head"><b>프리미엄</b><span class="tier-pick-price">9,900원</span></span>
+          <span class="tier-pick-desc">재생성 3회 + MP3 다운로드 + 영구 보관</span>
+          <span class="tier-pick-go">티어 고르고 주문하기 →</span>
+        </button>
+      </div>
+      <p class="hint tiers-hint" id="tiers-hint">티어를 누르면 <b>스마트스토어 주문</b> 안내가 열려요. 기본 90일 보관 · <b>1년 연장(+2,900원)</b> · <b>프리미엄 영구 보관</b>.</p>
+    </section>
+      <div class="tab-cta-row tab-cta-row-compare">
+        <button class="btn btn-tab-next btn-tab-go" type="button" data-tab-go="create">🎁 카드 만들기에서 이름·사연 입력하기 →</button>
+      </div>
+    </section>
+
+    <!-- ═══ 탭 3 · 🎁 카드 만들기 ═══ -->
+    <section class="tab-panel" id="tab-create" data-tab-panel="create" role="tabpanel" aria-labelledby="tabbtn-create" hidden>
     <!-- 실시간 카드 미리보기 + 미리듣기 -->
     <section class="stage" aria-label="카드 미리보기">
       <div id="preview-card" class="gift-card" data-theme="ruby">
@@ -222,12 +299,12 @@
           <span class="song-ico">🎈</span>
           <span class="song-meta">
             <b>헬륨가스 버전 · 하이톤 헬륨 보컬 <em class="song-paid">유료부터</em></b>
-            <small>“지민아 오늘 네 날이야” — 웃음 터지는 헬륨가스 목소리 · 무료는 13초 미리듣기</small>
+            <small>“지민아 오늘 네 날이야” — 웃음 터지는 헬륨가스 목소리 · 무료는 19초 미리듣기</small>
           </span>
           <span class="song-play" data-role="song-toggle" aria-hidden="true">▶</span>
         </button>
       </div>
-      <p class="hint song-hint">곡을 누르면 선택되고 <b>바로 미리듣기</b>가 시작돼요. 🎈 헬륨가스 버전은 무료로 <b>13초 미리듣기</b>만 열려 있고, 이름·사연이 들어간 헬륨가스 맞춤 제작은 <b>라이트(2,900원)부터 모든 유료 티어</b>에서 고를 수 있어요. 지금은 이 샘플 곡으로 카드가 완성되고, 정식 오픈하면 같은 분위기로 <b>AI 맞춤곡</b>을 만들어 드려요.</p>
+      <p class="hint song-hint">곡을 누르면 선택되고 <b>바로 미리듣기</b>가 시작돼요. 🎈 헬륨가스는 무료로 <b>19초 미리듣기</b>만 열려 있고, 이름·사연 맞춤 제작은 <b>라이트(2,900원)부터 모든 유료 티어</b>에서 고를 수 있어요.</p>
     </section>
 
     <!-- 테마 선택 -->
@@ -341,42 +418,17 @@
       </details>
     </section>
 
-    <!-- 유료 티어 & 간편결제 -->
-    <section class="tiers-panel" id="tiers" aria-labelledby="tiers-title">
-      <span class="up-flag">🎤 AI 맞춤곡 · 유료 티어</span>
-      <h2 id="tiers-title">사연까지 노래로 불러주는 <span class="txt-grad">진짜 AI 맞춤곡</span></h2>
-      <p class="tiers-lede">샘플 곡은 맛보기예요. 유료 티어에서는 받는 사람의 이름과 사연이 실제 보컬 가사에 들어간 새 노래를 만들어 드려요.</p>
-      <div class="tier-pick-list" id="tier-pick-list">
-        <button class="tier-pick" type="button" data-tier="light">
-          <span class="tier-pick-head"><b>라이트</b><span class="tier-pick-price">2,900원</span></span>
-          <span class="tier-pick-desc">AI 맞춤곡 1곡 + 사연 1줄</span>
-          <span class="tier-pick-go">티어 고르고 주문하기 →</span>
-        </button>
-        <button class="tier-pick is-hot" type="button" data-tier="standard">
-          <span class="tier-badge">⭐ 추천</span>
-          <span class="tier-pick-head"><b>스탠다드</b><span class="tier-pick-price">4,900원</span></span>
-          <span class="tier-pick-desc">AI 2안 중 택1 + 사연 3줄 + 사진</span>
-          <span class="tier-pick-go">티어 고르고 주문하기 →</span>
-        </button>
-        <button class="tier-pick" type="button" data-tier="premium">
-          <span class="tier-pick-head"><b>프리미엄</b><span class="tier-pick-price">9,900원</span></span>
-          <span class="tier-pick-desc">재생성 3회 + MP3 다운로드 + 영구 보관</span>
-          <span class="tier-pick-go">티어 고르고 주문하기 →</span>
-        </button>
-      </div>
-      <p class="hint tiers-hint" id="tiers-hint">티어를 누르면 <b>스마트스토어 주문</b> 안내가 열려요. 기본 보관은 90일이고, <b>1년 보관 연장(+2,900원)</b>을 고르거나 <b>프리미엄(영구 보관 포함)</b>으로 업그레이드할 수 있어요.</p>
-    </section>
-
     <!-- 구매 전 카드 연출 체험 -->
     <section class="panel demo-panel" id="demo-panel">
       <h2 class="sec-title">🎬 샘플 곡으로 카드 미리보기</h2>
-      <p class="hint">결제 전에 받는 사람 화면을 그대로 체험해 보세요. 봉투 열기 → 케이크 촛불 끄기 → 올해의 생일 포춘 → 축하 팡팡까지, 지금 고른 샘플 곡과 카드 테마로 이어져요.</p>
+      <p class="hint">봉투 열기 → 촛불 끄기 → 생일 포춘 → 축하 팡팡까지, 지금 고른 샘플 곡과 테마로 미리 체험해 보세요.</p>
       <button class="btn btn-demo" id="btn-demo-card" type="button">🎬 샘플 곡으로 카드 미리보기</button>
+    </section>
     </section>
 
     <footer class="footer">
-      <p class="foot-ai">🎵 생일부르밍의 노래와 가사는 <b>생성형 AI</b>로 만든 거예요. 지금은 샘플 곡으로 카드가 완성되고, 유료 AI 맞춤곡에서는 받는 사람의 이름과 사연이 가사에 담겨요.</p>
-      <p class="foot-privacy">🔒 카드 내용과 사진은 짧은 링크를 위해 서버에 저장되고 기본 90일 뒤 자동으로 지워져요. 1년 보관 연장(+2,900원) 또는 프리미엄(영구 보관)을 고를 수 있어요. 링크를 가진 사람만 볼 수 있어요.</p>
+      <p class="foot-ai">🎵 노래와 가사는 <b>생성형 AI</b>로 만든 거예요. 지금은 샘플 곡으로 카드가 완성되고, 유료 AI 맞춤곡에서는 이름과 사연이 가사에 담겨요.</p>
+      <p class="foot-privacy">🔒 카드 내용과 사진은 짧은 링크를 위해 서버에 저장되고 기본 90일 뒤 지워져요. 1년 보관 연장(+2,900원) 또는 프리미엄(영구 보관)을 고를 수 있어요.</p>
       <p class="foot-contact">고객센터 · <a href="mailto:angelsanho@gmail.com">angelsanho@gmail.com</a></p>
       <nav class="foot-legal-links" aria-label="약관 및 정책">
         <button class="foot-legal-btn" type="button" data-legal="terms">이용약관</button>
@@ -736,7 +788,7 @@
 
 </div>
 
-<!-- ═══════════════ v0.8.0 · 유료 티어 · 스마트스토어 결제 안내 모달 ═══════════════ -->
+<!-- ═══════════════ v0.8.1 · 유료 티어 · 스마트스토어 결제 안내 · 주문 메모 복사 모달 ═══════════════ -->
 <div class="modal" id="modal-upgrade" hidden>
   <div class="modal-backdrop" data-close="modal-upgrade"></div>
   <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="up-modal-title">
@@ -755,7 +807,7 @@
     <label class="pay-addon" id="pay-addon-box" for="chk-extra-year">
       <input type="checkbox" id="chk-extra-year">
       <span class="pay-addon-txt">
-        <b>1년 보관 연장 <em>+2,900원</em></b>
+        <b><span id="pay-addon-title">1년 보관 연장</span><em id="pay-addon-price">+2,900원</em></b>
         <small id="pay-addon-desc">기본 90일 보관 → 1년으로 연장 · 90일 뒤에도 계속 열려요. 영구 보관은 프리미엄에 기본 포함돼 있어요.</small>
       </span>
     </label>
@@ -773,7 +825,7 @@
       <li>⏱️ 스마트스토어 결제 후 24시간 이내로 전달해 드려요</li>
       <li>💬 급하시면 네이버 톡톡으로 문의 시 평균 1시간 이내로 받아보실 수 있어요</li>
       <li>🔁 이름 발음이 틀리거나 가사가 빠지면 1회 무료로 다시 만들어요</li>
-      <li>💯 생성에 실패하면 100% 자동 환불돼요</li>
+      <li>💯 생성에 실패하면 100% 환불해 드려요</li>
       <li>📄 완성된 뒤 단순 변심 환불은 어려워요 (디지털 맞춤 상품)</li>
     </ul>
     <p class="modal-desc" id="up-modal-personal">이름 · 생일(월·일) · 사연을 적으면, 그 내용이 AI 맞춤곡의 실제 보컬 가사에 들어가요.</p>
@@ -781,8 +833,11 @@
     <!-- 스마트스토어 결제 연결 -->
     <div class="pay-smartstore">
       <p class="pay-delivery" id="pay-delivery">스마트스토어 결제 후 24시간 이내로 전달해 드려요. 급하시면 네이버 톡톡으로 문의 시 평균 1시간 이내로 받아보실 수 있어요!</p>
+      <p class="pay-order-guide" id="pay-order-guide">1. 아래 <b>[주문 메모 복사]</b>를 누른 뒤 → 2. 스마트스토어 결제 시 <b>배송메모</b>나 <b>네이버 톡톡</b>에 붙여 넣어 주세요!</p>
+      <button class="btn btn-order-memo" id="btn-order-memo" type="button">📋 주문 메모 복사</button>
+      <p class="hint pay-order-preview" id="pay-order-preview"></p>
       <a class="btn btn-smartstore" id="btn-smartstore" href="https://smartstore.naver.com/mingmiracleyaksa" target="_blank" rel="noopener">🛒 스마트스토어에서 결제하기 →</a>
-      <p class="hint pay-store-hint" id="pay-store-hint">스마트스토어에서 티어와 1년 보관 연장을 선택해 결제해 주세요. 생일부르밍 전용 상품이 등록되면 이 버튼이 바로 상품 페이지로 연결돼요. (문의: angelsanho@gmail.com)</p>
+      <p class="hint pay-store-hint" id="pay-store-hint">티어와 1년 보관 연장을 선택해 결제해 주세요. 전용 상품 등록 후 이 버튼이 상품 페이지로 바로 연결돼요. (문의: angelsanho@gmail.com)</p>
     </div>
 
     <button class="btn btn-demo-modal" id="btn-demo-modal" type="button">🎬 샘플 곡으로 카드 미리보기</button>
@@ -846,7 +901,7 @@
         <li>카드 제작 시 입력한 받는 사람 이름·생일(월·일)·사연·사진, 카드 삭제 토큰(서버에는 해시로 저장)</li>
         <li>요청 횟수 제한용 IP 해시(2일 보관)</li>
         <li>고객 문의 시 이메일 주소와 문의 내용</li>
-        <li>주문 확인 시 스마트스토어 주문번호·결제 금액(결제 정보는 네이버 스마트스토어에서 처리)</li>
+        <li>스마트스토어로부터 받는 주문자 정보: 구매자명·연락처·주문번호·배송메모(결제 정보는 네이버 스마트스토어에서 처리)</li>
       </ul>
       <h3>2. 이용 목적</h3>
       <ul>
@@ -864,8 +919,8 @@
       <h3>5. 개인정보 처리 위탁</h3>
       <ul>
         <li>Supabase Inc. — 서버 운영 및 데이터 저장(카드·사진)</li>
-        <li>네이버 주식회사 — 스마트스토어 결제·주문 처리</li>
       </ul>
+      <p>결제와 주문은 네이버 스마트스토어에서 직접 처리되며, 운영자는 주문 확인·곡 전달을 위해 스마트스토어로부터 받는 주문자 정보(구매자명·연락처·주문번호·배송메모)만 이용합니다.</p>
       <h3>6. 개인정보 보호책임자</h3>
       <p>개인정보 보호책임자 이메일: angelsanho@gmail.com</p>
       <h3>7. 문의·삭제 요청</h3>
@@ -883,7 +938,7 @@
       <p>스마트스토어 결제 후 24시간 이내로 전달됩니다. 급하시면 네이버 톡톡으로 문의 시 평균 1시간 이내로 받아보실 수 있어요. 카드 기본 보관은 90일이며, 1년 보관 연장(+2,900원) 또는 프리미엄(영구 보관)을 선택할 수 있습니다.</p>
       <h3>환불·재생성 정책</h3>
       <ul>
-        <li>생성 실패 시: 100% 자동 전액 환불</li>
+        <li>생성 실패 시: 100% 전액 환불해 드려요</li>
         <li>이름 발음 오류·가사 누락 시: 1회 무료 재생성</li>
         <li>디지털 맞춤 콘텐츠가 완성·전달된 이후에는 단순 변심에 의한 청약철회·환불이 제한됩니다. (전자상거래법 제17조 제2항 제5호 고지)</li>
       </ul>
@@ -900,6 +955,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="vocative.js?v=15"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>

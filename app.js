@@ -1,14 +1,14 @@
 /* ══════════════════════════════════════════════════════════════════
-   생일부르밍 v0.8.0 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
+   생일부르밍 v0.8.1 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
    백엔드 없이 URL 파라미터(Base64) 로만 동작하는 생일 노래 카드 앱
-   - 랜딩 : 로그인·결제 없이 완성곡 샘플 3곡(찐친·부모님·연인) + 🎈헬륨가스 13초 미리듣기 + 카드 연출 체험
+   - 랜딩 : 로그인·결제 없이 3단 탭(🎧 샘플 듣기 | ✨ 무료·유료 차이 | 🎁 카드 만들기) · 샘플 3곡 + 🎈헬륨가스 19초 미리듣기
    - 만들기 모드 : 이름·보내는 사람·생일(월·일)·사연(1~3줄)·노래 분위기(샘플 4종)·테마(5종)·사진 1장·파티 스티커
                    → 미리듣기 → 선물 링크 → 💬 카톡 예약 전송 30초 매뉴얼
    - 유료 티어 : 라이트 2,900원 / 스탠다드 4,900원 ⭐추천 / 프리미엄 9,900원
                  + 1년 보관 연장 +2,900원 체크박스(프리미엄은 영구 보관 기본 포함)
                  → 스마트스토어 결제 연결 모달(SMARTSTORE_PRODUCT_URL 하나로 관리)
    - 받는 사람 모드 : ?card=… / ?demo=… / ?to=… 로 진입 → 1탭 봉투 열기 → 무료 감상 + "나도 만들어 보내기"
-   - 오디오 : 샘플 곡 MP3 4종(50초 3곡 + 헬륨가스 13초 미리듣기)을 자연스럽게 재생 (이름 클립 합성 없음)
+   - 오디오 : 샘플 곡 MP3 4종(50초 3곡 + 헬륨가스 19초 미리듣기)을 자연스럽게 재생 (이름 클립 합성 없음)
               구버전(v0.1~v0.3) 링크의 템플릿 곡 2종은 호환용으로만 유지
               (MP3 로드 실패 시 Web Audio API '생일 축하' 멜로디 폴백)
    - v0.3 킥 : 커스텀 생일 파티 — 포근 케이크 테마 · 사진 폴라로이드/드리프트 흑백 스냅샷 ·
@@ -150,12 +150,12 @@
         '당신의 웃음이 내 하루를', '환하게 비춰줘요'
       ]
     },
-    // v0.8.0: 헬륨가스 목소리 샘플 — 무료는 13초 미리듣기만, 실제 맞춤 제작은 라이트(2,900원)부터 전 유료 티어
+    // v0.8.1: 헬륨가스 목소리 샘플 — 보컬이 바로 나오는 19초 하이라이트 구간. 무료는 19초 미리듣기만, 맞춤 제작은 라이트(2,900원)부터
     helium: {
       id: 'helium', sample: true, previewOnly: true, rel: '헬륨가스', emoji: '🎈',
       name: '하이톤 헬륨 보컬', short: '헬륨가스 · 하이톤 헬륨 보컬',
       src: 'audio/samples/sample-helium.mp3',
-      duration: 13.2, intro: 0.2, activeEnd: 12.9,
+      duration: 19.08, intro: 0.25, activeEnd: 18.85,
       quote: '지민아 오늘 네 날이야 (헬륨 ver.)', desc: '하이톤 헬륨 보컬 · “지민아 오늘 네 날이야”',
       lines: [
         '지민아 오늘 네 날이야', '케이크 앞에 촛불 켜고',
@@ -218,7 +218,7 @@
       ]
     }
   };
-  // v0.4.1: 노출 순서 찐친(웃김) → 부모님(감동) → 연인(설렘) → v0.8.0 헬륨가스(13초 미리듣기)
+  // v0.4.1: 노출 순서 찐친(웃김) → 부모님(감동) → 연인(설렘) → v0.8.0 헬륨가스(19초 미리듣기)
   const SAMPLE_IDS = ['friend', 'parents', 'lover', 'helium'];
   const SONG_IDS = ['lover', 'friend', 'parents', 'helium', 'acoustic', 'musicbox'];
   /* 샘플 곡별 데모 카드 프리셋 — ‘🎬 이 곡으로 카드 보기’는 그 곡에 맞는 이름·보내는 사람·사연·테마로 열린다 */
@@ -1022,8 +1022,100 @@
     payTotalAmount = $('pay-total-amount'), payTotalDetail = $('pay-total-detail'),
     payDelivery = $('pay-delivery'), btnSmartstore = $('btn-smartstore'), payStoreHint = $('pay-store-hint'),
     btnDemoModal = $('btn-demo-modal'), payFine = $('pay-fine'), tiersHint = $('tiers-hint'),
-    tierPickList = $('tier-pick-list'), btnDemoCard = $('btn-demo-card'), sampleList = $('sample-list');
+    tierPickList = $('tier-pick-list'), btnDemoCard = $('btn-demo-card'), sampleList = $('sample-list'),
+    payAddonTitle = $('pay-addon-title'), payAddonPrice = $('pay-addon-price'),
+    btnOrderMemo = $('btn-order-memo'), payOrderPreview = $('pay-order-preview'),
+    mainTabsEl = $('main-tabs');
   let selTier = 'standard';
+  const ORDER_MEMO_LABEL = '📋 주문 메모 복사';
+  let orderMemoTimer = 0;
+  let tempOrderId = '';
+
+  /* ══════════════════════════════════════════════════════════════════
+     v0.8.1 · 첫 화면 3단 탭 (🎧 샘플 듣기 | ✨ 무료·유료 차이 | 🎁 카드 만들기)
+     탭 전환은 한 번에 한 섹션만 보여 주고, URL 해시(#compare · #create)로
+     상태를 남긴다. 기본 탭(hear)은 해시 없이 깔끔한 주소를 유지한다.
+     기존 #terms · #privacy · #refund 약관 해시와는 서로 겹치지 않는다.
+     ══════════════════════════════════════════════════════════════════ */
+  const TAB_IDS = ['hear', 'compare', 'create'];
+  const DEFAULT_TAB = 'hear';
+  let activeTab = '';
+  function tabFromHash() {
+    const h = String(location.hash || '').replace(/^#/, '').toLowerCase();
+    return TAB_IDS.indexOf(h) !== -1 ? h : '';
+  }
+  function tabHash(key) { return key === DEFAULT_TAB ? '' : '#' + key; }
+  function setTab(key, opts) {
+    opts = opts || {};
+    if (TAB_IDS.indexOf(key) === -1) key = DEFAULT_TAB;
+    const changed = activeTab !== key;
+    activeTab = key;
+    if (mainTabsEl) {
+      $$('.main-tab', mainTabsEl).forEach(function (b) {
+        const on = b.dataset.tab === key;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+        b.setAttribute('tabindex', on ? '0' : '-1');
+      });
+    }
+    $$('[data-tab-panel]').forEach(function (p) { p.hidden = p.dataset.tabPanel !== key; });
+    document.body.dataset.tab = key;
+    if (changed) {
+      if (key !== 'hear') { try { SamplePlayer.stop(); } catch (e) {} }
+      if (key !== 'create') {
+        try {
+          if (previewState === 'playing' || previewState === 'paused') { previewState = 'idle'; Engine.stop(); renderPreviewControls(); }
+        } catch (e) {}
+      }
+    }
+    if (opts.push) {
+      try { history.pushState({ tab: key }, '', location.pathname + location.search + tabHash(key)); } catch (e) {}
+    } else if (opts.hash) {
+      try { history.replaceState(history.state, '', location.pathname + location.search + tabHash(key)); } catch (e) {}
+    }
+    if (changed && !opts.keepScroll) {
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
+  }
+
+  /* ── 주문 메모 (v0.8.1) — 스마트스토어 결제와 주문 내용을 잇는 한 덩어리 텍스트 ── */
+  function orderCardId() {
+    if (S.cardId) return S.cardId;
+    if (!tempOrderId) tempOrderId = 'tmp-' + randomId();
+    return tempOrderId;
+  }
+  function currentOrderSummary() {
+    const t = TIERS[selTier] || TIERS.standard;
+    const isPremium = t.id === 'premium';
+    const extra = (!isPremium && chkExtraYear && chkExtraYear.checked) ? EXTRA_YEAR_PRICE : 0;
+    const song = SONGS[S.song] || SONGS.lover;
+    const keep = isPremium ? '영구 보관 포함 (프리미엄 기본)'
+      : (extra ? '1년 보관 연장 신청 (+' + fmtNum(EXTRA_YEAR_PRICE) + '원)' : '미신청 (기본 90일 보관)');
+    const msg = S.msg.trim()
+      ? S.msg.trim().split('\n').map(function (x) { return x.trim(); }).filter(Boolean).join(' / ')
+      : '(미입력)';
+    const lines = [
+      '[생일부르밍 주문]',
+      '티어: ' + t.name,
+      '금액: ' + fmtNum(t.price + extra) + '원',
+      '1년 보관 여부: ' + keep,
+      '받는분: ' + (S.to.trim() || '(미입력)'),
+      '사연: ' + msg,
+      '선택한 곡: ' + song.rel + ' · ' + song.name,
+      '카드ID: ' + orderCardId() + (S.cardId ? '' : ' (임시 ID)')
+    ];
+    if (S.short && S.short.id) lines.push('짧은 링크 ID: ' + S.short.id);
+    return { text: lines.join('\n'), tier: t, extra: extra, total: t.price + extra, song: song, keep: keep };
+  }
+  function buildOrderMemo() { return currentOrderSummary().text; }
+  function renderOrderPreview() {
+    if (!payOrderPreview) return;
+    const o = currentOrderSummary();
+    const bits = [o.tier.name + ' ' + fmtNum(o.total) + '원', '받는분 ' + (S.to.trim() || '미입력'), o.song.rel];
+    if (S.msg.trim()) bits.push('사연 ' + S.msg.trim().split('\n').filter(function (x) { return x.trim(); }).length + '줄');
+    bits.push('카드ID ' + orderCardId() + (S.cardId ? '' : ' (임시)'));
+    payOrderPreview.textContent = '📋 ' + bits.join(' · ');
+  }
 
   function contentKey() {
     return JSON.stringify([S.to.trim(), S.from.trim(), S.msg.trim(), S.song, S.theme, S.birth, S.tag, S.photoStyle, S.photo]);
@@ -1546,6 +1638,7 @@
         payTotalDetail.textContent = t.name + ' ' + fmtNum(t.price) + '원 · 기본 90일 보관';
       }
     }
+    renderOrderPreview();
   }
 
   function renderPayModal(tierId) {
@@ -1560,17 +1653,21 @@
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    // 1년 보관 연장 체크박스 — 프리미엄은 영구 보관 기본 포함이므로 비활성·기본 체크
+    // 1년 보관 연장 체크박스 — 프리미엄은 '영구 보관 포함 ✓'로 제목을 바꾸고 +2,900원 표시는 숨긴다
     if (chkExtraYear) {
       if (t.id === 'premium') {
         chkExtraYear.checked = true;
         chkExtraYear.disabled = true;
         if (payAddonBox) payAddonBox.classList.add('is-locked');
+        if (payAddonTitle) payAddonTitle.textContent = '영구 보관 포함 ✓';
+        if (payAddonPrice) payAddonPrice.hidden = true;
         if (payAddonDesc) payAddonDesc.textContent = '프리미엄은 영구 보관이 기본 포함돼 있어요. 1년 보관 연장을 따로 고를 필요가 없어요.';
       } else {
         chkExtraYear.disabled = false;
         chkExtraYear.checked = extraYearWanted;
         if (payAddonBox) payAddonBox.classList.remove('is-locked');
+        if (payAddonTitle) payAddonTitle.textContent = '1년 보관 연장';
+        if (payAddonPrice) { payAddonPrice.hidden = false; payAddonPrice.textContent = '+' + fmtNum(EXTRA_YEAR_PRICE) + '원'; }
         if (payAddonDesc) payAddonDesc.textContent = '기본 90일 보관 → 1년으로 연장 · 90일 뒤에도 계속 열려요. 영구 보관은 프리미엄에 기본 포함돼 있어요.';
       }
     }
@@ -1665,16 +1762,49 @@
     const sheet = modalLegal.querySelector('.modal-sheet');
     if (sheet) { try { sheet.scrollTop = 0; } catch (e) {} }
   }
-  function closeLegal() {
+  function closeLegal(opts) {
+    opts = opts || {};
     if (!modalLegal) return;
     modalLegal.hidden = true;
     document.body.style.overflow = '';
-    syncLegalHash('');
+    if (opts.keepHash) return;
+    // 약관 모달을 닫으면 원래 보던 탭 해시로 돌아간다 (기본 탭 hear는 해시 없이)
+    if (MODE === 'create' && activeTab && activeTab !== DEFAULT_TAB) {
+      try { history.replaceState(history.state, '', location.pathname + location.search + '#' + activeTab); } catch (e) {}
+    } else {
+      syncLegalHash('');
+    }
   }
   function handleLegalHash() {
     const k = legalHashKey();
-    if (k) openLegal(k);
-    else if (modalLegal && !modalLegal.hidden) closeLegal();
+    if (k) {
+      if (!modalLegal || modalLegal.hidden) openLegal(k);
+      return true;
+    }
+    return false;
+  }
+  // 해시 변경: 약관 해시(#terms·#privacy·#refund) 또는 탭 해시(#compare·#create)
+  function handleHashChange() {
+    if (handleLegalHash()) return;
+    if (modalLegal && !modalLegal.hidden) closeLegal({ keepHash: true });
+    if (MODE === 'create') {
+      const th = tabFromHash() || DEFAULT_TAB;
+      if (th !== activeTab) setTab(th);
+    }
+  }
+  // 뒤로/앞으로 가기(popstate): 탭 해시 이동은 화면을 리셋하지 않고 탭만 바꾼다
+  function onPopState() {
+    if (MODE === 'create' && !location.search) {
+      if (handleLegalHash()) return;
+      if (modalLegal && !modalLegal.hidden) closeLegal({ keepHash: true });
+      const th = tabFromHash();
+      if (th) { setTab(th); return; }
+      if (activeTab !== DEFAULT_TAB) { setTab(DEFAULT_TAB); return; }
+      route();
+      return;
+    }
+    route();
+    handleLegalHash();
   }
 
   // v0.4.2: '← 이전' — 같은 사이트 안에서 넘어왔으면 브라우저 뒤로, 아니면 숨김
@@ -1693,6 +1823,30 @@
   }
   function bindCreateEvents() {
     setupBackButtons();
+    // v0.8.1: 3단 탭 바 — 클릭·좌우 키로 전환, [data-tab-go] 버튼은 해당 탭으로 바로 이동
+    if (mainTabsEl) {
+      mainTabsEl.addEventListener('click', function (e) {
+        const b = e.target.closest('.main-tab');
+        if (!b) return;
+        setTab(b.dataset.tab, { push: true });
+      });
+      mainTabsEl.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const cur = TAB_IDS.indexOf(activeTab);
+        const step = e.key === 'ArrowRight' ? 1 : TAB_IDS.length - 1;
+        const next = TAB_IDS[(cur + step) % TAB_IDS.length];
+        const nb = mainTabsEl.querySelector('.main-tab[data-tab="' + next + '"]');
+        if (nb) { e.preventDefault(); nb.focus(); setTab(next, { push: true }); }
+      });
+    }
+    document.addEventListener('click', function (e) {
+      const go = e.target.closest ? e.target.closest('[data-tab-go]') : null;
+      if (!go) return;
+      const key = go.dataset.tabGo;
+      if (TAB_IDS.indexOf(key) === -1) return;
+      if (key === 'create') { try { closeModal(); } catch (err) {} }
+      setTab(key, { push: true });
+    });
     inTo.addEventListener('input', () => {
       S.to = clean(inTo.value).slice(0, 12);
       if (inTo.value !== S.to) inTo.value = S.to;
@@ -1848,6 +2002,21 @@
         updatePayTotal();
       });
     }
+    // v0.8.1: 주문 메모 복사 — 스마트스토어 결제 시 배송메모·네이버 톡톡에 붙여 넣을 한 덩어리 텍스트
+    if (btnOrderMemo) {
+      btnOrderMemo.addEventListener('click', async function () {
+        const ok = await copyText(buildOrderMemo());
+        if (!ok) { showToast('주문 메모를 복사하지 못했어요. 길게 눌러 직접 복사해 주세요', 2800); return; }
+        showToast('📋 주문 메모를 복사했어요! 스마트스토어 결제 시 배송메모나 네이버 톡톡에 붙여 넣어 주세요', 3200);
+        btnOrderMemo.classList.add('is-done');
+        btnOrderMemo.textContent = '✅ 주문 메모 복사됨!';
+        clearTimeout(orderMemoTimer);
+        orderMemoTimer = setTimeout(function () {
+          btnOrderMemo.classList.remove('is-done');
+          btnOrderMemo.textContent = ORDER_MEMO_LABEL;
+        }, 1800);
+      });
+    }
     $('btn-open-upgrade').addEventListener('click', () => openModal('standard'));
     if (btnDemoCard) btnDemoCard.addEventListener('click', () => openDemoCard(S.song));
     if (btnDemoModal) btnDemoModal.addEventListener('click', () => openDemoCard(S.song));
@@ -1908,6 +2077,7 @@
     }
     syncFromState();
     renderPreviewControls();
+    setTab(tabFromHash() || DEFAULT_TAB, { keepScroll: true }); // v0.8.1: 해시(#compare·#create) 또는 기본 탭
     window.scrollTo(0, 0);
   }
 
@@ -2421,7 +2591,7 @@
     const curSong = SONGS[payload.song] || SONGS.lover;
     if (celAiNote) {
       if (curSong.id === 'helium') {
-        celAiNote.innerHTML = '🎈 지금 흐르는 곡은 <b>헬륨가스 보컬 13초 미리듣기 샘플</b>이에요. 유료 <b>AI 맞춤곡</b>(라이트 2,900원부터)에서는 <b>“' + esc(R.call) + '”</b> 이름과 사연이 가사에 들어가요.';
+        celAiNote.innerHTML = '🎈 지금 흐르는 곡은 <b>헬륨가스 보컬 19초 미리듣기 샘플</b>이에요. 유료 <b>AI 맞춤곡</b>(라이트 2,900원부터)에서는 <b>“' + esc(R.call) + '”</b> 이름과 사연이 가사에 들어가요.';
       } else if (curSong.sample) {
         celAiNote.innerHTML = '🎵 지금 흐르는 곡은 <b>샘플 곡</b>이에요. 유료 <b>AI 맞춤곡</b>에서는 <b>“' + esc(R.call) + '”</b> 이름과 사연이 가사에 들어가요. (생성형 AI 제작)';
       } else {
@@ -3181,8 +3351,8 @@
     renderPayModal('standard'); // v0.8.0: 모달을 열기 전 스마트스토어 링크·티어·합계를 미리 그려 둔다
     route();
     handleLegalHash(); // v0.7.0: #terms · #privacy · #refund 해시로 약관/정책 모달 바로 열기
-    window.addEventListener('hashchange', handleLegalHash);
-    window.addEventListener('popstate', route);
+    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', onPopState);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
