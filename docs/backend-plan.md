@@ -1,6 +1,6 @@
 # 생일부르밍 서버 설계안 (단축 링크 · 고화질 사진 · 결제 테스트 E2E · 내 주문 찾기)
 
-> 상태: 1단계(단축 링크·고화질 사진)와 2·3단계 결제 테스트 E2E·내 주문 찾기는 v0.6.0에서, 보안 보강(키 없는 테스트 모드 차단·orders.mode·ALREADY_PROCESSED 조회·confirm/status 시도 제한·이메일 필수)은 v0.6.1에서, 리뷰 반영(서버 이메일 필수 검증·paid 재confirm mode·live 자동 승인 UI·보관 문구 사실화)은 v0.6.2에서, 리뷰 반영(보관 문구 정리·live 승인 실패 재시도/재결제 분기·confirm testMode 판정·완료 후 중복 UI 갱신 제거)은 v0.6.3에서 구현됨(토스 실결제 키 등록은 남음). 이 파일은 공개 주소에서 열리므로 키·계정·개인정보를 적지 않아요.
+> 상태: 1단계(단축 링크·고화질 사진)와 2·3단계 결제 테스트 E2E·내 주문 찾기는 v0.6.0에서, 보안 보강(키 없는 테스트 모드 차단·orders.mode·ALREADY_PROCESSED 조회·confirm/status 시도 제한·이메일 필수)은 v0.6.1에서, 리뷰 반영(서버 이메일 필수 검증·paid 재confirm mode·live 자동 승인 UI·보관 문구 사실화)은 v0.6.2에서, 리뷰 반영(보관 문구 정리·live 승인 실패 재시도/재결제 분기·confirm testMode 판정·완료 후 중복 UI 갱신 제거)은 v0.6.3에서, PG 가맹 심사용 사업자 정보 푸터·약관/개인정보/제공·환불 모달·결제수단 선택(카드·토스페이·카카오페이)은 v0.7.0에서 구현됨(토스 실결제 키 등록은 남음). 이 파일은 공개 주소에서 열리므로 키·계정·개인정보를 적지 않아요.
 
 ## 0. 먼저 정할 것: 생일부르밍 전용 Supabase 프로젝트
 
@@ -44,6 +44,8 @@
 - **시도 제한(v0.6.1)**: `create`·`confirm`·`status`·`lookup` 모두 `rate_check` RPC.
 - **이메일 필수 서버 검증(v0.6.2)**: `create`는 `buyerEmail`이 비었거나 형식이 틀리면 `400 { ok:false, error:'bad_email' }`. 이미 `paid`인 주문의 재confirm `testMode`는 환경 키가 아니라 `order.mode === 'test'`로 판단. 주문 정보 보관 기간은 개인정보 처리방침 확정 전까지 안내하지 않고, v0.6.3부터 이메일 안내를 "입력한 이메일은 주문 확인과 곡 전달에만 써요."로 정리(주문 자동 삭제 작업은 아직 없음).
 - **live 승인 실패 분기(v0.6.3)**: `confirm` 실패 시 `app.js`가 `error`/HTTP 상태로 일시적(네트워크·5xx·`pg_unreachable`·`toss_network`·`save_failed`·`read_failed`·`rate_limited` → "다시 확인하기")과 확정적(`invalid_amount`·`not_pending`·`not_found`·`bad_request`·`missing_payment_key`·`pay_failed` → "처음부터 다시 결제하기")을 갈라 안내한다. 완료 화면의 `testMode`는 서버 `confirm` 응답값만 사용.
+- **결제수단 선택(v0.7.0)**: 결제 모달에서 신용·체크카드(`method:'CARD'` 통합결제창) / 토스페이(`method:'CARD'`, `card:{ flowMode:'DIRECT', easyPay:'TOSSPAY' }`) / 카카오페이(`card:{ flowMode:'DIRECT', easyPay:'KAKAOPAY' }`)를 고른다. 토스페이먼츠 v2 SDK 테스트 키 실브라우저에서 자체창(DIRECT)이 정상 열림(토스페이 `pay.toss.im`, 카카오페이 `online-payment.kakaopay.com`)을 확인했고, 자체창을 열지 못하면 통합결제창(`method:'CARD'`)으로 자동 대체한다. 서버 `confirm` 승인 흐름은 결제수단과 무관하게 동일.
+- **사업자 정보·약관(v0.7.0)**: `index.html` 하단 푸터에 상호명·대표자명·사업자등록번호·사업장 주소·고객센터를 표시하고, 같은 페이지 모달 `#modal-legal`로 이용약관·개인정보 처리방침·제공·환불 안내를 연다(외부 `.html` 이동 없음 — 미니앱 호환). 사업자 정보 표시(전자상거래법·PG 심사)는 `index.html`에만 두고, `tests/security/static_check.py`가 다른 파일에 새면 실패로 잡는다.
 - 카드 연결(`card_id`)은 곡 생성 기능이 붙을 때 연결한다(아직 미연결).
 - 금액은 **클라이언트 값을 믿지 않고** 서버의 티어 표에서 다시 계산
 - 재생성 1회: 「이름 발음 오류·가사 누락」 신고 버튼 → `regen_left` 1 차감 후 재생성

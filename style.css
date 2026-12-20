@@ -1406,3 +1406,59 @@ body.clean-mode .back-chip-cel{display:none}
 #lookup-result{margin-top:8px}
 #lookup-result.is-good{color:#0e7a5f;font-weight:700}
 #lookup-result.is-error{color:#b3261e;font-weight:700}
+
+/* ══════════════════════════════════════════════════════════
+   v0.7.0 · 결제수단 선택 · 사업자 정보 푸터 · 약관/정책 모달
+   ══════════════════════════════════════════════════════════ */
+/* 결제수단 선택 (신용·체크카드 / 토스페이 / 카카오페이) */
+.pay-method-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 0 6px}
+.pay-method-head .lbl{margin-bottom:0}
+.pay-method-hint{font-size:11px;font-weight:600;color:#a38a82}
+.pay-method-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}
+.pay-method-opt{
+  min-height:58px;padding:8px 4px;border-radius:13px;border:1.5px solid #f0e2da;background:#fff;color:#6b514a;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.2;
+  font-size:12px;font-weight:800;letter-spacing:-.02em;
+}
+.pay-method-opt .pm-ico{font-size:18px;line-height:1}
+.pay-method-opt.is-on{border-color:#e5486f;background:#fff1f4;color:#b3123f;box-shadow:0 0 0 3px rgba(229,72,111,.10)}
+.pay-method-opt:active{transform:scale(.97)}
+
+/* 사업자 정보 푸터 (전자상거래법·PG 심사 표시) */
+.foot-legal-links{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 4px;margin:2px 0 8px}
+.foot-legal-btn{
+  min-height:44px;padding:0 4px;border:0;background:none;color:#7a625c;font:inherit;font-size:11.5px;font-weight:800;
+  text-decoration:underline;text-underline-offset:2px;cursor:pointer;
+}
+.foot-legal-sep{color:#c9b6ae;font-size:11px}
+.foot-biz{
+  margin:0 auto 10px;padding:10px 12px;border-radius:13px;background:rgba(122,98,92,.07);
+  font-size:10.5px;line-height:1.65;color:#8a736c;text-align:left;word-break:keep-all;
+}
+.foot-biz p{margin:0}
+.foot-biz-k{margin-right:4px;font-weight:800;color:#7a625c}
+.foot-biz-sep{margin:0 3px;color:#c9b6ae}
+.foot-biz a{color:#7a625c;text-decoration:underline;text-underline-offset:2px}
+.foot-copy{margin-top:4px}
+
+/* 약관·정책 모달 */
+.legal-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+.legal-tab{
+  min-height:42px;padding:4px 3px;border-radius:11px;border:1.5px solid #f0e2da;background:#fff;color:#6b514a;
+  font-size:11px;font-weight:800;line-height:1.25;word-break:keep-all;
+}
+.legal-tab.is-on{border-color:#e5486f;background:#fff1f4;color:#b3123f;box-shadow:0 0 0 3px rgba(229,72,111,.10)}
+.legal-body{font-size:12.5px;line-height:1.62;color:#5a403a}
+.legal-body h3{margin:14px 0 4px;font-size:13px;font-weight:800;color:#2a1512}
+.legal-body h3:first-child{margin-top:0}
+.legal-body p{margin:0 0 6px}
+.legal-body ul{margin:0 0 6px;padding-left:16px}
+.legal-body li{margin:0 0 3px}
+.legal-lead{margin:0 0 10px;padding:9px 11px;border-radius:12px;background:#fff4ec;font-weight:700;color:#7a4a3a}
+.legal-note{margin-top:10px;font-size:11px;color:#a38a82}
+.legal-sheet .btn-ghost{margin-top:14px}
+@media (max-width:360px){
+  .pay-method-pick{gap:5px}
+  .pay-method-opt{font-size:11px;min-height:54px}
+  .legal-tab{font-size:10.5px}
+}

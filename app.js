@@ -1004,6 +1004,8 @@
     btnShare = $('btn-share'), btnOpenLink = $('btn-open-link'), linkGuard = $('link-guard');
   const btnPrimary = $('btn-primary');
   const modalUpgrade = $('modal-upgrade'), upModalPersonal = $('up-modal-personal');
+  const modalLegal = $('modal-legal'), legalTabs = $('legal-tabs'), legalTitle = $('legal-title');
+  const payMethodPick = $('pay-method-pick');
   const modalTitle = $('up-modal-title'), payTierTabs = $('pay-tier-tabs'), payTierSummary = $('pay-tier-summary'),
     payTierNote = $('pay-tier-note'), payNote = $('pay-note'), payEyebrow = $('pay-eyebrow'),
     payFormStep = $('pay-form-step'), payConfirmStep = $('pay-confirm-step'), payDoneStep = $('pay-done-step'),
@@ -1594,6 +1596,24 @@
   let payConfirmErr = '';
 
   function useTossPay() { return !!PAY_CONFIG.tossClientKey; }
+  // v0.7.0: 결제수단 선택(신용·체크카드 / 토스페이 / 카카오페이)
+  //  - 카드: 토스페이먼츠 통합결제창(method 'CARD')
+  //  - 토스페이·카카오페이: v2 SDK 자체창(method 'CARD' + card.flowMode 'DIRECT' + card.easyPay) — 테스트 키에서 동작 확인
+  const PAY_METHODS = {
+    card: { id: 'card', label: '신용·체크카드', icon: '💳', easyPay: '' },
+    tosspay: { id: 'tosspay', label: '토스페이', icon: '💙', easyPay: 'TOSSPAY' },
+    kakaopay: { id: 'kakaopay', label: '카카오페이', icon: '💛', easyPay: 'KAKAOPAY' }
+  };
+  let payMethod = 'card';
+  function currentPayMethod() { return PAY_METHODS[payMethod] || PAY_METHODS.card; }
+  function renderPayMethodUi() {
+    if (!payMethodPick) return;
+    $$('.pay-method-opt', payMethodPick).forEach(function (b) {
+      const on = b.dataset.payMethod === payMethod;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
   // 테스트 키(test_ck_…)거나 키가 없으면 화면에 '테스트 결제' 표시를 유지한다(실제 청구 없음).
   function isTestKey() { const k = PAY_CONFIG.tossClientKey || ''; return !k || k.indexOf('test_') === 0; }
   // v0.6.3: confirm 실패가 재시도로 회복될 수 있는지 판정한다 ( 서버 supabase/functions/payments/index.ts confirm 응답 기준 ).
@@ -1640,7 +1660,9 @@
   function renderPayMode() {
     const toss = useTossPay();
     const test = isTestKey();
+    const pm = currentPayMethod();
     setPayModeTexts(test);
+    renderPayMethodUi();
     if (!toss) {
       if (payEyebrow) payEyebrow.textContent = '🧪 테스트 결제 · 실제 청구되지 않아요';
       if (btnPay) btnPay.innerHTML = '🧪 테스트 결제 진행하기 <span class="pay-soon">실제 청구 없음</span>';
@@ -1648,13 +1670,13 @@
       return;
     }
     if (test) {
-      if (payEyebrow) payEyebrow.textContent = '🧪 테스트 결제 · 실제 청구되지 않아요 (토스페이 테스트)';
-      if (btnPay) btnPay.innerHTML = '💙 토스페이 테스트 결제하기 <span class="pay-soon">실제 청구 없음</span>';
-      if (payNote) payNote.innerHTML = '토스페이 <b>테스트 키</b>로 결제창을 열어요. 주문과 승인은 실제 서버·토스 승인 API를 거치지만 <b>실제 카드 청구는 없어요</b>. 결제가 끝나면 이 화면으로 돌아와 서버가 승인을 확인해요.';
+      if (payEyebrow) payEyebrow.textContent = '🧪 테스트 결제 · 실제 청구되지 않아요 (토스페이먼츠 테스트)';
+      if (btnPay) btnPay.innerHTML = esc(pm.icon + ' ' + pm.label + ' 테스트 결제하기') + ' <span class="pay-soon">실제 청구 없음</span>';
+      if (payNote) payNote.innerHTML = esc(pm.label) + ' <b>테스트 결제창</b>을 열어요. 주문과 승인은 실제 서버·토스페이먼츠 승인 API를 거치지만 <b>실제 카드 청구는 없어요</b>. 결제가 끝나면 이 화면으로 돌아와 서버가 승인을 확인해요.';
     } else {
-      if (payEyebrow) payEyebrow.textContent = '💳 토스페이로 결제하기';
-      if (btnPay) btnPay.innerHTML = '💙 토스페이로 결제하기';
-      if (payNote) payNote.innerHTML = '토스페이 결제창으로 이동해요. 결제가 끝나면 이 화면으로 돌아와 서버가 승인을 확인해요.';
+      if (payEyebrow) payEyebrow.textContent = '💳 ' + pm.label + '로 결제하기';
+      if (btnPay) btnPay.innerHTML = esc(pm.icon + ' ' + pm.label + '로 결제하기');
+      if (payNote) payNote.innerHTML = esc(pm.label) + ' 결제창으로 이동해요. 결제가 끝나면 이 화면으로 돌아와 서버가 승인을 확인해요.';
     }
   }
 
@@ -1883,20 +1905,32 @@
     });
   }
   async function startTossPayment() {
+    const pm = currentPayMethod();
     try {
       const TossPayments = await loadTossSdk();
       let ck = store.get(TOSS_CUSTOMER_KEY, '');
       if (!ck) { ck = 'sb-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); store.set(TOSS_CUSTOMER_KEY, ck); }
       const payment = TossPayments(PAY_CONFIG.tossClientKey).payment({ customerKey: ck });
       const base = location.origin + location.pathname;
-      await payment.requestPayment({
+      const req = {
         method: 'CARD',
         amount: { currency: 'KRW', value: payOrder.amount },
         orderId: payOrder.orderId,
         orderName: payOrder.orderName,
         successUrl: base + '?pay=success',
         failUrl: base + '?pay=fail'
-      });
+      };
+      // v0.7.0: 토스페이·카카오페이는 v2 SDK 자체창(DIRECT + easyPay), 카드는 통합결제창(CARD)
+      if (pm.easyPay) {
+        try {
+          await payment.requestPayment(Object.assign({}, req, { card: { flowMode: 'DIRECT', easyPay: pm.easyPay } }));
+          return;
+        } catch (directErr) {
+          // 자체창을 열지 못하면(파라미터·계약 사유 등) 통합결제창으로 안전하게 대체한다
+          showToast(pm.label + ' 전용 창을 열지 못해 통합결제창으로 열어요.', 2600);
+        }
+      }
+      await payment.requestPayment(req);
     } catch (e) {
       showToast('결제를 취소했거나 결제창을 열지 못했어요.', 3000);
       resetPayFlow();
@@ -1965,6 +1999,37 @@
     if (payNote) payNote.textContent = '결제가 취소되었거나 실패했어요' + (code ? ' (' + code + ')' : '') + '. 다시 시도해 주세요.';
     showToast('결제가 취소되었거나 실패했어요.', 3000);
     return true;
+  }
+
+  /* ══════════════════════════════════════════════════════════════════
+     v0.7.0 · 이용약관 · 개인정보 처리방침 · 제공·환불 안내 모달
+     같은 페이지 안 모달로 열어 외부 .html 이동 없이 미니앱에서도 동작한다.
+     ══════════════════════════════════════════════════════════════════ */
+  const LEGAL_TITLES = { terms: '이용약관', privacy: '개인정보 처리방침', refund: '제공·환불 안내' };
+  function showLegal(key) {
+    if (!modalLegal) return;
+    const k = LEGAL_TITLES[key] ? key : 'terms';
+    if (legalTitle) legalTitle.textContent = LEGAL_TITLES[k];
+    if (legalTabs) $$('.legal-tab', legalTabs).forEach(function (b) {
+      const on = b.dataset.legalTab === k;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $$('[data-legal-panel]', modalLegal).forEach(function (p) { p.hidden = p.dataset.legalPanel !== k; });
+  }
+  function openLegal(key) {
+    if (!modalLegal) return;
+    showLegal(key);
+    modalLegal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    try { SamplePlayer.stop(); } catch (e) {}
+    const sheet = modalLegal.querySelector('.modal-sheet');
+    if (sheet) { try { sheet.scrollTop = 0; } catch (e) {} }
+  }
+  function closeLegal() {
+    if (!modalLegal) return;
+    modalLegal.hidden = true;
+    document.body.style.overflow = '';
   }
 
   // v0.4.2: '← 이전' — 같은 사이트 안에서 넘어왔으면 브라우저 뒤로, 아니면 숨김
@@ -2155,6 +2220,34 @@
     modalUpgrade.addEventListener('click', (e) => {
       if (e.target.closest('[data-close]') || e.target === modalUpgrade) closeModal();
     });
+    // v0.7.0: 푸터 약관·정책 버튼 → 같은 페이지 모달 / 탭 전환 / 닫기
+    if (modalLegal) {
+      document.addEventListener('click', function (e) {
+        const lb = e.target.closest ? e.target.closest('[data-legal]') : null;
+        if (lb) { openLegal(lb.dataset.legal); return; }
+      });
+      if (legalTabs) legalTabs.addEventListener('click', function (e) {
+        const tab = e.target.closest('.legal-tab');
+        if (tab) showLegal(tab.dataset.legalTab);
+      });
+      modalLegal.addEventListener('click', function (e) {
+        if (e.target.closest('[data-close]') || e.target === modalLegal) closeLegal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !modalLegal.hidden) closeLegal();
+      });
+    }
+    // v0.7.0: 결제수단 선택 (신용·체크카드 / 토스페이 / 카카오페이)
+    if (payMethodPick) {
+      payMethodPick.addEventListener('click', function (e) {
+        const btn = e.target.closest('.pay-method-opt');
+        if (!btn) return;
+        const id = btn.dataset.payMethod;
+        if (!PAY_METHODS[id] || id === payMethod) return;
+        payMethod = id;
+        renderPayMode();
+      });
+    }
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !modalUpgrade.hidden) closeModal();
     });

@@ -10,7 +10,8 @@ GitHub Actions 에서 푸시마다 실행됩니다. '실패'가 하나라도 있
   4. 외부 스크립트·스타일 로드(index.html 은 CDN 금지 규칙 → 실패), target="_blank" 에 rel=noopener,
      평문 http:// 주소, javascript: 링크
   5. 인라인 스크립트(JSON-LD 데이터 블록은 JSON 형식 확인) · 인라인 이벤트 속성(onclick 등)
-  6. 개인정보(실명·약국명·브랜드명) 0건 — 공개 앱 파일은 실패, 저장소 작업 규칙 문서는 주의
+  6. 개인정보(실명·약국명·브랜드명) 점검 — 브랜드명은 0건(실패), 사업자 정보 표시(상호·대표자명)는
+     전자상거래법·PG 심사에 따라 index.html에만 허용하고 다른 파일에 새면 실패, 작업 규칙 문서는 주의
   7. 구조화 데이터(JSON-LD) · manifest.webmanifest JSON 형식 확인
 결과는 표준 출력과 GITHUB_STEP_SUMMARY 에 마크다운으로 남긴다.
 """
@@ -27,11 +28,16 @@ APP_FILES = ['index.html', '404.html', 'app.js', 'vocative.js', 'style.css',
 # 개인정보로 보고 0건을 유지할 문자열 (공개 앱에는 실명·약국명·브랜드명을 넣지 않는다)
 # 이 스크립트 자체도 공개 저장소에 올라가므로 이름을 글자 그대로 적지 않고 코드포인트로 조립한다
 PRIVATE_TERMS = [
-    '\ucd5c\uc0b0\ud638',        # 실명
-    '\uac10\uc131\uc57d\uad6d',  # 약국명
-    '\uc0b0\ud638',              # 이름
     '\ubc0d\uae30\uc801',        # 브랜드
 ]
+# v0.7.0: 전자상거래법 사업자 정보 표시·토스페이먼츠 PG 가맹 심사 필수 항목(상호명·대표자명).
+# 서비스 화면인 index.html(푸터·약관 모달)에만 허용하고, README·docs·app.js 등 다른 파일에 새면 실패로 잡는다.
+# '이름' 단독 표기는 '실명'의 부분 문자열이라 실명 항목으로 같이 잡는다.
+BIZ_DISCLOSURE_TERMS = [
+    '\ucd5c\uc0b0\ud638',        # 실명(대표자명)
+    '\uac10\uc131\uc57d\uad6d',  # 약국명(상호명)
+]
+BIZ_DISCLOSURE_FILES = {'index.html'}
 
 SECRETS = [
     ('개인키', r'-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----'),
@@ -100,11 +106,16 @@ for f in files():
         for m in re.finditer(pat, text, re.I if '하드코딩' in name else 0):
             add('FAIL', f, text, m.start(), '비밀값 의심: ' + name)
 
-    # 6) 개인정보 0건 — 공개 앱 파일은 실패, 작업 규칙 문서는 주의
-    for term in PRIVATE_TERMS:
+    # 6) 개인정보 점검 — 공개 앱 파일은 실패, 작업 규칙 문서는 주의
+    #    단, 사업자 정보 표시(상호·대표자명)는 index.html에만 허용(v0.7.0 · PG 심사·전자상거래법)
+    for term in PRIVATE_TERMS + BIZ_DISCLOSURE_TERMS:
         for m in re.finditer(re.escape(term), text):
+            if term in BIZ_DISCLOSURE_TERMS and f in BIZ_DISCLOSURE_FILES:
+                continue
             if f in DEV_DOCS:
                 add('WARN', f, text, m.start(), '개발 문서에 내부 호칭 "' + term + '" (공개 저장소 노출 — 앱 화면 아님)')
+            elif term in BIZ_DISCLOSURE_TERMS:
+                add('FAIL', f, text, m.start(), '사업자 정보(상호·대표자명)는 index.html에만 표시할 수 있음: "' + term + '"')
             else:
                 add('FAIL', f, text, m.start(), '개인정보로 볼 수 있는 문자열 "' + term + '"')
 
@@ -185,7 +196,7 @@ infos = [r for r in rows if r[0] == 'INFO']
 # 요약
 lines = ['## 자체 보안 점검 · 생일부르밍', '',
          f'- 실패 **{len(fails)}** · 주의 **{len(warns)}** · 참고 {len(infos)}',
-         '- 비밀값 · 위험한 JS · CDN · noopener · 인라인 스크립트 · 개인정보 0건을 점검했습니다.', '']
+         '- 비밀값 · 위험한 JS · CDN · noopener · 인라인 스크립트 · 개인정보(사업자 정보 표시는 index.html만 허용)를 점검했습니다.', '']
 shown = fails + warns
 if shown:
     lines += ['| 수준 | 파일:줄 | 규칙 | 내용 |', '|---|---|---|---|']
