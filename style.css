@@ -1591,6 +1591,10 @@ body[data-tab="hear"] #view-create,body[data-tab="compare"] #view-create{padding
 .btn-order-memo.is-done{background:#0e7a5f}
 .pay-order-preview{margin:4px 0 10px;color:#5a6e54;font-weight:600}
 .pay-smartstore .btn-smartstore{margin-top:6px}
+/* v0.8.2: 받을 이메일(선택) — 주문 메모 전달 안내에 반영 */
+.pay-email-field{margin:0 0 10px}
+.pay-email-field .lbl{font-size:14px;margin-bottom:6px}
+#in-pay-email::placeholder{color:#c2aea7;font-weight:500}
 @media (max-width:360px){
   .main-tab{font-size:13px;min-height:44px}
   .compare-list li{font-size:13.5px}

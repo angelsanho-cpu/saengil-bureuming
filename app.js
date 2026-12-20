@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════
-   생일부르밍 v0.8.1 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
+   생일부르밍 v0.8.2 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
    백엔드 없이 URL 파라미터(Base64) 로만 동작하는 생일 노래 카드 앱
    - 랜딩 : 로그인·결제 없이 3단 탭(🎧 샘플 듣기 | ✨ 무료·유료 차이 | 🎁 카드 만들기) · 샘플 3곡 + 🎈헬륨가스 18초 미리듣기
    - 만들기 모드 : 이름·보내는 사람·생일(월·일)·사연(1~3줄)·노래 분위기(샘플 4종)·테마(5종)·사진 1장·파티 스티커
@@ -1025,11 +1025,14 @@
     tierPickList = $('tier-pick-list'), btnDemoCard = $('btn-demo-card'), sampleList = $('sample-list'),
     payAddonTitle = $('pay-addon-title'), payAddonPrice = $('pay-addon-price'),
     btnOrderMemo = $('btn-order-memo'), payOrderPreview = $('pay-order-preview'),
+    inPayEmail = $('in-pay-email'), hintPayEmail = $('hint-pay-email'),
     mainTabsEl = $('main-tabs');
   let selTier = 'standard';
   const ORDER_MEMO_LABEL = '📋 주문 메모 복사';
+  const ORDER_MEMO_NEED_CARD = '먼저 [🎁 선물 링크 만들기]를 눌러 카드 링크를 만든 뒤 주문 메모를 복사해 주세요!';
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const PAY_EMAIL_HINT = '이메일을 적으면 이메일로, 비워 두면 네이버 톡톡으로 완성 카드를 보내 드려요.';
   let orderMemoTimer = 0;
-  let tempOrderId = '';
 
   /* ══════════════════════════════════════════════════════════════════
      v0.8.1 · 첫 화면 3단 탭 (🎧 샘플 듣기 | ✨ 무료·유료 차이 | 🎁 카드 만들기)
@@ -1078,34 +1081,39 @@
     }
   }
 
-  /* ── 주문 메모 (v0.8.1) — 스마트스토어 결제와 주문 내용을 잇는 한 덩어리 텍스트 ── */
-  function orderCardId() {
-    if (S.cardId) return S.cardId;
-    if (!tempOrderId) tempOrderId = 'tmp-' + randomId();
-    return tempOrderId;
+  /* ── 주문 메모 (v0.8.2) — 스마트스토어 결제와 주문 내용을 잇는 한 덩어리 텍스트 ──
+     v0.8.2: tmp-… 임시 ID를 없앴다. 실제 카드(S.cardId)를 만든 뒤에만 복사하고,
+     보내는분·생일(월·일)·전달 안내(이메일/네이버 톡톡)를 간결하게 담는다. */
+  function orderCardId() { return S.cardId || ''; }
+  function readOrderEmail() {
+    return String((inPayEmail && inPayEmail.value) || '').trim().slice(0, 120);
   }
   function currentOrderSummary() {
     const t = TIERS[selTier] || TIERS.standard;
     const isPremium = t.id === 'premium';
     const extra = (!isPremium && chkExtraYear && chkExtraYear.checked) ? EXTRA_YEAR_PRICE : 0;
     const song = SONGS[S.song] || SONGS.lover;
-    const keep = isPremium ? '영구 보관 포함 (프리미엄 기본)'
-      : (extra ? '1년 보관 연장 신청 (+' + fmtNum(EXTRA_YEAR_PRICE) + '원)' : '미신청 (기본 90일 보관)');
+    const keep = isPremium ? '영구 (프리미엄 기본)'
+      : (extra ? '1년 (연장 신청 +' + fmtNum(EXTRA_YEAR_PRICE) + '원)' : '90일 (1년 연장 미신청)');
     const msg = S.msg.trim()
       ? S.msg.trim().split('\n').map(function (x) { return x.trim(); }).filter(Boolean).join(' / ')
       : '(미입력)';
+    const birth = fmtBirthLabel(S.birth) || '(미입력)';
+    const email = readOrderEmail();
+    const channel = email ? ('이메일 (' + email + ')') : '네이버 톡톡';
     const lines = [
       '[생일부르밍 주문]',
-      '티어: ' + t.name,
-      '금액: ' + fmtNum(t.price + extra) + '원',
-      '1년 보관 여부: ' + keep,
-      '받는분: ' + (S.to.trim() || '(미입력)'),
+      '티어: ' + t.name + ' · ' + fmtNum(t.price + extra) + '원',
+      '보관: ' + keep,
+      '받는분: ' + (S.to.trim() || '(미입력)') + ' · 생일: ' + birth,
+      '보내는분: ' + (S.from.trim() || '(미입력)'),
       '사연: ' + msg,
-      '선택한 곡: ' + song.rel + ' · ' + song.name,
-      '카드ID: ' + orderCardId() + (S.cardId ? '' : ' (임시 ID)')
+      '곡: ' + song.rel + ' · ' + song.name,
+      '카드ID: ' + (orderCardId() || '(미생성)')
     ];
     if (S.short && S.short.id) lines.push('짧은 링크 ID: ' + S.short.id);
-    return { text: lines.join('\n'), tier: t, extra: extra, total: t.price + extra, song: song, keep: keep };
+    lines.push('전달 안내: ' + channel);
+    return { text: lines.join('\n'), tier: t, extra: extra, total: t.price + extra, song: song, keep: keep, birth: birth, channel: channel };
   }
   function buildOrderMemo() { return currentOrderSummary().text; }
   function renderOrderPreview() {
@@ -1113,7 +1121,8 @@
     const o = currentOrderSummary();
     const bits = [o.tier.name + ' ' + fmtNum(o.total) + '원', '받는분 ' + (S.to.trim() || '미입력'), o.song.rel];
     if (S.msg.trim()) bits.push('사연 ' + S.msg.trim().split('\n').filter(function (x) { return x.trim(); }).length + '줄');
-    bits.push('카드ID ' + orderCardId() + (S.cardId ? '' : ' (임시)'));
+    if (S.cardId) bits.push('카드ID ' + S.cardId);
+    else bits.push('카드ID 미생성 — 선물 링크 먼저 만들기');
     payOrderPreview.textContent = '📋 ' + bits.join(' · ');
   }
 
@@ -2002,9 +2011,34 @@
         updatePayTotal();
       });
     }
-    // v0.8.1: 주문 메모 복사 — 스마트스토어 결제 시 배송메모·네이버 톡톡에 붙여 넣을 한 덩어리 텍스트
+    // v0.8.2: 주문 메모 복사 — 실제 카드(S.cardId)를 만든 뒤에만 복사한다.
+    // 아직 카드가 없으면 tmp-… 임시 ID가 들어가지 않도록 복사를 막고, 모달을 닫아 카드 만들기 탭으로 안내한다.
+    if (inPayEmail) {
+      inPayEmail.addEventListener('input', function () {
+        if (hintPayEmail) { hintPayEmail.classList.remove('is-error'); hintPayEmail.textContent = PAY_EMAIL_HINT; }
+      });
+    }
     if (btnOrderMemo) {
       btnOrderMemo.addEventListener('click', async function () {
+        if (!S.cardId) {
+          closeModal();
+          if (activeTab !== 'create') setTab('create', { push: true });
+          showToast(ORDER_MEMO_NEED_CARD, 3600);
+          setTimeout(function () {
+            try { inTo.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+          }, 80);
+          return;
+        }
+        const email = readOrderEmail();
+        if (email && !EMAIL_RE.test(email)) {
+          if (hintPayEmail) { hintPayEmail.textContent = '이메일 주소를 정확히 적어 주세요. (예: name@example.com)'; hintPayEmail.classList.add('is-error'); }
+          if (inPayEmail) {
+            inPayEmail.classList.remove('shake'); void inPayEmail.offsetWidth; inPayEmail.classList.add('shake');
+            try { inPayEmail.focus(); } catch (e) {}
+          }
+          showToast('이메일 주소를 정확히 적어 주세요. 비워 두면 네이버 톡톡으로 보내 드려요', 2800);
+          return;
+        }
         const ok = await copyText(buildOrderMemo());
         if (!ok) { showToast('주문 메모를 복사하지 못했어요. 길게 눌러 직접 복사해 주세요', 2800); return; }
         showToast('📋 주문 메모를 복사했어요! 스마트스토어 결제 시 배송메모나 네이버 톡톡에 붙여 넣어 주세요', 3200);
@@ -2077,7 +2111,14 @@
     }
     syncFromState();
     renderPreviewControls();
-    setTab(tabFromHash() || DEFAULT_TAB, { keepScroll: true }); // v0.8.1: 해시(#compare·#create) 또는 기본 탭
+    // v0.8.2: ?song=… / &prefill=… 로 들어오면(받는 사람 화면의 「나도 만들어 보내기」·「답장하기」)
+    // 곡·이름을 미리 채운 카드 만들기 폼이 숨지 않도록 create 탭을 자동으로 연다.
+    const fromShareLink = !!(songParam || prefillTo);
+    const hashTab = tabFromHash();
+    const startTab = fromShareLink ? 'create' : (hashTab || DEFAULT_TAB);
+    const tabOpts = { keepScroll: true };
+    if (fromShareLink && hashTab !== 'create' && !legalHashKey()) tabOpts.hash = true;
+    setTab(startTab, tabOpts);
     window.scrollTo(0, 0);
   }
 
@@ -2466,10 +2507,10 @@
     if (btnFortuneReply) {
       if (p.from) {
         btnFortuneReply.textContent = '💌 ' + p.from + '에게 답장하기';
-        btnFortuneReply.href = './?song=' + encodeURIComponent(p.song) + '&prefill=' + encodeURIComponent(p.from);
+        btnFortuneReply.href = './?song=' + encodeURIComponent(p.song) + '&prefill=' + encodeURIComponent(p.from) + '#create';
       } else {
         btnFortuneReply.textContent = '🎂 나도 만들어 보내기';
-        btnFortuneReply.href = './?song=' + encodeURIComponent(p.song);
+        btnFortuneReply.href = './?song=' + encodeURIComponent(p.song) + '#create';
       }
     }
     if (fortuneModal) {
@@ -2585,7 +2626,7 @@
     currentLyricIdx = -1;
     setLyricsOpen(false);
     btnViral.textContent = '🎂 나도 만들어 보내기';
-    btnViral.href = isDemo ? './' : ('./?song=' + encodeURIComponent(payload.song));
+    btnViral.href = isDemo ? './#create' : ('./?song=' + encodeURIComponent(payload.song) + '#create');
 
     // 샘플 곡 안내 (지금 흐르는 곡은 샘플 · 유료 AI 맞춤곡에서는 이름·사연이 가사에)
     const curSong = SONGS[payload.song] || SONGS.lover;

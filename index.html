@@ -28,7 +28,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름과 사연을 넣으면 AI 맞춤 생일 노래와 케이크 카드가 카톡 링크로 도착하는 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"2900","priceCurrency":"KRW"}}</script>
 </head>
 <body>
@@ -833,6 +833,11 @@
     <!-- 스마트스토어 결제 연결 -->
     <div class="pay-smartstore">
       <p class="pay-delivery" id="pay-delivery">스마트스토어 결제 후 24시간 이내로 전달해 드려요. 급하시면 네이버 톡톡으로 문의 시 평균 1시간 이내로 받아보실 수 있어요!</p>
+      <div class="field pay-email-field">
+        <label class="lbl" for="in-pay-email">받을 이메일 <span class="opt">선택</span></label>
+        <input id="in-pay-email" type="email" inputmode="email" maxlength="120" placeholder="예: birthday@email.com" autocomplete="email">
+        <p class="hint" id="hint-pay-email">이메일을 적으면 이메일로, 비워 두면 네이버 톡톡으로 완성 카드를 보내 드려요.</p>
+      </div>
       <p class="pay-order-guide" id="pay-order-guide">1. 아래 <b>[주문 메모 복사]</b>를 누른 뒤 → 2. 스마트스토어 결제 시 <b>배송메모</b>나 <b>네이버 톡톡</b>에 붙여 넣어 주세요!</p>
       <button class="btn btn-order-memo" id="btn-order-memo" type="button">📋 주문 메모 복사</button>
       <p class="hint pay-order-preview" id="pay-order-preview"></p>
@@ -955,6 +960,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="vocative.js?v=15"></script>
-<script src="app.js?v=27"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>
