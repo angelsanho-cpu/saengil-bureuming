@@ -28,7 +28,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름과 사연을 넣으면 AI 맞춤 생일 노래와 케이크 카드가 카톡 링크로 도착하는 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"2900","priceCurrency":"KRW"}}</script>
 </head>
 <body>
@@ -147,7 +147,7 @@
             <span class="compare-flag compare-flag-free">무료 · 0원</span>
             <h3>샘플 곡으로 카드 만들기</h3>
             <ul class="compare-list">
-              <li class="ok">무료 샘플 4곡(50초 3곡 + 🎈헬륨가스 18초) 중 선택</li>
+              <li class="ok">무료 카드 노래 2곡(누구에게나 · 친구야) 중 선택 · 샘플 4곡 미리듣기</li>
               <li class="ok">받는 사람 이름 · 사연 · 사진 · 테마 카드</li>
               <li class="ok">선물 링크 · 카톡 30초 예약 매뉴얼</li>
               <li class="no">이름·사연이 가사에 들어가는 AI 맞춤곡</li>
@@ -236,7 +236,8 @@
     <section class="panel">
       <div class="field">
         <label class="lbl" for="in-to">받는 사람 이름 <span class="req">필수</span></label>
-        <input id="in-to" type="text" maxlength="12" placeholder="예: 지민, 엄마" autocomplete="off" enterkeyhint="next">
+        <input id="in-to" type="text" maxlength="12" placeholder="예: 지민, 엄마" autocomplete="off" enterkeyhint="next" aria-describedby="err-to hint-to">
+        <p class="hint field-err" id="err-to" role="alert" hidden>✍️ 받는 사람 이름을 적어 주세요. 카드에 크게 들어가요.</p>
         <p class="hint" id="hint-to">카드에는 이름이 크게, 유료 맞춤곡에는 가사 속 이름까지 들어가요.</p>
       </div>
       <div class="field">
@@ -278,44 +279,32 @@
       </div>
     </section>
 
-    <!-- 노래 분위기 선택 (샘플 3곡 + 헬륨가스) -->
+    <!-- 노래 분위기 선택 (v0.9.2: 무료 카드 곡 2종 · 고르기와 듣기 분리) -->
     <section class="panel">
-      <h2 class="sec-title">🎵 노래 분위기 고르기</h2>
-      <div class="song-list" id="song-list">
-        <button class="song-opt" type="button" data-song="lover">
-          <span class="song-ico">💕</span>
-          <span class="song-meta">
-            <b>연인 · 달콤한 어쿠스틱 인디 팝</b>
-            <small>“민준아 생일 축하해” — 달달한 고백 같은 곡</small>
-          </span>
-          <span class="song-play" data-role="song-toggle" aria-hidden="true">▶</span>
-        </button>
-        <button class="song-opt is-on" type="button" data-song="friend">
-          <span class="song-ico">🎉</span>
-          <span class="song-meta">
-            <b>찐친 · 경쾌한 밴드 시티팝</b>
-            <small>“지민아 오늘 네 날이야” — 신나게 어깨 들썩이는 곡</small>
-          </span>
-          <span class="song-play" data-role="song-toggle" aria-hidden="true">▶</span>
-        </button>
-        <button class="song-opt" type="button" data-song="parents">
-          <span class="song-ico">🧡</span>
-          <span class="song-meta">
-            <b>부모님·가족 · 따뜻한 피아노 발라드</b>
-            <small>“엄마 늘 감사하고 사랑해요” — 뭉클한 감사 인사</small>
-          </span>
-          <span class="song-play" data-role="song-toggle" aria-hidden="true">▶</span>
-        </button>
-        <button class="song-opt song-opt-helium" type="button" data-song="helium">
-          <span class="song-ico">🎈</span>
-          <span class="song-meta">
-            <b>헬륨가스 버전 · 하이톤 헬륨 보컬 <em class="song-paid">유료부터</em></b>
-            <small>“지민아 오늘 네 날이야” — 웃음 터지는 헬륨가스 목소리 · 무료는 18초 미리듣기</small>
-          </span>
-          <span class="song-play" data-role="song-toggle" aria-hidden="true">▶</span>
-        </button>
+      <h2 class="sec-title">🎵 카드에 넣을 노래 고르기</h2>
+      <div class="song-list" id="song-list" role="radiogroup" aria-label="카드에 넣을 노래">
+        <div class="song-row">
+          <button class="song-opt is-on" type="button" data-song="universal" role="radio" aria-checked="true">
+            <span class="song-ico" aria-hidden="true">🎂</span>
+            <span class="song-meta">
+              <b>누구에게나 · 이름 없는 생일 노래</b>
+              <small>“오늘은 네가 주인공이야” — 부모님·동료·친구 누구에게 보내도 자연스러운 곡</small>
+            </span>
+          </button>
+          <button class="song-play" type="button" data-song-play="universal" aria-label="누구에게나 생일 노래 미리듣기">▶</button>
+        </div>
+        <div class="song-row">
+          <button class="song-opt" type="button" data-song="buddy" role="radio" aria-checked="false">
+            <span class="song-ico" aria-hidden="true">🎉</span>
+            <span class="song-meta">
+              <b>친구 · “친구야” 부르는 생일 노래</b>
+              <small>“친구야 오늘 네 날이야” — 친구에게 신나게 보내는 곡</small>
+            </span>
+          </button>
+          <button class="song-play" type="button" data-song-play="buddy" aria-label="친구야 생일 노래 미리듣기">▶</button>
+        </div>
       </div>
-      <p class="hint song-hint">곡을 누르면 선택되고 <b>바로 미리듣기</b>가 시작돼요. <br>🎈 헬륨가스는 무료로 <b>18초 미리듣기</b>만 열려 있어요. <br>이름·사연 맞춤 제작은 <b>라이트(2,900원)부터</b> 모든 유료 티어에서 고를 수 있어요.</p>
+      <p class="hint song-hint">곡을 누르면 <b>선택만</b> 돼요. 들어 보려면 오른쪽 <b>▶</b>를 눌러 주세요. <br>이름이 들어간 샘플 3곡과 🎈헬륨가스는 위 <b>🎧 샘플 듣기</b> 탭에서 들어볼 수 있어요. <br>이름·사연을 넣은 맞춤곡은 <b>라이트(2,900원)부터</b> 유료로 만들어 드려요.</p>
     </section>
 
     <!-- 테마 선택 -->
@@ -999,6 +988,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="vocative.js?v=16"></script>
-<script src="app.js?v=30"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>

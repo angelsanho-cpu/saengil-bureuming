@@ -33,10 +33,10 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   page.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errs.push(m.text()); });
 
   await page.goto(BASE);
-  ok(await page.locator('#song-list .song-opt.is-on').getAttribute('data-song') === 'friend', 'default song friend (html)');
+  ok(await page.locator('#song-list .song-opt.is-on').getAttribute('data-song') === 'universal', 'default song universal (html)');
   // create tab
   await page.click('#tabbtn-create');
-  ok(await page.locator('#song-list .song-opt.is-on').getAttribute('data-song') === 'friend', 'default song friend (state)');
+  ok(await page.locator('#song-list .song-opt.is-on').getAttribute('data-song') === 'universal', 'default song universal (state)');
   await page.fill('#in-to', '김영희');
   await page.fill('#in-from', '수아');
   await page.fill('#in-msg', '첫 줄이야\n둘째 줄');
@@ -161,7 +161,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   ok(await p2.getByRole('button', { name: '전체 가사 보기' }).count() === 1, 'v091 single lyrics button');
   await p2.click('#lyric-toggle');
   const full = await p2.locator('#lyric-full').innerText();
-  ok(full.includes('예시 샘플 가사') && !full.includes('지민'), 'full lyrics masked');
+  ok(full.includes('무료 생일 노래 가사') && !full.includes('지민'), 'v092 free song lyric note (no sample names)');
   // story mode exit
   await p2.locator('#story-row-cel .btn-story').click();
   ok(await p2.locator('#btn-story-exit').isVisible(), 'story exit visible');
@@ -205,6 +205,53 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   ok(small.length === 0, 'no <12px on home: ' + small.join(','));
   const hw = await page.evaluate(() => document.documentElement.scrollWidth);
   ok(hw <= 390, 'no h-scroll ' + hw);
+  // ── v0.9.2: 무료 카드 곡 2종 · 고르기/듣기 분리 · 빈 이름 인라인 안내 ──
+  {
+    const p4 = await ctx.newPage();
+    p4.on('pageerror', e => errs.push(String(e)));
+    await p4.goto(BASE + '#create');
+    await p4.waitForTimeout(300);
+    const ids = await p4.locator('#song-list .song-opt').evaluateAll(els => els.map(e => e.dataset.song));
+    ok(JSON.stringify(ids) === JSON.stringify(['universal', 'buddy']), 'free song list = universal,buddy: ' + ids);
+    ok(await p4.locator('#song-list [data-song="helium"], #song-list [data-song="lover"]').count() === 0, 'named samples not in create list');
+    ok(await p4.locator('.sample-card').count() === 4, 'sample tab still has 4 samples');
+    // 고르기만으로는 재생되지 않는다
+    await p4.click('#song-list .song-opt[data-song="buddy"]');
+    await p4.waitForTimeout(400);
+    ok(await p4.locator('#song-list .song-opt[data-song="buddy"]').getAttribute('aria-checked') === 'true', 'buddy selected');
+    ok(await p4.locator('#song-list .song-opt[data-song="universal"]').getAttribute('aria-checked') === 'false', 'universal unselected');
+    const pausedAfterPick = await p4.evaluate(() => { const a = document.querySelectorAll('audio'); return Array.from(a).every(x => x.paused); });
+    ok(pausedAfterPick, 'picking a song does not autoplay');
+    // ▶ 누르면 그 곡이 선택되고 재생
+    await p4.click('#song-list [data-song-play="universal"]');
+    await p4.waitForTimeout(900);
+    ok(await p4.locator('#song-list .song-opt[data-song="universal"]').getAttribute('aria-checked') === 'true', 'play button selects its song');
+    const src = await p4.evaluate(() => Array.from(document.querySelectorAll('audio')).filter(x => !x.paused).map(x => x.currentSrc || x.src).join(','));
+    ok(/sample-universal\.mp3/.test(src), 'universal plays via ▶: ' + src);
+    ok((await p4.locator('#song-list [data-song-play="universal"]').innerText()).trim() === '⏸', 'play icon shows pause');
+    // 다른 곡 고르면 재생 멈춤
+    await p4.click('#song-list .song-opt[data-song="buddy"]');
+    await p4.waitForTimeout(300);
+    const allPaused = await p4.evaluate(() => Array.from(document.querySelectorAll('audio')).every(x => x.paused));
+    ok(allPaused, 'picking another song stops preview');
+    // 빈 이름 → 인라인 안내
+    await p4.fill('#in-to', '');
+    ok(await p4.locator('#err-to').isHidden(), 'name error hidden initially');
+    await p4.click('#btn-primary').catch(() => {});
+    await p4.waitForTimeout(300);
+    ok(await p4.locator('#err-to').isVisible(), 'inline name error shown on empty');
+    ok(await p4.locator('#in-to').getAttribute('aria-invalid') === 'true', 'aria-invalid set');
+    await p4.fill('#in-to', '하늘');
+    ok(await p4.locator('#err-to').isHidden(), 'inline error clears on input');
+    // ?song=friend(나도 만들기) → 무료 곡 buddy로 매핑
+    await p4.goto(BASE + '?song=friend#create');
+    await p4.waitForTimeout(400);
+    ok(await p4.locator('#song-list .song-opt.is-on').getAttribute('data-song') === 'buddy', '?song=friend maps to buddy');
+    await p4.goto(BASE + '?song=parents#create');
+    await p4.waitForTimeout(400);
+    ok(await p4.locator('#song-list .song-opt.is-on').getAttribute('data-song') === 'universal', '?song=parents maps to universal');
+    await p4.close();
+  }
   console.log('errors:', errs);
   ok(errs.length === 0, 'no console errors');
   console.log(pass + '/' + (pass + fail) + ' PASS');

@@ -162,6 +162,37 @@
         '세상에서 제일 멋진 너', '오늘만큼은 다 이뤄져'
       ]
     },
+    // v0.9.2: 무료 카드용 곡 2종 — 가사에 샘플 이름이 없어 누구에게 보내도 어색하지 않다
+    universal: {
+      id: 'universal', sample: true, free: true, rel: '누구에게나', emoji: '🎂',
+      name: '이름 없는 생일 노래', short: '누구에게나 · 이름 없는 범용곡',
+      src: 'audio/samples/sample-universal.mp3',
+      duration: 50.42, intro: 0.3, activeEnd: 48.8,
+      quote: '오늘은 네가 주인공이야', desc: '이름 없는 생일 노래 · “오늘은 네가 주인공이야”',
+      lines: [
+        '오늘은 세상이 너를 위해', '촛불 하나를 켜는 날',
+        '지나온 계절이 반짝이고', '새로운 한 해가 시작돼',
+        '생일 축하해 생일 축하해', '오늘은 네가 주인공이야',
+        '크게 웃고 소원을 빌어', '다 잘될 거야',
+        '생일 축하해 생일 축하해', '네가 있어 오늘도 빛나',
+        '지금 이 순간을 기억해', '오늘은 네 날이야'
+      ]
+    },
+    buddy: {
+      id: 'buddy', sample: true, free: true, rel: '친구', emoji: '🎉',
+      name: '「친구야」 생일 노래', short: '친구 · “친구야” 호칭곡',
+      src: 'audio/samples/sample-buddy.mp3',
+      duration: 50.42, intro: 0.3, activeEnd: 48.8,
+      quote: '친구야 오늘 네 날이야', desc: '「친구야」 생일 노래 · “친구야 오늘 네 날이야”',
+      lines: [
+        '친구야 오늘 네 날이야', '케이크 앞에 촛불 켜고',
+        '세상에서 제일 멋진 너', '오늘만큼은 다 이뤄져',
+        '생일 축하해 친구야', '우리 우정 영원히',
+        '웃고 떠들던 그 날들처럼', '오늘도 신나게 놀자',
+        '생일 축하해 친구야', '오늘 네가 제일 빛나',
+        '언제나 네 편이야', '우리 오래오래 가자'
+      ]
+    },
     // 구버전(v0.1~v0.3) 선물 링크 호환용 — 새 UI에는 노출하지 않는다
     acoustic: {
       id: 'acoustic',
@@ -220,9 +251,17 @@
   };
   // v0.4.1: 노출 순서 찐친(웃김) → 부모님(감동) → 연인(설렘) → v0.8.0 헬륨가스(18초 미리듣기)
   const SAMPLE_IDS = ['friend', 'parents', 'lover', 'helium'];
-  const SONG_IDS = ['lover', 'friend', 'parents', 'helium', 'acoustic', 'musicbox'];
-  // v0.9.0: 기본곡은 관계를 가리지 않는 '찐친' (엄마→아들 카드에 연인 가사가 나오지 않도록)
-  const DEFAULT_SONG = 'friend';
+  const SONG_IDS = ['universal', 'buddy', 'lover', 'friend', 'parents', 'helium', 'acoustic', 'musicbox'];
+  // v0.9.2: 무료 카드에서 고르는 곡은 이름 없는 범용곡·「친구야」 2종. 이름이 든 샘플 3곡+헬륨은 「샘플 듣기」 탭 전용
+  const FREE_SONG_IDS = ['universal', 'buddy'];
+  // 기본곡은 관계를 가리지 않는 범용곡 (엄마→아들 카드에도 어색하지 않도록)
+  const DEFAULT_SONG = 'universal';
+  // 샘플 곡으로 들어온 경우(?song=friend 등) 무료 카드에서 고를 수 있는 가장 가까운 곡으로 바꾼다
+  function freeSongFor(id) {
+    if (FREE_SONG_IDS.indexOf(id) !== -1) return id;
+    if (id === 'friend' || id === 'helium') return 'buddy';
+    return DEFAULT_SONG;
+  }
   /* 샘플 곡별 데모 카드 프리셋 — ‘🎬 이 곡으로 카드 보기’는 그 곡에 맞는 이름·보내는 사람·사연·테마로 열린다 */
   const SAMPLE_DEMOS = {
     lover:   { to: '민준', from: '수아', msg: '민준아, 오늘 하루는 네가 제일 빛나!', theme: 'ruby' },
@@ -1208,7 +1247,7 @@
   function syncFromState() {
     inTo.value = S.to; inFrom.value = S.from; inMsg.value = S.msg;
     syncBirthUi();
-    $$('.song-opt', songList).forEach((b) => b.classList.toggle('is-on', b.dataset.song === S.song));
+    updateSongOptionUi();
     $$('.theme-opt', themeRow).forEach((b) => {
       const on = b.dataset.theme === S.theme;
       b.classList.toggle('is-on', on);
@@ -1421,14 +1460,17 @@
     pvIco.textContent = playing ? '⏸' : (previewState === 'ended' ? '↻' : '▶');
     pvLabel.textContent = playing ? '일시정지' : previewState === 'paused' ? '이어듣기' : previewState === 'ended' ? '다시 듣기' : '미리듣기';
     btnPreview.classList.toggle('is-playing', playing);
-    const who = '샘플 곡 ♪'; // v0.9.0: 무료 미리듣기는 받는 사람 이름을 부르지 않으므로 사실대로 표기
+    const who = (SONGS[S.song] && SONGS[S.song].free) ? '무료 생일 노래 ♪' : '샘플 곡 ♪'; // v0.9.0: 무료 미리듣기는 받는 사람 이름을 부르지 않으므로 사실대로 표기
     if (playing) previewStatus.textContent = '미리듣기 중 · ' + who;
     else if (previewState === 'paused') previewStatus.textContent = '일시정지됨 — 다시 누르면 이어서 재생돼요';
     else if (previewState === 'ended') previewStatus.textContent = '노래가 끝났어요. 다시 들으려면 눌러주세요';
-    else previewStatus.textContent = '누르면 고른 샘플 곡이 처음부터 끝까지 자연스럽게 흘러요';
-    $$('.song-opt', songList).forEach((b) => {
-      const ic = b.querySelector('.song-play');
-      if (ic) ic.textContent = (playing && b.dataset.song === S.song) ? '⏸' : '▶';
+    else previewStatus.textContent = '누르면 고른 노래가 처음부터 끝까지 자연스럽게 흘러요';
+    $$('[data-song-play]', songList).forEach((b) => {
+      const on = playing && b.dataset.songPlay === S.song;
+      b.textContent = on ? '⏸' : '▶';
+      b.classList.toggle('is-playing', on);
+      const nm = SONGS[b.dataset.songPlay] ? SONGS[b.dataset.songPlay].name : '노래';
+      b.setAttribute('aria-label', nm + (on ? ' 일시정지' : ' 미리듣기'));
     });
   }
 
@@ -1453,10 +1495,18 @@
     store.set('sb_edit_' + S.cardId, { remaining: S.remaining, shared: S.shared });
   }
 
+  // v0.9.2: 빈 이름으로 링크 만들기를 누르면 토스트와 함께 입력칸 바로 아래에도 안내를 남긴다
+  function setNameError(on) {
+    const err = $('err-to');
+    if (err) err.hidden = !on;
+    inTo.classList.toggle('is-invalid', !!on);
+    if (on) inTo.setAttribute('aria-invalid', 'true'); else inTo.removeAttribute('aria-invalid');
+  }
   function validateFields() {
     const to = S.to.trim();
     if (!to) {
       inTo.classList.remove('shake'); void inTo.offsetWidth; inTo.classList.add('shake');
+      setNameError(true);
       inTo.focus();
       showToast('받는 사람 이름을 적어주세요');
       return false;
@@ -1600,7 +1650,7 @@
     if (!r || S.to.trim() || S.created) return false;
     S.to = clean(r.to).slice(0, 12); S.from = clean(r.from).slice(0, 12);
     S.msg = cleanMsg(r.msg || '');
-    if (SONGS[r.song] && SONGS[r.song].sample) S.song = r.song;
+    if (SONGS[r.song] && SONGS[r.song].sample) S.song = freeSongFor(r.song);
     if (THEME_IDS.indexOf(r.theme) !== -1) S.theme = r.theme;
     S.birth = normalizeBirth(r.birth); S.tag = PARTY_TAGS.indexOf(r.tag) !== -1 ? r.tag : '';
     if (!r.hasPhoto && r.cardId) {
@@ -1738,7 +1788,11 @@
   }
 
   function updateSongOptionUi() {
-    $$('.song-opt', songList).forEach((b) => b.classList.toggle('is-on', b.dataset.song === S.song));
+    $$('.song-opt', songList).forEach((b) => {
+      const on = b.dataset.song === S.song;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
   }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -1997,6 +2051,7 @@
     inTo.addEventListener('input', () => {
       S.to = clean(inTo.value).slice(0, 12);
       if (inTo.value !== S.to) inTo.value = S.to;
+      if (S.to.trim()) setNameError(false);
       renderPreviewCard(); updatePrimary();
     });
     inFrom.addEventListener('input', () => {
@@ -2064,26 +2119,35 @@
       renderPreviewCard(); updatePrimary();
     });
 
+    // v0.9.2: 곡 고르기(.song-opt)와 듣기(▶ [data-song-play])를 나눈다 — 고르기만으로는 소리가 나지 않는다
+    function pickSong(id) {
+      if (!SONGS[id] || id === S.song) return false;
+      S.song = id;
+      updateSongOptionUi();
+      if (previewState === 'playing' || previewState === 'paused' || previewState === 'ended') {
+        previewState = 'idle';
+        Engine.stop();
+      }
+      renderPreviewControls();
+      renderPreviewCard();
+      updatePrimary();
+      return true;
+    }
     songList.addEventListener('click', (e) => {
-      const btn = e.target.closest('.song-opt');
-      if (!btn) return;
-      const id = btn.dataset.song;
-      if (!SONGS[id]) return;
-      if (id === S.song) {
-        // 같은 곡을 다시 누르면 미리듣기 재생/일시정지 토글
+      const play = e.target.closest('[data-song-play]');
+      if (play) {
+        const pid = play.dataset.songPlay;
+        if (!SONGS[pid]) return;
+        if (pickSong(pid)) { startPreview(); return; }
+        // 같은 곡의 ▶는 재생/일시정지 토글
         if (previewState === 'playing') Engine.pause();
         else if (previewState === 'paused') Engine.resume();
         else startPreview();
         return;
       }
-      S.song = id;
-      updateSongOptionUi();
-      renderPreviewCard();
-      updatePrimary();
-      previewState = 'idle';
-      Engine.stop();
-      renderPreviewControls();
-      startPreview(); // 곡을 고르면 바로 미리듣기 시작
+      const btn = e.target.closest('.song-opt');
+      if (!btn) return;
+      pickSong(btn.dataset.song);
     });
 
     themeRow.addEventListener('click', (e) => {
@@ -2291,7 +2355,9 @@
     document.body.classList.remove('lyrics-open');
     try { delete document.body.dataset.theme; } catch (e) { document.body.removeAttribute('data-theme'); }
     document.title = '생일부르밍 · AI 맞춤 생일 노래 카드';
-    if (songParam && SONGS[songParam]) S.song = SONGS[songParam].sample ? songParam : DEFAULT_SONG;
+    if (songParam && SONGS[songParam]) S.song = freeSongFor(songParam);
+    // 샘플 탭 데모 카드에서 돌아와도 만들기 폼에는 무료 카드 곡만 선택돼 있게 한다
+    S.song = freeSongFor(S.song);
     // 포춘 카드의 ‘답장하기’로 들어오면 받는 사람 이름을 보낸 사람 이름으로 미리 채워준다
     if (prefillTo) {
       const pf = clean(prefillTo).trim().slice(0, 12);
@@ -2426,9 +2492,11 @@
       const note = document.createElement('li');
       note.className = 'lyric-sample-note';
       note.setAttribute('aria-hidden', 'false');
-      note.textContent = sampleMaskName()
-        ? '🎵 예시 샘플 가사예요 · 노래 속 ○○ 자리는 샘플 이름이에요'
-        : '🎵 예시 샘플 가사예요';
+      note.textContent = song.free
+        ? '🎵 무료 생일 노래 가사예요'
+        : sampleMaskName()
+          ? '🎵 예시 샘플 가사예요 · 노래 속 ○○ 자리는 샘플 이름이에요'
+          : '🎵 예시 샘플 가사예요';
       lyricFull.appendChild(note);
     }
     song.lines.forEach(function (line, idx) {
@@ -2853,6 +2921,8 @@
     if (celAiNote) {
       if (curSong.id === 'helium') {
         celAiNote.innerHTML = '🎈 지금 흐르는 곡은 <b>헬륨가스 보컬 18초 미리듣기 샘플</b>이에요. 유료 <b>AI 맞춤곡</b>(라이트 2,900원부터)에서는 <b>“' + esc(R.call) + '”부터 이름과 사연이 커스텀으로 들어가요.</b>';
+      } else if (curSong.free) {
+        celAiNote.innerHTML = '🎵 지금 흐르는 곡은 <b>무료 생일 노래</b>예요. 유료 <b>AI 맞춤곡</b>에서는 <b>“' + esc(R.call) + '”부터 이름과 사연이 커스텀으로 들어가요.</b> (생성형 AI 제작)';
       } else if (curSong.sample) {
         celAiNote.innerHTML = '🎵 지금 흐르는 곡은 <b>샘플 곡</b>이에요. 유료 <b>AI 맞춤곡</b>에서는 <b>“' + esc(R.call) + '”부터 이름과 사연이 커스텀으로 들어가요.</b> (생성형 AI 제작)';
       } else {
