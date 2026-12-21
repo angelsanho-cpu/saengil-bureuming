@@ -53,6 +53,26 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   const polText = await page.locator('#pay-policy').innerText();
   ok(!/24시간/.test(polText), 'policy dedupe');
   await page.screenshot({ path: SHOT + '/pay-modal.png' });
+  // v0.9.1: 주문창 가격 안내 한 줄
+  ok((await page.locator('#pay-tier-hint').innerText()).includes('라이트 2,900원부터 선택 가능 · 인기 스탠다드 4,900원'), 'v091 tier hint');
+  // v0.9.1: 생일 없이 주문 메모 복사 → 모달 닫고 생일 칸 안내
+  await page.click('#btn-order-memo');
+  await page.waitForTimeout(300);
+  ok(await page.locator('#modal-upgrade').isHidden(), 'v091 no birth closes modal');
+  ok(await page.locator('#hint-birth.is-error').count() === 1, 'v091 birth error hint');
+  ok(await page.evaluate(() => document.activeElement && document.activeElement.id) === 'in-birth-month', 'v091 focus birth month');
+  // 결제하기 버튼도 생일 없으면 막힘
+  await page.click('#btn-open-upgrade');
+  await page.waitForSelector('#modal-upgrade:not([hidden])');
+  const pagesBefore = ctx.pages().length;
+  await page.click('#btn-smartstore');
+  await page.waitForTimeout(400);
+  ok(ctx.pages().length === pagesBefore && await page.locator('#modal-upgrade').isHidden(), 'v091 smartstore blocked without birth');
+  await page.selectOption('#in-birth-month', '05');
+  await page.selectOption('#in-birth-day', '15');
+  ok(!(await page.locator('#hint-birth').getAttribute('class')).includes('is-error'), 'v091 birth error cleared');
+  await page.click('#btn-open-upgrade');
+  await page.waitForSelector('#modal-upgrade:not([hidden])');
   await page.click('#btn-order-memo');
   await page.waitForTimeout(300);
   ok((await page.locator('#btn-order-memo').innerText()).includes('만드는 중'), 'memo waits for short link');
@@ -84,6 +104,25 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   ok((await page.locator('#link-guard').innerText()).includes('만들지 못했'), 'fallback guard text');
   ok((await page.inputValue('#link-out')).includes('?card='), 'long link fallback');
   failCreate = false;
+  // v0.9.1: 짧은 링크가 느리면(6초) 4초 뒤 잠금을 풀고 긴 링크로 바로 보내게 안내 (새 페이지 = 새 카드)
+  delay = 6000;
+  {
+    const p3 = await ctx.newPage();
+    await p3.goto(BASE + '?tab=create');
+    await p3.click('#tabbtn-create').catch(() => {});
+    await p3.fill('#in-to', '느린서버');
+    await p3.click('#btn-primary');
+    await p3.waitForTimeout(1000);
+    ok(!(await p3.locator('#btn-copy').isEnabled()), 'v091 copy locked at 1s');
+    await p3.waitForTimeout(3600);
+    ok(await p3.locator('#btn-copy').isEnabled(), 'v091 copy unlocked after 4s');
+    ok((await p3.locator('#link-guard').innerText()).includes('긴 링크로 바로'), 'v091 slow guard text');
+    ok((await p3.inputValue('#link-out')).includes('?card='), 'v091 long link usable');
+    await p3.waitForTimeout(2600);
+    ok((await p3.inputValue('#link-out')).includes('?c='), 'v091 late short link replaces');
+    await p3.close();
+  }
+  delay = 0;
   // reload → recent card
   await page.reload();
   ok(await page.locator('#recent-card').isVisible(), 'recent card shown after reload');
@@ -118,6 +157,8 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   const ov = await p2.evaluate(() => { const a = document.getElementById('cel-back').getBoundingClientRect(); const b = document.getElementById('silent-badge').getBoundingClientRect(); return !(a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left); });
   ok(!ov, 'silent badge does not overlap back chip');
   await p2.screenshot({ path: SHOT + '/celebrate.png' });
+  // v0.9.1: 「전체 가사 보기」 버튼은 하나만 (가사 창은 버튼 역할 없음)
+  ok(await p2.getByRole('button', { name: '전체 가사 보기' }).count() === 1, 'v091 single lyrics button');
   await p2.click('#lyric-toggle');
   const full = await p2.locator('#lyric-full').innerText();
   ok(full.includes('예시 샘플 가사') && !full.includes('지민'), 'full lyrics masked');

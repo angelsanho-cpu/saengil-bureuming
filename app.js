@@ -1047,6 +1047,24 @@
     mainTabsEl = $('main-tabs');
   let selTier = 'standard';
   const ORDER_MEMO_LABEL = '📋 주문 메모 복사';
+  // v0.9.1: 유료 주문은 생일(월·일) 필수 — 24시간 전달 약속 판단·받는 화면 생일 배지용
+  const BIRTH_HINT = '생일의 월·일을 넣으면 카드에 “🎂 5월 15일 태어난 날 ✨” 배지가 붙어요. 유료 맞춤곡 주문에는 꼭 필요해요. 연도는 받지 않아요.';
+  const ORDER_NEED_BIRTH = '유료 주문에는 받는 분 생일(월·일)이 필요해요. 생일을 골라 주세요!';
+  function needBirthForOrder() {
+    if (S.birth) return false;
+    closeModal();
+    if (activeTab !== 'create') setTab('create', { push: true });
+    showToast(ORDER_NEED_BIRTH, 3600);
+    if (hintBirth) { hintBirth.textContent = '🎂 ' + ORDER_NEED_BIRTH; hintBirth.classList.remove('is-good'); hintBirth.classList.add('is-error'); }
+    setTimeout(function () {
+      try {
+        const el = inBirthMonth.value ? inBirthDay : inBirthMonth;
+        el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus();
+      } catch (e) {}
+    }, 80);
+    return true;
+  }
   const ORDER_MEMO_NEED_CARD = '받는 사람 이름을 먼저 적어 주세요. 이름을 적고 주문 메모를 복사하면 카드 링크가 자동으로 만들어져요!';
   const ORDER_MEMO_COPIED = '📋 주문 메모를 복사했어요! 결제 후 네이버 톡톡에 붙여 넣어 주세요 (배송메모는 50자까지라 잘려요)';
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -1239,11 +1257,13 @@
     if (S.birth) {
       hintBirth.textContent = daysBadgeText(S.birth) + ' 배지가 카드에 붙어요.';
       hintBirth.classList.add('is-good');
+      hintBirth.classList.remove('is-error');
     } else {
       hintBirth.textContent = (inBirthMonth.value && !inBirthDay.value)
         ? '생일 ‘일’도 골라주세요.'
-        : '생일의 월·일을 넣으면 카드에 “🎂 5월 15일 태어난 날 ✨” 배지가 붙어요. 연도는 받지 않아요.';
+        : BIRTH_HINT;
       hintBirth.classList.remove('is-good');
+      hintBirth.classList.remove('is-error');
     }
   }
 
@@ -1511,6 +1531,13 @@
       saveRecentCard();
     });
     S.shortPending = pending;
+    // v0.9.1: 짧은 링크가 4초 넘게 걸리면 잠금을 풀고 긴 링크로 바로 보낼 수 있게 한다. 늦게라도 만들어지면 위에서 짧은 링크로 바뀐다.
+    setTimeout(() => {
+      if (S.shortPending !== pending || S.link !== longLink) return;
+      setLinkBusy(false);
+      linkGuard.hidden = false;
+      linkGuard.textContent = '📎 짧은 링크가 늦어지고 있어요. 아래 긴 링크로 바로 보내도 똑같이 열려요.';
+    }, 4000);
     pending.finally(() => {
       if (S.shortPending === pending) { S.shortPending = null; setLinkBusy(false); }
       renderOrderPreview();
@@ -2152,6 +2179,9 @@
             }, 80);
             return;
           }
+        }
+        if (needBirthForOrder()) return;
+        if (!S.cardId || !S.created) {
           const both = S.to + ' ' + S.msg + ' ' + S.from;
           if (BAD_WORDS.some(function (w) { return both.indexOf(w) !== -1; })) { showToast('이름이나 사연에 쓸 수 없는 표현이 있어요'); return; }
           createOrUpdateCard({ silent: true });
@@ -2179,7 +2209,8 @@
     }
     // v0.9.0: 결제 버튼 — 메모를 아직 복사하지 않았고 카드가 있으면 같은 탭 동작 안에서 메모를 함께 복사한다
     if (btnSmartstore) {
-      btnSmartstore.addEventListener('click', function () {
+      btnSmartstore.addEventListener('click', function (e) {
+        if (!S.birth) { e.preventDefault(); needBirthForOrder(); return; }
         if (memoCopied) return;
         if (S.created && S.cardId) {
           copyText(buildOrderMemo()).then(function (ok) {
@@ -2414,9 +2445,7 @@
     document.body.classList.toggle('lyrics-open', lyricsOpen);
     if (lyricsOpen) buildFullLyrics();
     if (lyricWin) {
-      lyricWin.hidden = lyricsOpen;
-      lyricWin.setAttribute('aria-expanded', lyricsOpen ? 'true' : 'false');
-      lyricWin.setAttribute('aria-label', lyricsOpen ? '한 줄 가사로 접기' : '전체 가사 보기');
+      lyricWin.hidden = lyricsOpen; // v0.9.1: 가사 창은 탭 영역만 — 버튼 역할은 아래 「전체 가사 보기」 하나로
     }
     if (lyricFull) lyricFull.hidden = !lyricsOpen;
     if (lyricToggle) lyricToggle.setAttribute('aria-expanded', lyricsOpen ? 'true' : 'false');
@@ -2951,9 +2980,6 @@
     // 가사 영역 탭 → 전체 가사 펼치기 / 다시 탭하면 한 줄 싱크 가사로 접기
     if (lyricWin) {
       lyricWin.addEventListener('click', toggleLyrics);
-      lyricWin.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLyrics(); }
-      });
     }
     if (lyricToggle) lyricToggle.addEventListener('click', toggleLyrics);
     if (lyricFull) lyricFull.addEventListener('click', toggleLyrics);
