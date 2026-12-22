@@ -1662,3 +1662,14 @@ body.receive.story-mode:not(.clean-mode) .story-exit{display:block}
 .song-row .song-opt.is-on + .song-play{background:#c2184a}
 #err-to{color:#b3261e;font-weight:700;margin-top:6px}
 #in-to.is-invalid{border-color:#b3261e;box-shadow:0 0 0 3px rgba(179,38,30,.12)}
+
+/* ══════════════════════════════════════════════════════════
+   v0.9.3 · 폴드7 실기기 점검 반영
+   ══════════════════════════════════════════════════════════ */
+/* 소리 안내가 사라져도 자리는 그대로 — 아래 「촛불 끄기」·가사 버튼이 위로 밀리지 않는다 */
+body:not(.story-mode) .cel-stage .silent-badge.is-hide{
+  max-height:140px;margin-top:calc(58px + env(safe-area-inset-top));
+  padding-top:2px;padding-bottom:2px;transform:none;
+}
+/* 이번 세션에 이미 닫은 안내는 처음부터 자리를 차지하지 않는다 */
+.silent-badge.is-gone{display:none !important}

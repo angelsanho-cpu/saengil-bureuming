@@ -2404,6 +2404,17 @@
   const btnPlayPause = $('btn-playpause'), progressEl = $('progress'), progressFill = $('progress-fill'), timeLabel = $('time-label');
   const btnReplay = $('btn-replay');
   const silentBadge = $('silent-badge'), btnCloseSilent = $('btn-close-silent');
+  // v0.9.3: 기기별 소리 안내 — 아이폰은 무음 스위치가 웹 소리도 끄지만, 안드로이드 무음은 미디어 소리를 끄지 않는다(폴드7 실기기 확인)
+  (function setSilentText() {
+    const el = $('silent-text');
+    if (!el) return;
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/.test(ua);
+    el.textContent = isIOS ? '🔇 소리가 안 들리면 아이폰 무음 모드를 꺼 주세요'
+      : isAndroid ? '🔊 소리가 안 들리면 미디어 볼륨을 올려 주세요'
+      : '🔊 소리가 안 들리면 기기 볼륨을 올려 주세요';
+  })();
   const btnViral = $('btn-viral'), btnReply = $('btn-reply'), storyRowEnv = $('story-row-env');
   let micState = null;
 
@@ -2587,7 +2598,8 @@
      - 배지는 제목 위 자리를 차지하는 흐름 배치라 제목·핵심 UI를 덮지 않는다.
      - × 버튼은 44×44px 터치 영역. 한 번 닫으면 같은 세션(sessionStorage)에서는 다시 뜨지 않는다. */
   function showSilentBadge() {
-    if (store.sess('sb_silent_hidden') === '1') { hideSilentBadge(); return; }
+    if (store.sess('sb_silent_hidden') === '1') { hideSilentBadge(); silentBadge.classList.add('is-gone'); return; }
+    silentBadge.classList.remove('is-gone');
     clearTimeout(hideSilentBadge.t);
     silentBadge.classList.remove('is-hide');
     stageCelebrate.classList.add('badge-on');
@@ -2831,7 +2843,11 @@
     // 일반 링크 열람의 기본값은 전체 화면이고, 9:16 스토리 모드는 사용자가 직접 켤 때만 켜진다.
     setStoryMode(false, { silent: true });
     setCleanMode(false, true);
-    if (silentBadge) silentBadge.classList.add('is-hide');
+    if (silentBadge) {
+      silentBadge.classList.add('is-hide');
+      // 이번 세션에 이미 닫은 안내는 자리도 차지하지 않는다(처음부터 접힌 채 → 나중에 밀림 없음)
+      silentBadge.classList.toggle('is-gone', store.sess('sb_silent_hidden') === '1');
+    }
     stageCelebrate.classList.remove('badge-on');
 
     // 동적 메타 (OG 제목·설명)
