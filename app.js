@@ -1758,8 +1758,8 @@
   /* v0.9.4: 카카오톡 공유(카카오 JS SDK) — 메시지 카드 제목에 받는 사람 이름이 들어간다.
      JavaScript 키는 웹페이지에 공개해 쓰는 키다(등록 도메인에서만 동작). SDK를 못 불러오면 기존 공유 시트로 돌아간다. */
   const KAKAO_JS_KEY = 'a7218c1dcd1e7d0b5e7a6804530d6847';
-  // 카카오 개발자 콘솔에 사이트 도메인 등록이 확인되기 전까지는 꺼 둔다(미등록이면 폰에서 공유 실패 화면으로 넘어감)
-  const KAKAO_SHARE_ON = false;
+  // 카카오 개발자 콘솔 JavaScript SDK 도메인에 https://angelsanho-cpu.github.io 등록 확인(12/23) → 켬
+  const KAKAO_SHARE_ON = true;
   function kakaoReady() {
     if (!KAKAO_SHARE_ON) return null;
     const K = window.Kakao;
