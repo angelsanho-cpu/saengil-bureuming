@@ -1070,6 +1070,7 @@
   const editBadge = $('edit-badge'), editHint = $('edit-hint'), rewardBox = $('reward-box'), btnShareMini = $('btn-share-mini');
   const sharePanel = $('share-panel'), shareLede = $('share-lede'), linkOut = $('link-out'), btnCopy = $('btn-copy'),
     btnShare = $('btn-share'), btnOpenLink = $('btn-open-link'), linkGuard = $('link-guard');
+  const btnShareOther = $('btn-share-other');
   const btnPrimary = $('btn-primary');
   const modalUpgrade = $('modal-upgrade'), upModalPersonal = $('up-modal-personal');
   const modalLegal = $('modal-legal'), legalTabs = $('legal-tabs'), legalTitle = $('legal-title');
@@ -1601,7 +1602,7 @@
 
   /* v0.9.0: 짧은 링크를 만드는 동안 복사·공유 버튼 잠금 */
   function setLinkBusy(on) {
-    [btnCopy, btnShare, btnShareMini].forEach(function (b) {
+    [btnCopy, btnShare, btnShareOther, btnShareMini].forEach(function (b) {
       if (!b) return;
       if (on) {
         b.disabled = true;
@@ -1753,6 +1754,53 @@
     const first = String(msg || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || '';
     max = max || 40;
     return first.length > max ? first.slice(0, max - 1) + '…' : first;
+  }
+  /* v0.9.4: 카카오톡 공유(카카오 JS SDK) — 메시지 카드 제목에 받는 사람 이름이 들어간다.
+     JavaScript 키는 웹페이지에 공개해 쓰는 키다(등록 도메인에서만 동작). SDK를 못 불러오면 기존 공유 시트로 돌아간다. */
+  const KAKAO_JS_KEY = 'a7218c1dcd1e7d0b5e7a6804530d6847';
+  function kakaoReady() {
+    const K = window.Kakao;
+    if (!K || typeof K.init !== 'function') return null;
+    // SDK v2는 init() 뒤에야 Kakao.Share가 생긴다
+    try { if (!K.isInitialized()) K.init(KAKAO_JS_KEY); } catch (e) { return null; }
+    if (!K.Share || typeof K.Share.sendDefault !== 'function') return null;
+    return K;
+  }
+  function kakaoShareContent(to, from, link) {
+    const r = V.resolveCallName(to);
+    const nm = (r && r.base) || String(to || '').trim();
+    const sender = String(from || '').trim();
+    const page = location.origin + location.pathname;
+    return {
+      objectType: 'feed',
+      content: {
+        title: '🎂 ' + nm + '에게 생일 노래 카드가 도착했어요',
+        description: sender ? (sender + '님이 보냈어요 · 탭하면 생일 노래가 시작돼요') : '한 번 탭하면 생일 노래가 시작돼요 🎵',
+        imageUrl: page.replace(/[^/]*$/, '') + 'og.png',
+        imageWidth: 1200, imageHeight: 630,
+        link: { mobileWebUrl: link, webUrl: link }
+      },
+      buttons: [{ title: '카드 열기', link: { mobileWebUrl: link, webUrl: link } }]
+    };
+  }
+  async function doKakaoShare() {
+    if (!S.created) {
+      if (!validateFields()) return;
+      createOrUpdateCard({ silent: true });
+    }
+    if (S.shortPending) {
+      try { await Promise.race([S.shortPending, new Promise((r) => setTimeout(r, 4000))]); } catch (e) {}
+    }
+    const K = kakaoReady();
+    if (!K) { doShare(); return; }
+    try {
+      K.Share.sendDefault(kakaoShareContent(S.to, S.from, S.link));
+    } catch (e) {
+      doShare(); return;
+    }
+    // 카톡 공유 창을 연 것까지 확인 가능(보냈는지는 웹에서 알 수 없음) → 공유 시트와 같은 기준으로 보상
+    if (!S.shared) grantShareReward('🎉 카톡 공유 창을 열었어요! 무료 수정 +1회가 충전됐어요');
+    else showToast('카카오톡 공유 창을 열었어요 💌');
   }
   async function doShare() {
     if (!S.created) {
@@ -2180,7 +2228,8 @@
       if (S.created && !S.shared) grantShareReward('📋 링크를 복사했어요! 카톡에 붙여넣어 보내면 돼요 · 무료 수정 +1회 충전 🎉');
       else showToast('링크를 복사했어요! 카톡에 붙여넣어 보내주세요 💌');
     });
-    btnShare.addEventListener('click', doShare);
+    btnShare.addEventListener('click', doKakaoShare);
+    if (btnShareOther) btnShareOther.addEventListener('click', doShare);
     btnShareMini.addEventListener('click', doShare);
 
     // 샘플 미리듣기 (랜딩) — 재생 버튼 · 이 곡으로 카드 보기

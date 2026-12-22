@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://mxeximgvzodeconahsyr.supabase.co; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://mxeximgvzodeconahsyr.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://mxeximgvzodeconahsyr.supabase.co; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://mxeximgvzodeconahsyr.supabase.co https://kapi.kakao.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.kakao.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#c2184a">
 <meta name="description" content="이름과 사연을 넣으면 세상에 하나뿐인 생일 노래가 도착합니다. 완성곡 샘플과 헬륨가스 보컬을 로그인 없이 먼저 들어보고, 카톡 링크 한 번으로 열리는 생일 노래 카드 — 생일부르밍.">
@@ -403,7 +403,8 @@
         <button class="btn btn-copy" id="btn-copy" type="button">복사</button>
       </div>
       <p class="hint link-guard" id="link-guard" hidden></p>
-      <button class="btn btn-kakao" id="btn-share" type="button">💬 카톡·링크로 공유하기</button>
+      <button class="btn btn-kakao" id="btn-share" type="button">💬 카카오톡으로 보내기</button>
+      <button class="btn btn-ghost" id="btn-share-other" type="button">📤 다른 앱으로 공유하기</button>
       <a class="btn btn-ghost" id="btn-open-link" href="#" target="_blank" rel="noopener">받는 사람 화면 미리보기 →</a>
       <details class="kakao-manual" id="kakao-manual">
         <summary><span>💬 카톡으로 생일 당일 예약 전송하는 법 (30초 매뉴얼)</span><span class="kakao-manual-ico" aria-hidden="true">▾</span></summary>
@@ -927,6 +928,7 @@
       <h3>5. 개인정보 처리 위탁</h3>
       <ul>
         <li>Supabase Inc. — 서버 운영 및 데이터 저장(카드·사진)</li>
+        <li>㈜카카오 — 「카카오톡으로 보내기」를 누를 때 카톡 메시지 카드 제목에 들어갈 받는 사람·보내는 사람 이름과 카드 링크를 카카오톡 공유로 전달</li>
       </ul>
       <p>결제와 주문은 네이버 스마트스토어에서 직접 처리되며, 운영자는 주문 확인·곡 전달을 위해 스마트스토어로부터 받는 주문자 정보(구매자명·연락처·주문번호·배송메모)만 이용합니다.</p>
       <h3>6. 개인정보 보호책임자</h3>
@@ -988,6 +990,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="vocative.js?v=16"></script>
-<script src="app.js?v=32"></script>
+<script src="vendor/kakao-2.8.5.min.js" async></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>
