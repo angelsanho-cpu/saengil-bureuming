@@ -1673,3 +1673,16 @@ body:not(.story-mode) .cel-stage .silent-badge.is-hide{
 }
 /* 이번 세션에 이미 닫은 안내는 처음부터 자리를 차지하지 않는다 */
 .silent-badge.is-gone{display:none !important}
+/* v1.0.0 · 무료/유료 기대치 분리 · 주문 3단계 · 옵션 표 */
+.hero-split{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.hero-split li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45;text-align:left}
+.hero-split .hs-free{background:#fff;border:1.5px solid #f0e2da;color:#5b443e}
+.hero-split .hs-paid{background:#fff1f5;border:1.5px solid #f7c9d4;color:#7a1636}
+.hero-split b{font-size:14.5px}
+.hero-ai{margin:8px 0 0;font-size:13.5px;color:#6b514a}
+.pay-steps{margin:10px 0;padding:10px 12px 10px 14px;list-style:none;border-radius:12px;background:#fff7f2;border:1.5px solid #f0e2da;display:grid;gap:6px;font-size:14px;line-height:1.5;color:#4a3530}
+.pay-opt-table{width:100%;margin:10px 0 4px;border-collapse:collapse;font-size:14px}
+.pay-opt-table th,.pay-opt-table td{padding:6px 8px;border-bottom:1px solid #f0e2da;text-align:left}
+.pay-opt-table th{font-weight:800;color:#6b514a;background:#fff7f2}
+.pay-opt-table td:nth-child(2){font-weight:800;color:#b3123f;white-space:nowrap}
+.foot-ver{margin:6px 0 0;font-size:12.5px;color:#9a8079}

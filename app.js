@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════
-   생일부르밍 v0.9.0 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
+   생일부르밍 v1.0.0 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
    백엔드 없이 URL 파라미터(Base64) 로만 동작하는 생일 노래 카드 앱
    - 랜딩 : 로그인·결제 없이 3단 탭(🎧 샘플 듣기 | ✨ 무료·유료 차이 | 🎁 카드 만들기) · 샘플 3곡 + 🎈헬륨가스 18초 미리듣기
    - 만들기 모드 : 이름·보내는 사람·생일(월·일)·사연(1~3줄)·노래 분위기(샘플 4종)·테마(5종)·사진 1장·파티 스티커
@@ -297,7 +297,7 @@
      1년 보관 연장 +2,900원(프리미엄은 영구 보관 기본 포함)과 전달 안내 문구도 여기서 관리한다. */
   const SMARTSTORE_PRODUCT_URL = 'https://smartstore.naver.com/mingmiracleyaksa/products/13965916398'; // v0.9.0: 생일부르밍 전용 상품
   const EXTRA_YEAR_PRICE = 2900;
-  const DELIVERY_COPY = '스마트스토어 결제 후 24시간 이내로 전달해 드려요. 급하시면 네이버 톡톡으로 문의 시 평균 1시간 이내로 받아보실 수 있어요!';
+  const DELIVERY_COPY = '스마트스토어 결제 후 24시간 이내로 전달해 드려요. 궁금한 점은 네이버 톡톡으로 문의해 주세요.';
   const THEME_IDS = ['ruby', 'cream', 'gold', 'drift', 'cake'];
   const THEME_NAMES = { ruby: '루비 파티', cream: '포근 크림', gold: '미드나잇 골드', drift: '미드나잇 드리프트', cake: '포근 케이크' };
   const BAD_WORDS = ['시발', '씨발', 'ㅅㅂ', '병신', '좆', '개새끼', '애미', '느금'];
@@ -1186,6 +1186,7 @@
     const email = readOrderEmail();
     const channel = email ? ('이메일 (' + email + ')') : '네이버 톡톡';
     const lines = [
+      '카드: ' + orderCardRef(),
       '[생일부르밍 주문]',
       '티어: ' + t.name + ' · ' + fmtNum(t.price + extra) + '원',
       '보관: ' + keep,
@@ -1193,10 +1194,11 @@
       '보내는분: ' + (S.from.trim() || '(미입력)'),
       '사연: ' + msg,
       '곡: ' + song.rel + ' · ' + song.name,
-      // v0.9.0: 식별자는 하나만 — 짧은 링크 전체 주소(없으면 카드ID)
-      '카드: ' + orderCardRef()
+      '곡 제작: AI'
     ];
     lines.push('전달 안내: ' + channel);
+    const ref = readRef();
+    if (ref) lines.push('유입: ' + ref);
     return { text: lines.join('\n'), tier: t, extra: extra, total: t.price + extra, song: song, keep: keep, birth: birth, channel: channel };
   }
   function buildOrderMemo() { return currentOrderSummary().text; }
@@ -3723,7 +3725,16 @@
   /* ══════════════════════════════════════════════════════════════════
      진입 라우팅
      ══════════════════════════════════════════════════════════════════ */
+  /* v1.0.0: 유입 경로 ?ref= (소문자·숫자·_-, 16자 이내)를 이 탭에 기억해 주문 메모에 적는다. 서버 집계는 없다. */
+  function readRef() {
+    try {
+      const r = (new URLSearchParams(location.search).get('ref') || '').trim();
+      if (/^[a-z0-9_-]{1,16}$/.test(r)) { sessionStorage.setItem('sb_ref', r); return r; }
+      return sessionStorage.getItem('sb_ref') || '';
+    } catch (e) { return ''; }
+  }
   function parseEntry() {
+    readRef();
     const q = new URLSearchParams(location.search);
     const demo = q.get('demo');
     if (demo) {
