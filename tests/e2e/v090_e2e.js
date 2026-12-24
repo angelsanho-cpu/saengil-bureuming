@@ -27,6 +27,21 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
     if (store[c]) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ payload: store[c] }) });
     return route.fulfill({ status: 404, body: '{}' });
   });
+  // v1.1.0: 주문 접수 Edge Function 모의 응답 — 운영 DB 를 건드리지 않는다
+  const orderRows = {};
+  await ctx.route('**/functions/v1/order-intake**', async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (req.method() === 'POST') {
+      const body = JSON.parse(req.postData() || '{}');
+      orderRows[body.code] = Object.assign({}, orderRows[body.code] || {}, body, { status: 'pending', progress: (orderRows[body.code] && orderRows[body.code].progress) || 'received' });
+      return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ ok: true, orderCode: body.code, status: 'pending', progress: 'received' }) });
+    }
+    const code = url.searchParams.get('code'), card = url.searchParams.get('card');
+    const o = orderRows[code];
+    if (o && o.cardId === card) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, orderCode: code, status: o.status, progress: o.progress, tier: o.tier, amount: o.amount }) });
+    return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'not_found' }) });
+  });
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', e => errs.push(String(e)));

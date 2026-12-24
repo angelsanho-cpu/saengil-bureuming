@@ -110,3 +110,31 @@
 - **제공자 어댑터**: `requestProvider(input)` 한 곳만 제공자 규격에 맞춰 채우면 된다. 요청 프롬프트는 `buildPrompt()`에 분리(분위기·호칭·사연·이름을 첫 소절/후렴에).
 - **생성 후 흐름(구현 예정)**: `queued` → 제공자 요청(타임아웃 120초) → 오디오를 비공개 버킷에 저장 → 카드 `song_url` 갱신 → 상태 `done` → 사용자 링크 안내. 실패 시 오류 코드 기록 + 환불/재생성 안내.
 - **헬륨가스 버전**: `song:'helium'`도 같은 파이프라인으로 요청하며, 라이트부터 전 유료 티어에서 선택 가능(무료 미리듣기는 18.17초 `audio/samples/sample-helium.mp3`만 제공 — v0.8.1에서 보컬이 바로 시작하는 10.02~29.10초 하이라이트 구간을 피치 1.55·템포 1.05 A안으로 교체).
+
+## 7. v1.1.0 — `cards.song_url` · 주문 접수(`order-intake`) · 진행 상태
+
+### 7-1. 적용 순서 (Supabase 대시보드)
+
+1. **SQL**: `supabase/migrations/20261224_v110_song_url_and_order_intake.sql` 전체 실행
+   — `cards.song_url` 컬럼, 비공개 버킷 `card-songs`, `orders`에 `source`·`order_code`·`song`·`mood`·`recipient_name`·`call_name`·`sender_name`·`birth_md`·`message`·`deliver_channel`·`keep_label`·`ref`·`extra_year`·`progress` 컬럼과 제약.
+2. **Edge Function `cards` 재배포** (`supabase/functions/cards/index.ts`)
+   — GET 응답에 `songUrl` 추가(1시간 서명 URL), payload `call` 허용. 컬럼이 없으면 예전 select로 폴백하므로 순서가 바뀌어도 앱은 안 깨진다.
+3. **Edge Function `order-intake` 새로 배포** (`supabase/functions/order-intake/index.ts`, `verify_jwt=false`)
+   — 배포 전에는 앱이 POST에서 404를 받아도 조용히 「주문코드가 메모에 들어 있어요」 상태로 남고 주문 메모·주문코드는 그대로 동작한다.
+
+### 7-2. 맞춤곡 붙이기 (수동 파이프라인)
+
+- 받는 사람 카드의 `?c=XXXXXXXX`가 카드ID다(주문 메모 첫 줄 `카드:` 링크).
+- ① Supabase Storage → `card-songs`(비공개) 버킷에 `XXXXXXXX.mp3` 업로드
+- ② `update public.cards set song_url = 'XXXXXXXX.mp3' where id = 'XXXXXXXX';`
+- 받는 분이 같은 링크를 다시 열면 샘플 대신 맞춤곡이 흐르고, 서명 URL(1시간)이 만료돼 실패하면 앱이 「다시 불러오기」로 카드를 다시 불러 새 서명 URL을 받는다. `song_url`은 `card-songs` 경로 또는 `https://mxeximgvzodeconahsyr.supabase.co/storage/v1/object/...` URL만 허용(CSP `media-src`와 동일).
+
+### 7-3. 주문 접수 · 진행 단계 (스마트스토어 수동 주문)
+
+- 앱 `order-intake` **POST** `{ code:'SB-MMDD-XXXX', cardId, tier, extraYear, song, mood, to, call, from, birth, msg, channel, email, keep, ref }` → `orders`에 `order_id=order_code=code`, `source='smartstore'`, `status='pending'`, `progress='received'`, `mode='live'`. 금액은 서버 표로 재계산(라이트 2,900 / 스탠다드 4,900 / 프리미엄 9,900 / 1년 연장 +2,900).
+- 앱 `order-intake` **GET** `?code=SB-…&card=<카드ID>` → `{ status, progress }` (둘 다 맞아야 응답, 요청 제한 `order_get`).
+- 운영 SQL 예:
+  - 결제 확인: `update public.orders set status='paid', paid_at=now(), updated_at=now() where order_code='SB-1224-7K3Q';`
+  - 단계 이동: `update public.orders set progress='producing', updated_at=now() where order_code='SB-1224-7K3Q';`
+  - 단계: `received`(접수) → `lyrics`(가사) → `producing`(제작) → `review`(검수) → `delivered`(전달)
+- 앱의 진행 트래커(결제 모달) 「진행 확인」 버튼이 이 GET을 호출해 5칸 상태 바를 갱신한다.

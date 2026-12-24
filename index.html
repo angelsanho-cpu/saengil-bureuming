@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://mxeximgvzodeconahsyr.supabase.co; media-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://mxeximgvzodeconahsyr.supabase.co https://kapi.kakao.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.kakao.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://mxeximgvzodeconahsyr.supabase.co; media-src 'self' data: blob: https://mxeximgvzodeconahsyr.supabase.co; font-src 'self'; connect-src 'self' https://mxeximgvzodeconahsyr.supabase.co https://kapi.kakao.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.kakao.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#c2184a">
 <meta name="description" content="이름과 사연을 넣으면 세상에 하나뿐인 생일 노래가 도착합니다. 완성곡 샘플과 헬륨가스 보컬을 로그인 없이 먼저 들어보고, 카톡 링크 한 번으로 열리는 생일 노래 카드 — 생일부르밍.">
@@ -28,7 +28,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름과 사연을 넣으면 AI 맞춤 생일 노래와 케이크 카드가 카톡 링크로 도착하는 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"2900","priceCurrency":"KRW"}}</script>
 </head>
 <body>
@@ -245,6 +245,15 @@
         <p class="hint field-err" id="err-to" role="alert" hidden>✍️ 받는 사람 이름을 적어 주세요. 카드에 크게 들어가요.</p>
         <p class="hint" id="hint-to">카드에는 이름이 크게, 유료 맞춤곡에는 가사 속 이름까지 들어가요.</p>
       </div>
+      <!-- v1.1.0: 호칭 선택지 — 이름을 적으면 ‘서준아·서준이·준아·서준님’ 후보를 뽑아 준다 -->
+      <div class="field call-field" id="call-field">
+        <label class="lbl">어떻게 불러드릴까요? <span class="opt">카드 제목 · 가사 호칭</span></label>
+        <div class="call-chips" id="call-chips" role="radiogroup" aria-label="호칭 선택" hidden></div>
+        <div class="call-custom" id="call-custom-wrap" hidden>
+          <input id="in-call" type="text" maxlength="12" placeholder="예: 준아, 서준님, 우리 아들" autocomplete="off">
+        </div>
+        <p class="hint" id="hint-call">받는 사람 이름을 적으면 호칭을 골라 드려요. (예: 서준아 · 서준이 · 준아 · 서준님)</p>
+      </div>
       <div class="field">
         <label class="lbl" for="in-from">보내는 사람 <span class="opt">선택</span></label>
         <input id="in-from" type="text" maxlength="12" placeholder="예: 수아" autocomplete="off" enterkeyhint="next">
@@ -253,6 +262,13 @@
         <label class="lbl" for="in-msg">사연 <span class="opt">1~3줄</span></label>
         <textarea id="in-msg" rows="3" maxlength="180" placeholder="예: 올해도 건강하고 매일 웃자!&#10;지난 한 해 정말 고마웠어&#10;생일 진심으로 축하해 🎉" autocomplete="off"></textarea>
         <p class="hint hint-right"><span id="msg-count">0</span> / 180자 · <span id="msg-lines">0</span> / 3줄</p>
+        <!-- v1.1.0: 사연 템플릿 3종 원탭 — 호칭이 존댓말이면 자동으로 존댓말로 바뀐다 -->
+        <div class="tmpl-row" id="tmpl-row" role="group" aria-label="사연 템플릿 3종">
+          <button class="tmpl-chip" type="button" data-tmpl="warm">🥹 감동</button>
+          <button class="tmpl-chip" type="button" data-tmpl="fun">😆 유쾌</button>
+          <button class="tmpl-chip" type="button" data-tmpl="plain">🍃 담백</button>
+        </div>
+        <p class="hint tmpl-hint">누르면 호칭을 넣은 사연을 한 번에 채워요. 마음대로 고쳐도 돼요.</p>
       </div>
       <div class="field">
         <label class="lbl" for="in-birth-month">생일 (월·일) <span class="opt">무료 카드는 선택 · 유료 주문은 필수</span></label>
@@ -276,6 +292,7 @@
             <option value="29">29일</option><option value="30">30일</option><option value="31">31일</option>
           </select>
         </div>
+        <button class="btn btn-mini btn-ics" id="btn-birth-ics" type="button">📅 매년 생일 캘린더에 저장 (.ics)</button>
         <p class="hint" id="hint-birth">생일의 월·일을 넣으면 카드에 “🎂 5월 15일 태어난 날 ✨” 배지가 붙어요. 유료 맞춤곡 주문에는 꼭 필요해요. 연도는 받지 않아요.</p>
       </div>
       <div class="privacy-note" id="privacy-note" role="note">
@@ -311,6 +328,41 @@
       </div>
       <p class="hint song-hint">곡을 누르면 <b>선택만</b> 돼요. 들어 보려면 오른쪽 <b>▶</b>를 눌러 주세요. <br>이름이 들어간 샘플 3곡과 🎈헬륨가스는 위 <b>🎧 샘플 듣기</b> 탭에서 들어볼 수 있어요. <br>이름·사연을 넣은 맞춤곡은 <b>라이트(2,900원)부터</b> 유료로 만들어 드려요.</p>
     </section>
+
+    <!-- v1.1.0: 유료 AI 맞춤곡 분위기 선택 · 미리듣기 -->
+    <section class="panel mood-panel" id="mood-panel">
+      <h2 class="sec-title">🎚️ AI 맞춤곡 분위기 <span class="opt">선택 · 유료 주문에 반영</span></h2>
+      <div class="mood-list" id="mood-list" role="radiogroup" aria-label="AI 맞춤곡 분위기">
+        <div class="mood-row" data-mood="cafe">
+          <button class="mood-opt" type="button" data-mood-pick="cafe" role="radio" aria-checked="false">
+            <span class="mood-ico" aria-hidden="true">☕</span>
+            <span class="mood-meta"><b>카페 어쿠스틱</b><small>어쿠스틱 기타 · 나른한 오후 같은 목소리</small></span>
+          </button>
+          <button class="song-play" type="button" data-mood-play="cafe" aria-label="카페 어쿠스틱 미리듣기">▶</button>
+        </div>
+        <div class="mood-row" data-mood="kpop">
+          <button class="mood-opt" type="button" data-mood-pick="kpop" role="radio" aria-checked="false">
+            <span class="mood-ico" aria-hidden="true">✨</span>
+            <span class="mood-meta"><b>밝은 K-팝 밴드</b><small>신나는 밴드 사운드 · 텐션 올려주는 생일송</small></span>
+          </button>
+          <button class="song-play" type="button" data-mood-play="kpop" aria-label="밝은 K-팝 밴드 미리듣기">▶</button>
+        </div>
+        <div class="mood-row" data-mood="piano">
+          <button class="mood-opt" type="button" data-mood-pick="piano" role="radio" aria-checked="false">
+            <span class="mood-ico" aria-hidden="true">🎹</span>
+            <span class="mood-meta"><b>잔잔한 피아노</b><small>따뜻한 피아노 발라드 · 울컥하는 감동</small></span>
+          </button>
+          <button class="song-play" type="button" data-mood-play="piano" aria-label="잔잔한 피아노 미리듣기">▶</button>
+        </div>
+      </div>
+      <p class="hint mood-hint" id="mood-hint">고르지 않으면 기본 분위기로 만들어 드려요. 고른 분위기는 주문 메모에 적혀요.</p>
+    </section>
+
+    <!-- v1.1.0: 무료 → 유료 부드러운 배너 -->
+    <button class="upgrade-soft" id="btn-soft-upgrade" type="button">
+      <span class="upgrade-soft-k">🎤 글씨 말고, 이름으로 부르는 노래도 있어요</span>
+      <span class="upgrade-soft-go">AI 맞춤곡 2,900원부터 · 티어 보기 →</span>
+    </button>
 
     <!-- 테마 선택 -->
     <section class="panel">
@@ -403,6 +455,7 @@
     <section class="panel share-panel" id="share-panel" hidden>
       <h2 class="sec-title">🎁 선물 링크가 준비됐어요!</h2>
       <p class="hint share-lede" id="share-lede">이 링크를 카톡으로 보내면, 받는 사람이 한 번 탭하는 순간 노래와 케이크가 터져요.</p>
+      <p class="hint share-reward-hint" id="share-reward-hint"></p>
       <div class="link-box">
         <input id="link-out" type="text" readonly aria-label="선물 링크">
         <button class="btn btn-copy" id="btn-copy" type="button">복사</button>
@@ -433,7 +486,7 @@
     </section>
 
     <footer class="footer">
-      <p class="foot-ver">생일부르밍 v1.0.0</p>
+      <p class="foot-ver">생일부르밍 v1.1.0</p>
       <p class="foot-ai">🎵 노래와 가사는 <b>생성형 AI</b>로 만든 거예요. 지금은 샘플 곡으로 카드가 완성되고, 유료 AI 맞춤곡에서는 이름과 사연이 가사에 담겨요.</p>
       <p class="foot-privacy">🔒 짧은 링크(?c=) 카드의 내용과 사진은 서버에 저장되고 기본 90일 뒤 지워져요. 예전 긴 링크(?card=)는 내용이 링크 주소 안에 들어 있어 서버에서 지울 수 없고, 링크를 가진 사람은 계속 열 수 있어요. 1년 보관 연장(+2,900원) 또는 프리미엄(영구 보관)을 고를 수 있어요.</p>
       <p class="foot-contact">고객센터 · <a href="mailto:angelsanho@gmail.com">angelsanho@gmail.com</a></p>
@@ -749,13 +802,27 @@
         <span class="time-label" id="time-label">0:00</span>
       </div>
       <button class="btn btn-replay" id="btn-replay" type="button">↻ 처음부터 다시 듣기</button>
+      <a class="track-dl" id="link-song-dl" hidden>⬇ 맞춤곡 MP3 저장</a>
+      <!-- v1.1.0: 유료 맞춤곡을 불러오지 못했을 때의 안내 + 다시 불러오기 -->
+      <div class="song-error" id="song-error" hidden role="alert">
+        <p class="song-error-t">🎤 맞춤곡을 불러오지 못했어요</p>
+        <p class="song-error-d" id="song-error-desc">맞춤곡을 불러오지 못했어요. 아래 버튼으로 다시 불러와 주세요.</p>
+        <div class="song-error-actions">
+          <button class="btn btn-mini btn-retry" id="btn-song-retry" type="button">↻ 다시 불러오기</button>
+          <a class="btn btn-mini btn-ghost" id="btn-song-inquiry" href="mailto:angelsanho@gmail.com?subject=%5B%EC%83%9D%EC%9D%BC%EB%B6%80%EB%A5%B4%EB%B0%8D%5D%20%EB%A7%9E%EC%B6%A4%EA%B3%A1%20%EC%9E%AC%EC%83%9D%20%EB%AC%B8%EC%9D%98">💌 1:1 문의</a>
+        </div>
+      </div>
+      <!-- v1.1.0: 트랙 노트 (앨범 감성) -->
+      <p class="track-note" id="track-note"><span class="track-no">TRACK 01</span> <b id="track-title">To. 지민에게</b> <span class="track-meta" id="track-meta"></span></p>
 
       <div class="story-row" id="story-row-cel">
         <button class="tool-chip btn-story" type="button" aria-pressed="false">📱 스토리 화면(9:16)</button>
         <button class="tool-chip tool-chip-clean btn-clean" type="button" aria-pressed="false" hidden>🧹 녹화용 깔끔 보기</button>
+        <button class="tool-chip btn-storycard" id="btn-storycard" type="button">📸 스토리 카드 만들기</button>
       </div>
 
       <p class="cel-ai-note" id="cel-ai-note">🎵 지금은 샘플 곡이에요. 유료 AI 맞춤곡에서는 “민준아”처럼 이름과 사연이 커스텀으로 들어가요.</p>
+      <p class="cel-era" id="cel-era">2026.12.24 · 겨울</p>
     </main>
 
     <!-- 하단 상시 바이럴 버튼 -->
@@ -851,6 +918,19 @@
         <li><b>③ 네이버 톡톡에 붙여넣기</b> — 결제 뒤 스마트스토어 톡톡에 복사한 주문 메모를 그대로 붙여 넣어요.</li>
       </ol>
       <p class="hint pay-order-preview" id="pay-order-preview"></p>
+      <!-- v1.1.0: 주문코드·진행 상태 미니 트래커 (접수 → 가사 → 제작 → 검수 → 전달) -->
+      <div class="order-track" id="order-track" hidden>
+        <div class="order-track-head"><b>📦 주문 진행</b><span class="order-track-code" id="order-track-code"></span></div>
+        <ol class="order-track-steps" id="order-track-steps">
+          <li data-step="received">접수</li>
+          <li data-step="lyrics">가사</li>
+          <li data-step="producing">제작</li>
+          <li data-step="review">검수</li>
+          <li data-step="delivered">전달</li>
+        </ol>
+        <p class="hint order-track-msg" id="order-track-msg"></p>
+        <button class="btn btn-mini order-track-btn" id="btn-order-track" type="button">진행 확인</button>
+      </div>
       <table class="pay-opt-table" id="pay-opt-table" aria-label="스마트스토어 옵션과 금액">
         <thead><tr><th>스마트스토어 옵션</th><th>금액</th><th>보관</th></tr></thead>
         <tbody>
@@ -982,6 +1062,7 @@
 
 <audio id="player" preload="auto" playsinline></audio>
 <audio id="sample-player" preload="metadata" playsinline></audio>
+<audio id="mood-player" preload="metadata" playsinline></audio>
 <!-- v0.9.0 · 짧은 링크(?c=) 불러오는 중 봉투 뼈대 -->
 <div class="card-loading" id="card-loading" hidden aria-live="polite">
   <div class="card-loading-env" aria-hidden="true"><span>🎂</span></div>
@@ -1007,10 +1088,30 @@
 <!-- v0.9.0 · 스토리 화면(9:16)에서 언제나 보이는 닫기 버튼 -->
 <button class="story-exit" id="btn-story-exit" type="button" aria-label="스토리 화면 끄기">✕ 스토리 화면 끄기</button>
 
+<!-- v1.1.0 · 인스타 스토리용 9:16 카드 -->
+<div class="modal storycard-modal" id="storycard-modal" hidden>
+  <div class="modal-backdrop" data-close="storycard-modal"></div>
+  <div class="storycard-sheet" role="dialog" aria-modal="true" aria-labelledby="storycard-title">
+    <button class="modal-close" type="button" data-close="storycard-modal" aria-label="닫기">×</button>
+    <p class="storycard-eyebrow">📱 인스타 스토리용 카드</p>
+    <h2 class="storycard-title" id="storycard-title">9:16 스토리 카드</h2>
+    <p class="hint storycard-sub">받는 분 이름과 대표 가사 한 줄만 담아요. 사연은 기본으로 숨겨요.</p>
+    <div class="storycard-preview"><canvas id="storycard-canvas" width="1080" height="1920" aria-label="스토리 카드 미리보기"></canvas></div>
+    <label class="storycard-opt" for="chk-storycard-msg">
+      <input type="checkbox" id="chk-storycard-msg">
+      <span>사연까지 넣기 <small>(기본은 사연 숨김 · 제목만)</small></span>
+    </label>
+    <div class="storycard-actions">
+      <button class="btn btn-primary storycard-save" id="btn-storycard-save" type="button">📥 이미지로 저장</button>
+      <button class="btn btn-ghost storycard-share" id="btn-storycard-share" type="button">📤 공유하기</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="vocative.js?v=16"></script>
 <script src="vendor/kakao-2.8.5.min.js" async></script>
-<script src="app.js?v=36"></script>
+<script src="app.js?v=37"></script>
 </body>
 </html>

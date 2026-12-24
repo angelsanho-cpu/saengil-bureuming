@@ -1686,3 +1686,88 @@ body:not(.story-mode) .cel-stage .silent-badge.is-hide{
 .pay-opt-table th{font-weight:800;color:#6b514a;background:#fff7f2}
 .pay-opt-table td:nth-child(2){font-weight:800;color:#b3123f;white-space:nowrap}
 .foot-ver{margin:6px 0 0;font-size:12.5px;color:#9a8079}
+
+/* ══════════════════════════════════════════════════════════
+   v1.1.0 · 호칭 선택지 · 사연 템플릿 3종 · 분위기 · 주문 트래커 · 스토리 카드 · 트랙 노트
+   ══════════════════════════════════════════════════════════ */
+/* 호칭 선택지 */
+.call-chips{display:flex;flex-wrap:wrap;gap:7px}
+.call-chip{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 13px;border-radius:999px;border:1.5px solid #eedfd6;background:#fffaf7;font-size:14px;font-weight:800;color:#5f4740;letter-spacing:-.01em}
+.call-chip:active{transform:scale(.97)}
+.call-chip.is-on{border-color:#e5486f;background:#fff1f4;color:#b3123f;box-shadow:0 0 0 3px rgba(229,72,111,.10)}
+.call-chip-edit{border-style:dashed;color:#8a716a}
+.call-custom{margin-top:8px}
+.call-custom input{height:48px;font-size:16px}
+/* 사연 템플릿 3종 */
+.tmpl-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.tmpl-chip{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 14px;border-radius:999px;border:1.5px solid #f3d9c1;background:#fff8ef;font-size:14px;font-weight:800;color:#7a4a22}
+.tmpl-chip:active{transform:scale(.97)}
+.tmpl-chip.is-on{border-color:#e5486f;background:#fff1f4;color:#b3123f;box-shadow:0 0 0 3px rgba(229,72,111,.10)}
+.tmpl-hint{margin-top:6px}
+.btn-ics{width:100%;height:40px;margin-top:9px;background:#fff4e2;color:#7a4a12;border:1.5px solid #f0d7a8;font-size:14px}
+/* 유료 AI 맞춤곡 분위기 */
+.mood-list{display:flex;flex-direction:column;gap:8px}
+.mood-row{display:flex;align-items:stretch;gap:8px}
+.mood-opt{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:15px;border:1.5px solid #eedfd6;background:#fffaf7;text-align:left}
+.mood-opt:active{transform:scale(.98)}
+.mood-opt.is-on{border-color:#e5486f;background:#fff1f4;box-shadow:0 0 0 3px rgba(229,72,111,.10)}
+.mood-ico{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:#fff2e6;font-size:19px;line-height:1}
+.mood-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mood-meta b{font-size:14.5px;font-weight:800;color:#2a1512;letter-spacing:-.01em}
+.mood-meta small{font-size:14px;color:#937b74;line-height:1.35}
+.mood-row .song-play{align-self:center;flex:none;width:44px;height:44px;display:grid;place-items:center;font-size:14px;border:0;border-radius:50%;background:#2a1512;color:#fff;cursor:pointer}
+.mood-row.is-on .song-play,.mood-row .song-play.is-playing{background:#c2184a}
+.mood-hint{margin-top:9px}
+/* 무료 → 유료 부드러운 배너 */
+.upgrade-soft{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;margin:0 0 14px;padding:13px 15px;border-radius:18px;text-align:left;border:1.5px dashed #f3b7c5;background:linear-gradient(120deg,#fff1f5,#fff8ec);box-shadow:0 8px 20px -16px rgba(180,60,90,.45)}
+.upgrade-soft:active{transform:scale(.99)}
+.upgrade-soft-k{font-size:14.5px;font-weight:800;color:#8c1232;letter-spacing:-.01em}
+.upgrade-soft-go{font-size:14px;font-weight:800;color:#b3123f}
+/* 공유 보상 한 줄 */
+.share-reward-hint{margin:-4px 0 10px;padding:7px 10px;border-radius:11px;background:#fff8e8;border:1px dashed #f0cfa0;color:#7a5a2a;font-weight:600}
+/* 주문 진행 미니 트래커 */
+.order-track{margin:8px 0 10px;padding:10px 12px;border-radius:14px;background:#fff;border:1.5px solid #f0e2da}
+.order-track-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:800;color:#3a2420}
+.order-track-code{font-size:13px;font-weight:800;color:#b3123f;letter-spacing:.01em}
+.order-track-steps{list-style:none;display:flex;gap:4px;margin:9px 0 6px;padding:0}
+.order-track-steps li{flex:1;position:relative;z-index:1;padding-top:18px;text-align:center;font-size:12px;font-weight:700;color:#a38a82}
+.order-track-steps li::before{content:"";position:absolute;left:50%;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#e9dcd6;z-index:2}
+.order-track-steps li::after{content:"";position:absolute;left:-50%;top:6px;width:100%;height:2px;background:#e9dcd6;z-index:0}
+.order-track-steps li:first-child::after{display:none}
+.order-track-steps li.is-done{color:#0e7a5f}
+.order-track-steps li.is-done::before{background:#0e7a5f}
+.order-track-steps li.is-done::after{background:#9edbc7}
+.order-track-steps li.is-cur{color:#b3123f}
+.order-track-steps li.is-cur::before{background:#e5486f;box-shadow:0 0 0 4px rgba(229,72,111,.18)}
+.order-track-msg{margin:2px 0 8px;font-size:13px}
+.order-track-btn{width:100%;height:38px;background:#fff1f4;color:#b3123f;border:1px solid #f7c9d4}
+/* 받는 화면: 트랙 노트 · 시대 한 줄 · 맞춤곡 저장 */
+.track-note{margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--t-ink);opacity:.8;text-align:center}
+.track-no{display:inline-block;margin-right:4px;padding:1px 6px;border-radius:6px;background:var(--t-card);border:1px solid var(--t-line);font-size:12px;font-weight:800;letter-spacing:.08em}
+.track-note b{font-weight:800}
+.track-meta{opacity:.8}
+.cel-era{margin:6px 0 0;font-size:12px;letter-spacing:.06em;opacity:.5}
+.track-dl{display:inline-flex;align-items:center;justify-content:center;margin-top:8px;padding:0 14px;height:36px;border-radius:999px;background:var(--t-card);border:1px solid var(--t-line);font-size:12.5px;font-weight:800;color:var(--t-ink);text-decoration:none}
+.track-dl:active{transform:scale(.97)}
+/* 유료 맞춤곡 로드 실패 안내 + 다시 불러오기 */
+.song-error{width:100%;max-width:340px;margin:10px 0 0;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.12);border:1.5px solid var(--t-line);text-align:center;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+[data-theme="cream"] .song-error,[data-theme="cake"] .song-error{background:rgba(255,255,255,.68)}
+.song-error-t{margin:0 0 4px;font-size:14.5px;font-weight:800}
+.song-error-d{margin:0 0 10px;font-size:13.5px;line-height:1.5;opacity:.88}
+.song-error-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+.song-error-actions .btn-mini{height:38px;font-size:13px}
+.song-error-actions .btn-ghost{width:auto;margin-top:0;height:38px;background:rgba(255,255,255,.88);color:#4a2c22;border-color:var(--t-line);font-size:13px}
+/* 인스타 스토리용 9:16 카드 모달 */
+.storycard-modal{align-items:center;padding:10px}
+.storycard-sheet{position:relative;width:min(94vw,420px);max-height:calc(100dvh - 20px);overflow-y:auto;padding:18px 16px 16px;border-radius:22px;background:#fffaf6;box-shadow:0 26px 60px -20px rgba(30,10,14,.6)}
+.storycard-eyebrow{margin:0 0 4px;font-size:13px;font-weight:800;color:#c2184a}
+.storycard-title{margin:0 0 4px;padding-right:36px;font-size:20px;font-weight:800;letter-spacing:-.02em;color:#2a1512}
+.storycard-sub{margin:0 0 10px;font-size:13.5px}
+.storycard-preview{display:flex;justify-content:center;margin:0 0 12px}
+.storycard-preview canvas{display:block;width:auto;height:min(54dvh,500px);max-width:100%;aspect-ratio:9/16;border-radius:16px;box-shadow:0 16px 36px -18px rgba(40,10,20,.55);background:#390714}
+.storycard-opt{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:13px;background:#fff3ea;border:1.5px solid #f0e2da;font-size:14px;font-weight:700;color:#4a2c22;cursor:pointer}
+.storycard-opt input{width:20px;height:20px;accent-color:#c2184a}
+.storycard-opt small{font-size:13px;font-weight:600;color:#937b74}
+.storycard-actions{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.storycard-actions .btn{width:100%;height:50px;border-radius:15px;font-size:15px}
+.storycard-actions .btn-ghost{margin-top:0}

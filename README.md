@@ -1,4 +1,4 @@
-# 🎂 생일부르밍 (saengil-bureuming) v0.9.0 — B안
+# 🎂 생일부르밍 (saengil-bureuming) v1.1.0 — B안
 
 > **그 사람만을 위해 부르는, 세상에 하나뿐인 AI 생일 노래.**
 > 완성곡 샘플 3곡 + 🎈헬륨가스 보컬(18초)을 로그인·결제 없이 먼저 듣고, 카톡 링크 하나로 열리는 생일 노래 + 케이크 카드 (100% 정적 웹앱 · 스마트스토어 결제 연결)
@@ -7,6 +7,19 @@
 
 ---
 
+
+## v1.1.0 · 출시 직전 업그레이드 — 맞춤곡 연결 · 주문코드/접수 · 호칭·템플릿 · 스토리 카드
+
+- **S1 · `cards.song_url` 연결 + 재생 실패 안내** — `cards` 함수 GET이 카드의 `song_url`(card-songs 버킷 경로 또는 storage URL)을 1시간 서명 URL `songUrl`로 내려주면, 받는 사람 화면이 샘플 대신 **맞춤곡**을 재생한다(가사 창·안내·`⬇ 맞춤곡 MP3 저장` 링크·트랙 노트도 맞춤곡 기준). 로드 실패·서명 만료 시 「맞춤곡을 불러오지 못했어요」 + `↻ 다시 불러오기`(카드를 다시 불러 새 서명 URL로 재시도) + `1:1 문의`. CSP `media-src`에 Supabase storage host 추가. 마이그레이션 전에는 함수가 예전 select로 폴백.
+- **S2 · 주문코드(`SB-MMDD-XXXX`) · `orders` 접수 · 진행 트래커** — 주문 메모를 복사할 때 카드마다 고유 주문코드를 만들어 메모 둘째 줄에 넣는다. 새 Edge Function `order-intake`가 `orders`에 `source='smartstore'`·주문코드·카드ID·티어·곡·분위기·호칭·사연·전달 채널을 저장하고(금액은 서버가 재계산), 결제 모달에 `접수 → 가사 → 제작 → 검수 → 전달` 5칸 트래커와 `진행 확인`(GET `order-intake?code=…&card=…`)을 붙였다. 함수·SQL이 아직 없거나 실패해도 메모·주문코드는 그대로 유효(안전 폴백).
+- **S3 · 호칭 선택지 + 사연 템플릿 3종** — 받는 사람 이름을 적으면 `서준아 · 서준이 · 준아 · 서준님`(제목형 호칭은 `엄마 · 어머니` 등) 후보를 뽑고 `✏️ 직접 입력`도 된다. 고른 호칭(`payload.call`)은 카드 제목·카톡 공유 제목·주문 메모·맞춤곡 가사 호칭까지 이어진다. 사연 아래 `🥹 감동 · 😆 유쾌 · 🍃 담백` 템플릿은 호칭에 맞춰 반말/존댓말이 자동으로 바뀌어 원탭으로 채워진다.
+- **MZ 킬포** — ① `📸 스토리 카드 만들기`: 1080×1920(9:16) PNG를 canvas로 그려 저장/공유(사연은 기본 숨김, 체크하면 포함) ② `🎚️ AI 맞춤곡 분위기` 3종(카페 어쿠스틱 · 밝은 K-팝 밴드 · 잔잔한 피아노) 선택 + ▶미리듣기(새 샘플 2곡 `sample-mood-cafe.mp3`·`sample-mood-kpop.mp3`, 피아노는 기존 피아노 발라드 샘플) ③ `📅 매년 생일 캘린더에 저장(.ics)`(다음 생일부터 `RRULE:FREQ=YEARLY`, 일주일 전·당일 알림) ④ 받는 화면 `TRACK 01 · To. … · 날짜 · 계절 · 길이 · AI 작곡·제작` 트랙 노트 + `2026.12.24 · 겨울` 한 줄 ⑤ 무료→유료 부드러운 배너 · 공유 +1 한 줄을 선물 링크 패널에도 표시.
+- **검증** — `node tests/vocative.test.js` 55/55 · `node --check app.js vocative.js` · `python3 tests/security/static_check.py` 실패 0 · E2E `tests/e2e/v090_e2e.js` 70/70 + `tests/e2e/v110_e2e.js` 76/76(모의 cards·order-intake·storage 응답). 푸터 `v1.1.0`, 가격(2,900/5,800/4,900/7,800/9,900원) 불변.
+- **적용 필요(저장소 밖)** — `supabase/migrations/20261224_v110_song_url_and_order_intake.sql` 실행, `cards`·`order-intake` 함수 재배포. 순서는 `docs/backend-plan.md` 7번 참고.
+
+## v1.0.0 · 무료/유료 기대치 분리 · 주문 3단계 · 스마트스토어 5옵션 표
+
+- 무료 카드(0원 범용곡·친구야) ↔ 유료 AI 맞춤곡(2,900원~) 기대치 분리, 「AI가 만든 노래」 표기, 결제 모달 3단계 체크리스트, 미검증 문구 삭제, 90일 삭제 안내 사실화, `?ref=` 주문 메모 기록, 공유 +1회. (자세한 내용은 커밋 `a71f0a3`)
 
 ## v0.9.0 · 받는 사람 화면 P0·P1 · 결제 모달 하단 고정 바 · 상품 URL · 최근 만든 카드
 
@@ -230,7 +243,7 @@ style.css             모바일 퍼스트(390px 기준) 스타일 · 테마 변�
 vocative.js           호칭·받침 판별 (브라우저·Node 공용)
 tests/vocative.test.js  호칭 판별 테스트 (node tests/vocative.test.js)
 app.js                라우팅 · 샘플 플레이어 · 폼 · 사진 압축 · 링크 인코딩 · 오디오 엔진 · 스마트스토어 모달 · 시네마틱 · 촛불/포춘/축하 팡팡
-audio/samples/        샘플 곡 4종 (연인·찐친·부모님 약 50초 + 🎈헬륨가스 18.17초)
+audio/samples/        샘플 곡 4종(연인·찐친·부모님 약 50초 + 🎈헬륨가스 18.17초) + v1.1.0 분위기 샘플 2곡(cafe·kpop, 피아노는 parents 재사용)
 audio/                구버전 호환 템플릿 곡 2종 (template-acoustic / template-musicbox)
 fonts/pretendard/     Pretendard Variable (SIL OFL 1.1)
 fonts/nanumpen/       Nanum Pen Script — 손글씨 제목·포토 캡션 (SIL OFL 1.1)

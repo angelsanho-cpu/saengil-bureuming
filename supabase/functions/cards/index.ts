@@ -1,7 +1,10 @@
 // 생일부르밍 짧은 링크 카드 API (Supabase Edge Function "cards", verify_jwt=false)
 // POST   /cards                 { payload, photo? (data:image/webp|jpeg;base64,...) } -> { id, deleteToken }
-// GET    /cards?c=XXXXXXXX      -> { payload, photoUrl? (1시간 서명 URL) }
+// GET    /cards?c=XXXXXXXX      -> { payload, photoUrl? (1시간 서명 URL), songUrl? (v1.1.0: 유료 맞춤곡 1시간 서명 URL) }
 // DELETE /cards?c=XXXXXXXX&t=…  -> { deleted: true }
+// v1.1.0: cards.song_url(마이그레이션 20261224_v110)이 있으면 songUrl 로 내려준다.
+//   song_url 이 card-songs 버킷 안의 경로면 1시간 서명 URL로 바꾸고, 이미 https URL이면 supabase 호스트만 그대로 통과시킨다.
+//   컬럼이 아직 없으면(마이그레이션 전) 예전 select로 자동 폴백한다.
 // 키는 코드에 없음: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 는 Supabase가 함수 환경에 넣어 줌.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -10,7 +13,23 @@ const ALLOWED = ["https://angelsanho-cpu.github.io", "http://localhost:8080", "h
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const ID_RE = /^[A-Za-z0-9]{8}$/;
-const LIMITS: Record<string, number> = { id: 16, to: 12, from: 12, msg: 200, song: 20, theme: 20, birth: 10, photoStyle: 20, tag: 20, d: 8 };
+const LIMITS: Record<string, number> = { id: 16, to: 12, call: 16, from: 12, msg: 200, song: 20, theme: 20, birth: 10, photoStyle: 20, tag: 20, d: 8 };
+const SONG_BUCKET = "card-songs";
+const STORAGE_HOST = "https://mxeximgvzodeconahsyr.supabase.co/storage/v1/object/";
+
+// cards.song_url 해석: 버킷 안 경로 → 1시간 서명 URL, https URL은 우리 storage 호스트만 허용
+async function resolveSongUrl(v: unknown): Promise<string | null> {
+  if (typeof v !== "string") return null;
+  const s = v.trim();
+  if (!s) return null;
+  if (/^https:\/\//i.test(s)) {
+    if (!s.startsWith(STORAGE_HOST)) return null;
+    return s;
+  }
+  if (!/^[A-Za-z0-9][A-Za-z0-9._\-/]{0,199}$/.test(s) || s.includes("..")) return null;
+  const sg = await sb.storage.from(SONG_BUCKET).createSignedUrl(s, 3600);
+  return sg.data?.signedUrl || null;
+}
 
 function cors(req: Request) {
   const o = req.headers.get("origin") || "";
@@ -100,7 +119,11 @@ Deno.serve(async (req) => {
     const c = url.searchParams.get("c") || "";
     if (!ID_RE.test(c)) return json(req, { error: "bad_id" }, 400);
     if (req.method === "GET") {
-      const r = await sb.from("cards").select("payload, photo_path, expires_at").eq("id", c).maybeSingle();
+      // v1.1.0: song_url 컬럼이 생기기 전에도 동작하도록 컬럼 에러면 예전 select로 폴백
+      let r = await sb.from("cards").select("payload, photo_path, expires_at, song_url").eq("id", c).maybeSingle();
+      if (r.error && /song_url/i.test(r.error.message || "")) {
+        r = await sb.from("cards").select("payload, photo_path, expires_at").eq("id", c).maybeSingle();
+      }
       if (r.error) return json(req, { error: "read_failed" }, 500);
       if (!r.data || new Date(r.data.expires_at) < new Date()) return json(req, { error: "not_found" }, 404);
       let photoUrl: string | null = null;
@@ -108,7 +131,8 @@ Deno.serve(async (req) => {
         const s = await sb.storage.from("card-photos").createSignedUrl(r.data.photo_path, 3600);
         photoUrl = s.data?.signedUrl || null;
       }
-      return json(req, { payload: r.data.payload, photoUrl });
+      const songUrl = await resolveSongUrl((r.data as Record<string, unknown>).song_url);
+      return json(req, { payload: r.data.payload, photoUrl, songUrl });
     }
     if (req.method === "DELETE") {
       const t = url.searchParams.get("t") || "";
