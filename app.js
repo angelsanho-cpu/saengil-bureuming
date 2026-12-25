@@ -266,6 +266,8 @@
   }
   /* 샘플 곡별 데모 카드 프리셋 — ‘🎬 이 곡으로 카드 보기’는 그 곡에 맞는 이름·보내는 사람·사연·테마로 열린다 */
   const SAMPLE_DEMOS = {
+    universal: { to: '지민', from: '수아', msg: '오늘 하루는 네가 제일 빛나는 날이야! 🎂', theme: 'ruby' },
+    buddy:   { to: '지민', from: '수아', msg: '친구야, 생일 축하해! 오늘은 네가 주인공 🎉', theme: 'cake' },
     lover:   { to: '민준', from: '수아', msg: '민준아, 오늘 하루는 네가 제일 빛나!', theme: 'ruby' },
     friend:  { to: '지민', from: '수아', msg: '오늘 하루는 네가 제일 주인공이야! 🎉', theme: 'cake' },
     parents: { to: '엄마', from: '딸',   msg: '엄마, 늘 감사하고 사랑해요. 건강하세요!', theme: 'cream' },
@@ -1013,6 +1015,26 @@
     }, 8000).then((r) => (r.ok ? r.json() : Promise.reject(new Error('http ' + r.status))))
       .then((j) => (j && /^[A-Za-z0-9]{8}$/.test(j.id) ? j : Promise.reject(new Error('bad id'))));
   }
+  // v1.1.1: 수정은 같은 짧은 링크의 내용만 바꾼다(PATCH) — 보낸 링크·맞춤곡·주문 연결을 지키기 위해
+  function patchShortCard(prev, payload, photoHQ) {
+    const body = { payload: {
+      v: 1, id: payload.id, to: payload.to, call: payload.call, from: payload.from, msg: payload.msg, song: payload.song,
+      theme: payload.theme, birth: payload.birth, photoStyle: payload.photo ? payload.photoStyle : (S.keepServerPhoto ? payload.photoStyle : ''),
+      tag: payload.tag, d: payload.d
+    } };
+    const ph = (photoHQ && payload.photo) ? photoHQ : payload.photo;
+    if (ph && /^data:image\/(webp|jpeg);base64,/.test(ph)) body.photo = ph;
+    else if (!payload.photo && !S.keepServerPhoto) body.removePhoto = true;
+    return fetchTimeout(CARD_API + '?c=' + prev.id + '&t=' + encodeURIComponent(prev.token), {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    }, 8000).then((r) => (r.ok ? r.json() : Promise.reject(new Error('http ' + r.status))))
+      .then((j) => (j && j.id === prev.id ? { id: prev.id, deleteToken: prev.token, patched: true } : Promise.reject(new Error('bad id'))));
+  }
+  // 서버에 주문이 접수된 카드인지(접수된 카드는 옛 짧은 링크를 지우지 않는다)
+  function hasServerOrder() {
+    const info = S.cardId ? readOrderInfo(S.cardId) : null;
+    return !!(info && info.synced);
+  }
   function deleteShortCard(id, token) {
     try { fetchTimeout(CARD_API + '?c=' + id + '&t=' + encodeURIComponent(token), { method: 'DELETE' }, 8000).catch(() => {}); } catch (e) {}
   }
@@ -1443,7 +1465,7 @@
 
   /* ── v1.1.0: 주문 접수(orders) · 진행 상태 미니 트래커 ── */
   function orderIntakeSig(o) {
-    return JSON.stringify([o.tier.id, o.total, S.song, S.mood || '', S.call || '', S.to.trim(), S.from.trim(), S.birth, S.msg.trim(), o.channel, readRef()]);
+    return JSON.stringify([o.tier.id, o.total, S.song, S.mood || '', S.call || '', S.to.trim(), S.from.trim(), S.birth, S.msg.trim(), o.channel, readRef(), S.short ? S.short.id : '']);
   }
   async function syncOrderIntake(o) {
     if (!o || !o.orderCode || !S.cardId) return null;
@@ -1455,10 +1477,23 @@
       code: o.orderCode, cardId: cardId, tier: o.tier.id, extraYear: o.tier.id !== 'premium' && !!o.extra,
       amount: o.total, song: S.song, mood: S.mood || '', to: S.to.trim(), call: spokenTo(), from: S.from.trim(),
       birth: S.birth || '', msg: S.msg.trim(), channel: readOrderEmail() ? 'email' : 'talktalk',
-      email: readOrderEmail(), keep: o.keep, ref: readRef()
+      email: readOrderEmail(), keep: o.keep, ref: readRef(),
+      shortId: S.short && /^[A-Za-z0-9]{8}$/.test(S.short.id) ? S.short.id : '' // v1.1.1: 맞춤곡을 붙일 ?c= 카드
     };
     try {
       const r = await fetchTimeout(ORDER_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 6000);
+      if (r.status === 409) {
+        // v1.1.1: 결제 확인·제작이 시작된 주문은 서버가 덮어쓰지 않는다 → 접수된 상태로 두고 진행 단계만 보여 준다
+        const jl = await r.json().catch(() => ({}));
+        if (jl && jl.error === 'locked') {
+          const lockedInfo = Object.assign({}, prev, { code: o.orderCode, cardId: cardId, synced: true, tried: true, locked: true, status: jl.status || prev.status || 'paid', progress: jl.progress || prev.progress || 'received', syncedAt: Date.now() });
+          store.set(orderCodeKey(cardId), lockedInfo);
+          renderOrderTracker();
+          showToast('이미 결제 확인된 주문이에요. 내용을 바꾸려면 네이버 톡톡으로 알려 주세요', 3200);
+          return lockedInfo;
+        }
+        throw new Error('http 409');
+      }
       if (!r.ok) throw new Error('http ' + r.status);
       const j = await r.json();
       if (!j || !j.ok) throw new Error('not ok');
@@ -1776,7 +1811,7 @@
         renderPhotoUi();
         return;
       }
-      S.photo = out.dataUrl;
+      S.photo = out.dataUrl; S.keepServerPhoto = false;
       let hq = null;
       try { hq = compressPhotoHQ(img); } catch (e) { hq = null; }
       S.photoHQ = hq ? hq.dataUrl : '';
@@ -1938,19 +1973,26 @@
     // v0.9.0: 만드는 동안에는 복사·공유 버튼을 「링크 만드는 중…」으로 잠가 긴 링크가 먼저 나가지 않게 한다.
     const longLink = S.link;
     const prev = S.short;
-    S.short = null;
+    if (!prev) S.short = null; // v1.1.1: 이미 짧은 링크가 있으면 그 링크를 그대로 고친다(PATCH)
     setLinkBusy(true);
     linkGuard.hidden = false;
     linkGuard.textContent = '🔗 짧은 링크를 만드는 중이에요… 잠시만 기다려 주세요.';
-    const pending = createShortCard(payload, S.photoHQ).then((j) => {
-      if (S.link !== longLink) { deleteShortCard(j.id, j.deleteToken); return; } // 그 사이 다시 수정됨
+    const make = prev
+      ? patchShortCard(prev, payload, S.photoHQ).catch(() => createShortCard(payload, S.photoHQ)) // 만료·실패 시에만 새로 만든다
+      : createShortCard(payload, S.photoHQ);
+    const pending = make.then((j) => {
+      if (S.link !== longLink) { if (!j.patched) deleteShortCard(j.id, j.deleteToken); return; } // 그 사이 다시 수정됨
       S.short = { id: j.id, token: j.deleteToken };
       S.link = base + '?c=' + j.id;
       linkOut.value = S.link;
       btnOpenLink.href = S.link;
       linkGuard.hidden = false;
       linkGuard.textContent = '🔗 짧은 링크로 바꿨어요. 기본 보관은 90일이에요. 1년 보관 연장(+2,900원)이나 프리미엄(영구 보관)을 주문하시면, 주문 메모의 카드 링크를 보고 보관 기간을 늘려 드려요.';
-      if (prev) deleteShortCard(prev.id, prev.token);
+      if (prev && !j.patched) {
+        // 새 링크로 바뀐 경우: 주문이 접수된 카드는 옛 링크를 남겨 둔다(서버도 주문·맞춤곡이 걸린 카드는 409로 막는다)
+        if (!hasServerOrder()) deleteShortCard(prev.id, prev.token);
+      }
+      if (j.patched) linkGuard.textContent = '🔗 같은 링크 그대로 내용만 고쳤어요. 이미 보낸 링크도 고친 내용으로 열려요.';
       saveRecentCard();
     }).catch(() => {
       if (S.link !== longLink) return;
@@ -2000,7 +2042,7 @@
       v: 1, cardId: S.cardId, date: S.date, link: S.link,
       short: S.short ? { id: S.short.id, token: S.short.token } : null,
       to: S.to.trim(), call: S.call, from: S.from.trim(), msg: S.msg, song: S.song, theme: S.theme,
-      birth: S.birth, tag: S.tag, photoStyle: S.photoStyle, hasPhoto: !!S.photo, savedAt: Date.now()
+      birth: S.birth, tag: S.tag, photoStyle: S.photoStyle, hasPhoto: !!S.photo || !!S.keepServerPhoto, savedAt: Date.now()
     });
     renderRecentCard();
   }
@@ -2032,8 +2074,12 @@
     if (SONGS[r.song] && SONGS[r.song].sample) S.song = freeSongFor(r.song);
     if (THEME_IDS.indexOf(r.theme) !== -1) S.theme = r.theme;
     S.birth = normalizeBirth(r.birth); S.tag = PARTY_TAGS.indexOf(r.tag) !== -1 ? r.tag : '';
-    if (!r.hasPhoto && r.cardId) {
+    const shortOk = r.short && /^[A-Za-z0-9]{8}$/.test(r.short.id);
+    if (r.cardId && (!r.hasPhoto || shortOk)) {
       // 사진 없는 카드는 링크·카드ID까지 그대로 이어 쓴다 → 주문 메모에 같은 카드 링크가 들어간다
+      // v1.1.1: 사진 카드도 짧은 링크가 있으면 이어 쓴다(사진은 서버에 그대로 두고, 수정해도 지우지 않음) → 주문 트래커가 사라지지 않는다
+      S.keepServerPhoto = !!r.hasPhoto;
+      if (r.hasPhoto) S.photoStyle = PHOTO_STYLES.indexOf(r.photoStyle) !== -1 ? r.photoStyle : 'polaroid';
       S.cardId = r.cardId; S.date = r.date || todayYMD(); S.link = r.link;
       S.short = r.short && /^[A-Za-z0-9]{8}$/.test(r.short.id) ? { id: r.short.id, token: r.short.token } : null;
       S.created = true; S.lastKey = contentKey();
@@ -2274,6 +2320,7 @@
 
   function renderPayModal(tierId) {
     const t = TIERS[tierId] || TIERS.standard;
+    if (selTier !== t.id) memoCopied = false; // v1.1.1: 복사 뒤 티어를 바꾸면 결제 전에 새 메모를 다시 복사하게 한다
     selTier = t.id;
     if (payEyebrow) payEyebrow.textContent = '🛒 네이버 스마트스토어 결제';
     if (modalTitle) modalTitle.innerHTML = esc(t.name) + ' <span class="pay-tier-price">' + esc(t.priceText) + '</span>';
@@ -2337,7 +2384,7 @@
     if (sampleId && SONGS[sampleId]) S.song = sid;
     try { SamplePlayer.stop(); } catch (e) {}
     try { if (previewState === 'playing' || previewState === 'paused') { previewState = 'idle'; } Engine.stop(); renderPreviewControls(); } catch (e) {}
-    const preset = SAMPLE_DEMOS[sid] || SAMPLE_DEMOS[DEFAULT_SONG];
+    const preset = SAMPLE_DEMOS[sid] || SAMPLE_DEMOS[DEFAULT_SONG] || SAMPLE_DEMOS.lover; // v1.1.1: 무료곡(universal·buddy)도 프리셋이 있어야 'to' 오류가 안 난다
     // 샘플 카드의 ‘이 곡으로 카드 보기’는 그 곡에 맞는 예시 카드로 꽉 채우고,
     // 만들기 화면의 ‘샘플 곡으로 카드 미리보기’는 내가 적은 값(있으면)과 고른 테마를 이어 쓴다.
     const usePreset = !!opts.fromSample;
@@ -2609,7 +2656,7 @@
       if (f) handlePhotoFile(f);
     });
     btnPhotoRemove.addEventListener('click', () => {
-      S.photo = ''; S.photoHQ = '';
+      S.photo = ''; S.photoHQ = ''; S.keepServerPhoto = false;
       renderPhotoUi(); renderPreviewCard(); updatePrimary();
       showToast('사진을 뺐어요');
     });
@@ -2743,6 +2790,7 @@
       chkExtraYear.addEventListener('change', () => {
         if (chkExtraYear.disabled) return;
         extraYearWanted = !!chkExtraYear.checked;
+        memoCopied = false; // v1.1.1: 금액이 바뀌었으니 메모를 다시 복사하게 한다
         updatePayTotal();
       });
     }

@@ -1,7 +1,8 @@
 // 생일부르밍 짧은 링크 카드 API (Supabase Edge Function "cards", verify_jwt=false)
 // POST   /cards                 { payload, photo? (data:image/webp|jpeg;base64,...) } -> { id, deleteToken }
 // GET    /cards?c=XXXXXXXX      -> { payload, photoUrl? (1시간 서명 URL), songUrl? (v1.1.0: 유료 맞춤곡 1시간 서명 URL) }
-// DELETE /cards?c=XXXXXXXX&t=…  -> { deleted: true }
+// PATCH  /cards?c=XXXXXXXX&t=…  { payload, photo?, removePhoto? } -> { id, updated: true }  (v1.1.1: 같은 링크 그대로 내용만 고침)
+// DELETE /cards?c=XXXXXXXX&t=…  -> { deleted: true }  · 409 { error:'has_order' } (맞춤곡이 붙었거나 주문이 걸린 카드는 지우지 않음)
 // v1.1.0: cards.song_url(마이그레이션 20261224_v110)이 있으면 songUrl 로 내려준다.
 //   song_url 이 card-songs 버킷 안의 경로면 1시간 서명 URL로 바꾸고, 이미 https URL이면 supabase 호스트만 그대로 통과시킨다.
 //   컬럼이 아직 없으면(마이그레이션 전) 예전 select로 자동 폴백한다.
@@ -35,7 +36,7 @@ function cors(req: Request) {
   const o = req.headers.get("origin") || "";
   return {
     "Access-Control-Allow-Origin": ALLOWED.includes(o) ? o : ALLOWED[0],
-    "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS",
+    "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS",
     "Access-Control-Allow-Headers": "content-type, apikey, authorization, x-client-info",
     "Vary": "Origin",
   };
@@ -134,10 +135,51 @@ Deno.serve(async (req) => {
       const songUrl = await resolveSongUrl((r.data as Record<string, unknown>).song_url);
       return json(req, { payload: r.data.payload, photoUrl, songUrl });
     }
+    if (req.method === "PATCH") {
+      // v1.1.1: 수정할 때 새 카드를 만들고 옛 카드를 지우지 않고, 같은 id 의 내용만 바꾼다 → 보낸 링크·맞춤곡·주문 연결이 그대로 남는다
+      const len = Number(req.headers.get("content-length") || 0);
+      if (len > BODY_MAX) return json(req, { error: "too_large" }, 413);
+      const rl = await sb.rpc("rate_check", { p_ip: await sha256("saengil:" + clientIp(req)) });
+      if (rl.error) return json(req, { error: "rate_check_failed" }, 503);
+      if (rl.data !== "ok") return json(req, { error: "rate_limited", scope: rl.data }, 429);
+      const t = url.searchParams.get("t") || "";
+      const r = await sb.from("cards").select("photo_path, delete_token_hash, expires_at").eq("id", c).maybeSingle();
+      if (!r.data || new Date(r.data.expires_at) < new Date()) return json(req, { error: "not_found" }, 404);
+      if (r.data.delete_token_hash !== (await sha256(t))) return json(req, { error: "forbidden" }, 403);
+      const raw = await req.text();
+      if (raw.length > BODY_MAX) return json(req, { error: "too_large" }, 413);
+      const body = JSON.parse(raw);
+      const payload = cleanPayload(body.payload || {});
+      let photo_path: string | null = r.data.photo_path || null;
+      if (typeof body.photo === "string" && body.photo) {
+        const m = /^data:(image\/(webp|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(body.photo);
+        if (!m) return json(req, { error: "bad_photo" }, 400);
+        const bytes = Uint8Array.from(atob(m[3]), (ch) => ch.charCodeAt(0));
+        if (bytes.length > PHOTO_MAX) return json(req, { error: "photo_too_large" }, 413);
+        const next = c + (m[2] === "webp" ? ".webp" : ".jpg");
+        const up = await sb.storage.from("card-photos").upload(next, bytes, { contentType: m[1], upsert: true });
+        if (up.error) return json(req, { error: "upload_failed" }, 500);
+        if (photo_path && photo_path !== next) await sb.storage.from("card-photos").remove([photo_path]);
+        photo_path = next;
+      } else if (body.removePhoto === true && photo_path) {
+        await sb.storage.from("card-photos").remove([photo_path]);
+        photo_path = null;
+      }
+      const upd = await sb.from("cards").update({ payload, photo_path }).eq("id", c);
+      if (upd.error) return json(req, { error: "save_failed" }, 500);
+      return json(req, { id: c, updated: true });
+    }
     if (req.method === "DELETE") {
       const t = url.searchParams.get("t") || "";
-      const r = await sb.from("cards").select("photo_path, delete_token_hash").eq("id", c).maybeSingle();
+      let r = await sb.from("cards").select("photo_path, delete_token_hash, song_url").eq("id", c).maybeSingle();
+      if (r.error && /song_url/i.test(r.error.message || "")) {
+        r = await sb.from("cards").select("photo_path, delete_token_hash").eq("id", c).maybeSingle();
+      }
       if (!r.data || r.data.delete_token_hash !== (await sha256(t))) return json(req, { error: "forbidden" }, 403);
+      // v1.1.1: 맞춤곡이 붙었거나 주문이 걸린 카드는 지우지 않는다(결제한 곡이 사라지는 사고 방지)
+      if ((r.data as Record<string, unknown>).song_url) return json(req, { error: "has_order" }, 409);
+      const od = await sb.from("orders").select("order_id").eq("short_id", c).limit(1);
+      if (!od.error && od.data && od.data.length) return json(req, { error: "has_order" }, 409);
       if (r.data.photo_path) await sb.storage.from("card-photos").remove([r.data.photo_path]);
       await sb.from("cards").delete().eq("id", c);
       return json(req, { deleted: true });

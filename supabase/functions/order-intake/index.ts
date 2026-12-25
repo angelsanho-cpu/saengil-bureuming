@@ -1,11 +1,13 @@
 // 생일부르밍 스마트스토어 주문 접수 API (Supabase Edge Function "order-intake", verify_jwt=false) — v1.1.0
 //
 // POST /order-intake
-//   { code:'SB-1224-7K3Q', cardId, tier:'light'|'standard'|'premium', extraYear?, song, mood?, to, call?, from?,
+//   { code:'SB-1224-7K3Q', cardId, shortId? (v1.1.1: ?c= 8자, cards 에 있어야 함), tier:'light'|'standard'|'premium', extraYear?, song, mood?, to, call?, from?,
 //     birth?, msg?, channel?, email?, keep?, ref? }
 //   -> 201 { ok:true, orderCode, status:'pending', progress:'received' }
 //   -> 200 { ok:true, orderCode, status, progress, updated:true }  (같은 주문코드·같은 카드로 다시 보낸 경우)
 //   -> 409 { ok:false, error:'conflict' }   (같은 주문코드인데 다른 카드)
+//   -> 409 { ok:false, error:'locked' }     (v1.1.1: 결제 확인·제작이 시작된 주문은 앱에서 덮어쓰지 않음)
+//   -> 400 { ok:false, error:'bad_short' }  (v1.1.1: shortId 형식이 틀렸거나 없는·만료된 카드)
 //   -> 503 { ok:false, error:'not_migrated' } (v1.1.0 SQL 마이그레이션 전 — 앱은 메모의 주문코드로 계속 진행)
 //
 // GET /order-intake?code=SB-…&card=<카드ID>
@@ -27,6 +29,7 @@ const SONGS = ["universal", "buddy", "lover", "friend", "parents", "helium", "ac
 const MOODS = ["cafe", "kpop", "piano"];
 const CODE_RE = /^SB-(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/;
 const CARD_RE = /^[A-Za-z0-9]{6,16}$/;
+const SHORT_RE = /^[A-Za-z0-9]{8}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BODY_MAX = 8_192;
 
@@ -134,6 +137,15 @@ Deno.serve(async (req) => {
     const lim = await limited(req, "order_intake");
     if (lim) return json(req, { ok: false, error: lim }, lim === "rate_limited" ? 429 : 503);
 
+    // v1.1.1: 짧은 링크 id 를 함께 받아, 실제로 있는(만료 전) 카드인지 서버에서 확인한다
+    const shortId = txt(body.shortId, 8);
+    if (shortId) {
+      if (!SHORT_RE.test(shortId)) return json(req, { ok: false, error: "bad_short" }, 400);
+      const cr = await sb.from("cards").select("id, expires_at").eq("id", shortId).maybeSingle();
+      if (cr.error) return json(req, { ok: false, error: "read_failed" }, 500);
+      if (!cr.data || new Date(cr.data.expires_at) < new Date()) return json(req, { ok: false, error: "bad_short" }, 400);
+    }
+
     const now = new Date().toISOString();
     const fields: Record<string, unknown> = {
       tier,
@@ -153,6 +165,7 @@ Deno.serve(async (req) => {
       keep_label: txt(body.keep, 40) || null,
       ref: txt(body.ref, 16) || null,
       extra_year: extraYear,
+      ...(shortId ? { short_id: shortId } : {}),
       updated_at: now,
     };
 
@@ -163,7 +176,11 @@ Deno.serve(async (req) => {
     }
     if (cur.data) {
       if (cur.data.card_id && cur.data.card_id !== cardId) return json(req, { ok: false, error: "conflict" }, 409);
-      const upd = await sb.from("orders").update(fields).eq("order_id", code);
+      // v1.1.1: 결제 확인(paid) 뒤나 제작 단계로 넘어간 주문은 앱에서 덮어쓰지 않는다
+      if (cur.data.status === "paid" || (cur.data.progress && cur.data.progress !== "received")) {
+        return json(req, { ok: false, error: "locked", orderCode: code, status: cur.data.status, progress: cur.data.progress }, 409);
+      }
+      const upd = await sb.from("orders").update(fields).eq("order_id", code).eq("status", cur.data.status);
       if (upd.error) return json(req, { ok: false, error: "save_failed" }, 500);
       return json(req, { ok: true, orderCode: code, status: cur.data.status, progress: cur.data.progress || "received", updated: true }, 200);
     }
