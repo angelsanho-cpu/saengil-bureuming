@@ -23,6 +23,12 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
     }
     if (req.method() === 'DELETE') return route.fulfill({ status: 200, body: '{}' });
     const c = url.searchParams.get('c');
+    if (req.method() === 'PATCH') { // v1.1.1: 수정은 같은 id 내용만 바꾼다
+      if (delay) await new Promise(r => setTimeout(r, delay));
+      if (failCreate || !store[c]) return route.fulfill({ status: failCreate ? 500 : 404, body: '{}' });
+      store[c] = JSON.parse(req.postData()).payload;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: c, updated: true }) });
+    }
     if (delay) await new Promise(r => setTimeout(r, delay));
     if (store[c]) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ payload: store[c] }) });
     return route.fulfill({ status: 404, body: '{}' });

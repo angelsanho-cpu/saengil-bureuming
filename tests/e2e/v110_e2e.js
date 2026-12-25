@@ -80,7 +80,7 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
   ok(JSON.stringify(priceTxt.map(s => s.trim())) === JSON.stringify(['2,900원', '4,900원', '9,900원']), 'prices unchanged tiers: ' + priceTxt);
   const optTxt = (await page.locator('#pay-opt-table tbody tr').evaluateAll(els => els.map(e => e.textContent))).join(' / ').replace(/\s+/g, ' ');
   ok(/라이트\s*2,900원/.test(optTxt) && /라이트\+1년\s*5,800원/.test(optTxt) && /스탠다드\s*4,900원/.test(optTxt) && /스탠다드\+1년\s*7,800원/.test(optTxt) && /프리미엄\s*9,900원/.test(optTxt), 'smartstore 5 options unchanged: ' + optTxt);
-  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.0', 'footer v1.1.0');
+  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.1', 'footer v1.1.1');
 
   // ── 1) 호칭 선택지 ──
   ok(await page.locator('#call-chips').isHidden(), 'call chips hidden before name');
