@@ -34,10 +34,10 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
     const c = url.searchParams.get('c');
     if (c === 'SONGFAIL') {
       failGets++;
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ payload: failPayload, photoUrl: null, songUrl: SONG_URL(failGets === 1 ? 'bad' : 'ok') }) });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ payload: failPayload, photoUrl: null, songUrl: SONG_URL(failGets === 1 ? 'bad' : 'ok'), tier: 'premium' }) });
     }
     if (c === 'SONGOK01') {
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ payload: okPayload, photoUrl: null, songUrl: SONG_URL('ok') }) });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ payload: okPayload, photoUrl: null, songUrl: SONG_URL('ok'), tier: 'premium' }) });
     }
     if (c === 'FREECARD') {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ payload: { v: 1, id: 'free1', to: '김영희', from: '수아', msg: '생일 축하해', song: 'universal', theme: 'ruby', birth: '05-15', d: '20261224' }, photoUrl: null }) });
@@ -80,7 +80,7 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
   ok(JSON.stringify(priceTxt.map(s => s.trim())) === JSON.stringify(['2,900원', '4,900원', '9,900원']), 'prices unchanged tiers: ' + priceTxt);
   const optTxt = (await page.locator('#pay-opt-table tbody tr').evaluateAll(els => els.map(e => e.textContent))).join(' / ').replace(/\s+/g, ' ');
   ok(/라이트\s*2,900원/.test(optTxt) && /라이트\+1년\s*5,800원/.test(optTxt) && /스탠다드\s*4,900원/.test(optTxt) && /스탠다드\+1년\s*7,800원/.test(optTxt) && /프리미엄\s*9,900원/.test(optTxt), 'smartstore 5 options unchanged: ' + optTxt);
-  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.1', 'footer v1.1.1');
+  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.2', 'footer v1.1.2');
 
   // ── 1) 호칭 선택지 ──
   ok(await page.locator('#call-chips').isHidden(), 'call chips hidden before name');
@@ -185,10 +185,11 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
   const post = intakePosts.find(p => p.code === code);
   ok(!!post, 'order intake POST sent');
   if (post) {
-    ok(post.tier === 'standard' && post.amount === 4900, 'intake tier/amount: ' + JSON.stringify([post.tier, post.amount]));
+    // v1.1.2: 헤더(라이트 2,900원~)와 같은 시작 티어 = 라이트가 기본 선택
+    ok(post.tier === 'light' && post.amount === 2900, 'intake tier/amount (default light): ' + JSON.stringify([post.tier, post.amount]));
     ok(post.cardId === post.cardId && post.cardId.length >= 6, 'intake cardId');
     ok(post.call === '영희님' && post.mood === 'kpop' && post.to === '김영희', 'intake call/mood/to');
-    ok(post.msg === '첫 줄이야\n둘째 줄' && post.amount === 4900 && post.extraYear === false, 'intake msg keeps lines / amount server-checkable');
+    ok(post.msg === '첫 줄이야\n둘째 줄' && post.amount === 2900 && post.extraYear === false, 'intake msg keeps lines / amount server-checkable');
   }
   ok((await page.locator('#order-track-msg').innerText()).includes('접수'), 'tracker synced msg: ' + await page.locator('#order-track-msg').innerText());
   orderRows[code].progress = 'producing';

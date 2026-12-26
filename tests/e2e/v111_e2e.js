@@ -45,7 +45,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   page.on('pageerror', e => errs.push(String(e)));
   await page.goto(BASE + '#create');
   await page.waitForTimeout(400);
-  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.1', 'footer v1.1.1');
+  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.2', 'footer v1.1.2');
 
   // ── 1) 무료곡(universal)에서 ‘샘플 곡으로 카드 미리보기’ — 'to' 오류 없이 열림 ──
   await page.click('#btn-open-upgrade');
@@ -74,16 +74,16 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   ok(p1 && p1.shortId === id1, 'intake carries shortId: ' + (p1 && p1.shortId));
   const code = p1 ? p1.code : '';
 
-  // ── 3) 복사 뒤 티어 바꾸면 결제 버튼에서 메모를 다시 복사 ──
+  // ── 3) 복사 뒤 티어 바꾸면 결제 버튼에서 메모를 다시 복사 ── (v1.1.2: 시작 티어 = 라이트 → 스탠다드로 바꿔 확인)
   await page.evaluate(() => navigator.clipboard.writeText('old'));
-  await page.click('.pay-tier-tab[data-tier="light"]');
+  await page.click('.pay-tier-tab[data-tier="standard"]');
   await page.waitForTimeout(200);
   const popP = ctx.waitForEvent('page', { timeout: 4000 }).catch(() => null);
   await page.click('#btn-smartstore');
   const pop = await popP; if (pop) await pop.close();
   await page.waitForTimeout(900);
   const clip = await page.evaluate(() => navigator.clipboard.readText());
-  ok(/티어: 라이트/.test(clip), 'memo re-copied after tier change: ' + clip.split('\n').slice(0, 3).join(' / '));
+  ok(/티어: 스탠다드/.test(clip), 'memo re-copied after tier change: ' + clip.split('\n').slice(0, 3).join(' / '));
   await page.click('#modal-upgrade .modal-close').catch(() => {});
 
   // ── 4) 주문 접수된 카드 수정 → 같은 링크 PATCH, DELETE 없음 ──
