@@ -64,12 +64,12 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
 
   // ── 0) 버전 · 캐시 버스팅 ──
   const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
-  ok(/생일부르밍 v1\.1\.2/.test(html), 'footer static v1.1.2');
-  ok(/app\.js\?v=39/.test(html), 'app.js cache-bust v39');
-  ok(/style\.css\?v=28/.test(html), 'style.css cache-bust v28');
+  ok(/생일부르밍 v1\.1\.3/.test(html), 'footer static v1.1.3');
+  ok(/app\.js\?v=40/.test(html), 'app.js cache-bust v40');
+  ok(/style\.css\?v=29/.test(html), 'style.css cache-bust v29');
   await page.goto(BASE);
   await page.waitForTimeout(500);
-  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.2', 'footer v1.1.2');
+  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.3', 'footer v1.1.3');
 
   // ── 1) P0① 첫 화면 — 헤드라인 바로 아래 무료(범용곡)/유료(이름·사연 맞춤) 병기 ──
   const seam = page.locator('#hero-seam');

@@ -28,7 +28,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=29">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름과 사연을 넣으면 AI 맞춤 생일 노래와 케이크 카드가 카톡 링크로 도착하는 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"2900","priceCurrency":"KRW"}}</script>
 </head>
 <body>
@@ -465,6 +465,8 @@
       <p class="hint link-guard" id="link-guard" hidden></p>
       <button class="btn btn-kakao" id="btn-share" type="button">💬 카카오톡으로 보내기</button>
       <button class="btn btn-ghost" id="btn-share-other" type="button">📤 다른 앱으로 공유하기</button>
+      <!-- v1.1.3: 복사→붙여넣기는 미리보기 제목이 기본값으로 보인다는 사실을 미리 알려 준다(P1-6 부분 완화) -->
+      <p class="hint share-preview-hint" id="share-preview-hint">💡 링크를 <b>복사해 카톡에 그냥 붙여넣으면</b> 미리보기 제목은 <b>기본 제목(생일부르밍)</b>으로 보여요. 위 <b>[💬 카카오톡으로 보내기]</b>로 보내면 받는 분 이름이 제목에 떠요.</p>
       <a class="btn btn-ghost" id="btn-open-link" href="#" target="_blank" rel="noopener">받는 사람 화면 미리보기 →</a>
       <details class="kakao-manual" id="kakao-manual">
         <summary><span>💬 카톡으로 생일 당일 예약 전송하는 법 (30초 매뉴얼)</span><span class="kakao-manual-ico" aria-hidden="true">▾</span></summary>
@@ -488,7 +490,7 @@
     </section>
 
     <footer class="footer">
-      <p class="foot-ver">생일부르밍 v1.1.2</p>
+      <p class="foot-ver">생일부르밍 v1.1.3</p>
       <p class="foot-ai">🎵 노래와 가사는 <b>생성형 AI</b>로 만든 거예요. 지금은 샘플 곡으로 카드가 완성되고, 유료 AI 맞춤곡에서는 이름과 사연이 가사에 담겨요.</p>
       <p class="foot-privacy">🔒 짧은 링크(?c=) 카드의 내용과 사진은 서버에 저장되고 기본 90일 뒤 지워져요. 예전 긴 링크(?card=)는 내용이 링크 주소 안에 들어 있어 서버에서 지울 수 없고, 링크를 가진 사람은 계속 열 수 있어요. 1년 보관 연장(+2,900원) 또는 프리미엄(영구 보관)을 고를 수 있어요.</p>
       <p class="foot-contact">고객센터 · <a href="mailto:angelsanho@gmail.com">angelsanho@gmail.com</a></p>
@@ -883,6 +885,19 @@
     <p class="modal-eyebrow" id="pay-eyebrow">🛒 네이버 스마트스토어 결제</p>
     <h2 class="modal-title" id="up-modal-title">라이트 <span class="pay-tier-price">2,900원</span></h2>
     <p class="pay-tier-hint" id="pay-tier-hint">라이트 2,900원부터 선택 가능 · 인기 스탠다드 4,900원</p>
+    <!-- v1.1.0: 주문코드·진행 상태 미니 트래커 (접수 → 가사 → 제작 → 검수 → 전달) · v1.1.3: 모달 맨 위로 — 주문이 있으면 스크롤 없이 바로 보인다 -->
+    <div class="order-track" id="order-track" hidden>
+      <div class="order-track-head"><b>📦 주문 진행</b><span class="order-track-code" id="order-track-code"></span></div>
+      <ol class="order-track-steps" id="order-track-steps">
+        <li data-step="received">접수</li>
+        <li data-step="lyrics">가사</li>
+        <li data-step="producing">제작</li>
+        <li data-step="review">검수</li>
+        <li data-step="delivered">전달</li>
+      </ol>
+      <p class="hint order-track-msg" id="order-track-msg"></p>
+      <button class="btn btn-mini order-track-btn" id="btn-order-track" type="button">진행 확인</button>
+    </div>
     <div class="pay-tier-tabs" id="pay-tier-tabs" role="group" aria-label="티어 선택">
       <button class="pay-tier-tab is-on" type="button" data-tier="light" aria-pressed="true"><b>라이트</b><span class="pay-tier-tab-price">2,900원</span></button>
       <button class="pay-tier-tab" type="button" data-tier="standard" aria-pressed="false"><b>스탠다드 ⭐</b><span class="pay-tier-tab-price">4,900원</span></button>
@@ -930,19 +945,6 @@
         <li><b>③ 네이버 톡톡에 붙여넣기</b> — 결제 뒤 스마트스토어 톡톡에 복사한 주문 메모를 그대로 붙여 넣어요.</li>
       </ol>
       <p class="hint pay-order-preview" id="pay-order-preview"></p>
-      <!-- v1.1.0: 주문코드·진행 상태 미니 트래커 (접수 → 가사 → 제작 → 검수 → 전달) -->
-      <div class="order-track" id="order-track" hidden>
-        <div class="order-track-head"><b>📦 주문 진행</b><span class="order-track-code" id="order-track-code"></span></div>
-        <ol class="order-track-steps" id="order-track-steps">
-          <li data-step="received">접수</li>
-          <li data-step="lyrics">가사</li>
-          <li data-step="producing">제작</li>
-          <li data-step="review">검수</li>
-          <li data-step="delivered">전달</li>
-        </ol>
-        <p class="hint order-track-msg" id="order-track-msg"></p>
-        <button class="btn btn-mini order-track-btn" id="btn-order-track" type="button">진행 확인</button>
-      </div>
       <table class="pay-opt-table" id="pay-opt-table" aria-label="스마트스토어 옵션과 금액">
         <thead><tr><th>스마트스토어 옵션</th><th>금액</th><th>보관</th></tr></thead>
         <tbody>
@@ -960,8 +962,10 @@
     <button class="btn btn-ghost" type="button" data-close="modal-upgrade">닫기</button>
     <!-- v0.9.0 · 하단 고정 메모·결제 바 -->
     <div class="pay-sticky" id="pay-sticky">
-      <button class="btn btn-order-memo" id="btn-order-memo" type="button">📋 주문 메모 복사</button>
-      <a class="btn btn-smartstore" id="btn-smartstore" href="https://smartstore.naver.com/mingmiracleyaksa/products/13965916398" target="_blank" rel="noopener">🛒 결제하기 →</a>
+      <!-- v1.1.3: 스크롤 없이 버튼 옆에서 바로 보이는 3단계 안내(① 복사 → ② 결제 → ③ 톡톡) -->
+      <p class="pay-sticky-steps" id="pay-sticky-steps">① 📋 복사 → ② 🛒 결제 → ③ 💬 톡톡에 붙여넣기</p>
+      <button class="btn btn-order-memo" id="btn-order-memo" type="button">① 📋 주문 메모 복사</button>
+      <a class="btn btn-smartstore" id="btn-smartstore" href="https://smartstore.naver.com/mingmiracleyaksa/products/13965916398" target="_blank" rel="noopener">② 🛒 결제하기 →</a>
     </div>
     <p class="modal-fine" id="pay-fine">AI 맞춤곡은 생성형 AI가 가사와 보컬을 만들며, 이름 발음이 틀리거나 가사가 빠지면 1회 무료로 다시 만들어 드려요. 🎈 헬륨가스 버전은 라이트(2,900원)부터 모든 유료 티어에서 고를 수 있어요.</p>
   </div>
@@ -1076,7 +1080,7 @@
   </div>
 </div>
 
-<audio id="player" preload="auto" playsinline></audio>
+<audio id="player" preload="none" playsinline></audio>
 <audio id="sample-player" preload="metadata" playsinline></audio>
 <audio id="mood-player" preload="metadata" playsinline></audio>
 <!-- v0.9.0 · 짧은 링크(?c=) 불러오는 중 봉투 뼈대 -->
@@ -1091,7 +1095,9 @@
     <p class="card-error-ico" aria-hidden="true">💌</p>
     <h2 class="card-error-title">카드를 열 수 없어요</h2>
     <p class="card-error-txt" id="card-error-txt">링크가 잘렸거나, 보관 기간이 지났거나, 지워진 카드예요. 보낸 분께 링크를 다시 받아 주세요.</p>
-    <button class="btn btn-primary card-error-btn" id="btn-card-error-home" type="button">🎂 생일부르밍 둘러보기</button>
+    <!-- v1.1.3: 일시적인 연결 오류일 때만 보이는 다시 불러오기(404 보관 만료면 숨김) -->
+    <button class="btn btn-primary card-error-btn" id="btn-card-error-retry" type="button" hidden>↻ 다시 불러오기</button>
+    <button class="btn btn-ghost card-error-btn" id="btn-card-error-home" type="button">🎂 생일부르밍 둘러보기</button>
   </div>
 </div>
 
@@ -1128,6 +1134,6 @@
 
 <script src="vocative.js?v=16"></script>
 <script src="vendor/kakao-2.8.5.min.js" async></script>
-<script src="app.js?v=39"></script>
+<script src="app.js?v=40"></script>
 </body>
 </html>
