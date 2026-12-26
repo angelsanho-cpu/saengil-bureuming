@@ -1,5 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════
-   생일부르밍 v1.1.0 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
+   생일부르밍 v1.1.3 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
+   v1.1.3: 수동 결제 동선(고정 바 3단계 안내·번호 버튼) · 터치 타깃 44px·작은 글씨 12px+ · 오디오 preload=none ·
+           짧은 링크 실패 시 결제 멈춤·다시 시도 · ?c= 일시 오류 다시 불러오기 · ?ref= 저장·전파 · CTA 중복 정리 · 공유 미리보기 안내
    v1.1.0: cards.song_url 맞춤곡 재생+실패 재시도 · 주문코드(SB-MMDD-XXXX)+orders 접수 · 호칭 선택지·사연 템플릿 3종 ·
            분위기 미리듣기 · 스토리 9:16 카드 · 트랙 노트 · 생일 .ics · 무료→유료 배너
    백엔드 없이 URL 파라미터(Base64) 로만 동작하는 생일 노래 카드 앱
@@ -629,7 +631,8 @@
     let usingFallback = false;
     let fb = null; // { ctx, master, startedAt, melodyDur, totalDur, playing }
 
-    audio.preload = 'auto';
+    // v1.1.3: 봉투를 열기 전에 곡 전체(1.2MB)를 미리 받던 preload=auto → none(봉투를 열 때 그제서야 받기 시작)
+    audio.preload = 'none';
 
     /* ── Web Audio API 폴백: '생일 축하' 멜로디(뮤직박스) ── */
     const NOTE_FREQ = { G4: 392.0, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99 };
@@ -786,8 +789,8 @@
       if (audio.dataset.song !== cur.id) {
         audio.dataset.song = cur.id;
         audio.dataset.src = cur.src;
+        // v1.1.3: preload='none' 에서는 src만 바꾸고 load()를 부르지 않는다 — 부르면 봉투 열기 전에 곡을 받는다
         audio.src = cur.src;
-        try { audio.load(); } catch (e) {}
       }
       lastLine = -2;
       usingFallback = false;
@@ -1038,9 +1041,10 @@
   function deleteShortCard(id, token) {
     try { fetchTimeout(CARD_API + '?c=' + id + '&t=' + encodeURIComponent(token), { method: 'DELETE' }, 8000).catch(() => {}); } catch (e) {}
   }
+  function shortError(msg, status) { const e = new Error(msg); e.status = status || 0; return e; }
   function loadShortCard(c) {
     return fetchTimeout(CARD_API + '?c=' + encodeURIComponent(c), {}, 8000)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('http ' + r.status))))
+      .then((r) => (r.ok ? r.json() : Promise.reject(shortError('http ' + r.status, r.status))))
       .then((j) => {
         if (!j || !j.payload || !j.payload.to) throw new Error('empty');
         const p = normalizePayload(j.payload);
@@ -1333,7 +1337,23 @@
   //   티어를 직접 고른 버튼(tier-pick)은 그 티어로 열고, 스탠다드는 ⭐추천 탭으로 남긴다.
   const DEFAULT_PAY_TIER = 'light';
   let selTier = DEFAULT_PAY_TIER;
-  const ORDER_MEMO_LABEL = '📋 주문 메모 복사';
+  // v1.1.3: 수동 결제 동선 — 고정 바에서 ① 복사 → ② 결제 → ③ 톡톡 붙여넣기 3단계를 번호로 보여 준다
+  const ORDER_MEMO_LABEL = '① 📋 주문 메모 복사';
+  const PAY_STEPS_DEFAULT = '① 📋 복사 → ② 🛒 결제 → ③ 💬 톡톡에 붙여넣기';
+  const PAY_STEPS_COPIED = '① 복사 완료 ✓ → 이제 ② 결제하기 → 결제 후 ③ 톡톡에 붙여넣기';
+  const ORDER_NEED_SHORT = '짧은 링크를 만들지 못해 결제를 잠시 멈췄어요. 잠시 뒤 다시 눌러 주세요 — 짧은 링크가 있어야 AI 맞춤곡을 카드에 붙일 수 있어요.';
+  function renderStickySteps() {
+    const el = $('pay-sticky-steps');
+    if (el) el.textContent = memoCopied ? PAY_STEPS_COPIED : PAY_STEPS_DEFAULT;
+  }
+  // v1.1.3: 짧은 링크(?c=8자)가 있어야 AI 맞춤곡(song_url)을 카드에 붙일 수 있다 — 없으면 결제를 멈추고 다시 시도한다(P2-11)
+  function hasShortLink() { return !!(S.short && /^[A-Za-z0-9]{8}$/.test(S.short.id || '')); }
+  async function waitShortLink() {
+    if (S.shortPending) {
+      try { await Promise.race([S.shortPending.catch(function () {}), new Promise(function (r) { setTimeout(r, 4000); })]); } catch (e) {}
+    }
+    return hasShortLink();
+  }
   // v0.9.1: 유료 주문은 생일(월·일) 필수 — 24시간 전달 약속 판단·받는 화면 생일 배지용
   const BIRTH_HINT = '생일의 월·일을 넣으면 카드에 “🎂 5월 15일 태어난 날 ✨” 배지가 붙어요. 유료 맞춤곡 주문에는 꼭 필요해요. 연도는 받지 않아요.';
   const ORDER_NEED_BIRTH = '유료 주문에는 받는 분 생일(월·일)이 필요해요. 생일을 골라 주세요!';
@@ -1368,7 +1388,8 @@
     }, 80);
     return true;
   }
-  const ORDER_MEMO_COPIED = '📋 주문 메모를 복사했어요! 결제 후 네이버 톡톡에 붙여 넣어 주세요 (배송메모는 50자까지라 잘려요)';
+  // v1.1.3: 「배송메모 50자」 문구 혼동 정리 — 배송메모에는 받을 이메일만, 주문 메모는 톡톡에 그대로
+  const ORDER_MEMO_COPIED = '📋 주문 메모를 복사했어요! 결제 후 네이버 톡톡에 그대로 붙여 넣어 주세요 (배송메모에는 받을 이메일만 적어요)';
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const PAY_EMAIL_HINT = '이메일을 적으면 이메일로, 비워 두면 네이버 톡톡으로 완성 카드를 보내 드려요.';
   let orderMemoTimer = 0;
@@ -1461,8 +1482,9 @@
     lines.push('보내는분: ' + (S.from.trim() || '(미입력)'));
     if (mood) lines.push('분위기: ' + mood);
     lines.push('사연: ' + msg);
-    lines.push('곡: ' + song.rel + ' · ' + song.name);
-    lines.push('곡 제작: AI');
+    // v1.1.3: 무료 카드 곡과 유료 AI 맞춤곡을 운영자가 혼동하지 않게 라벨을 가른다
+    lines.push('카드 기본곡: ' + song.rel + ' · ' + song.name);
+    lines.push('맞춤곡 제작: AI');
     lines.push('전달 안내: ' + channel);
     const ref = readRef();
     if (ref) lines.push('유입: ' + ref);
@@ -1482,6 +1504,7 @@
     else bits.push('카드 링크는 메모 복사 때 자동으로 만들어요');
     payOrderPreview.textContent = '📋 ' + bits.join(' · ');
     renderOrderTracker();
+    renderStickySteps();
   }
 
   /* ── v1.1.0: 주문 접수(orders) · 진행 상태 미니 트래커 ── */
@@ -2898,14 +2921,25 @@
         if (S.shortPending) {
           btnOrderMemo.disabled = true;
           btnOrderMemo.textContent = '카드 링크 만드는 중…';
-          await Promise.race([S.shortPending.catch(function () {}), new Promise(function (r) { setTimeout(r, 4000); })]);
+          await waitShortLink();
+          btnOrderMemo.disabled = false;
+          btnOrderMemo.textContent = ORDER_MEMO_LABEL;
+        }
+        // v1.1.3: 짧은 링크 실패 → 한 번 더 만들고, 그래도 없으면 결제용 메모를 복사하지 않는다
+        if (!hasShortLink()) {
+          btnOrderMemo.disabled = true;
+          btnOrderMemo.textContent = '카드 링크 다시 만드는 중…';
+          createOrUpdateCard({ silent: true });
+          await waitShortLink();
           btnOrderMemo.disabled = false;
           btnOrderMemo.textContent = ORDER_MEMO_LABEL;
         }
         renderOrderPreview();
+        if (!hasShortLink()) { showToast(ORDER_NEED_SHORT, 4600); return; }
         const ok = await copyText(buildOrderMemo());
         if (!ok) { showToast('카드 링크를 만들었어요. 주문 메모 복사를 한 번 더 눌러 주세요', 3000); return; }
         memoCopied = true;
+        renderStickySteps();
         showToast(ORDER_MEMO_COPIED, 3600);
         btnOrderMemo.classList.add('is-done');
         btnOrderMemo.textContent = '✅ 주문 메모 복사됨!';
@@ -2930,23 +2964,42 @@
           if (BAD_WORDS.some(function (w) { return both.indexOf(w) !== -1; })) { showToast('이름이나 사연에 쓸 수 없는 표현이 있어요'); return; }
           showToast('🎁 카드와 주문 메모를 먼저 준비하고 있어요…', 2400);
           createOrUpdateCard({ silent: true });
-          if (S.shortPending) {
-            try { await Promise.race([S.shortPending.catch(function () {}), new Promise(function (r) { setTimeout(r, 4000); })]); } catch (err) {}
-          }
+          await waitShortLink();
+          // v1.1.3: 짧은 링크가 없으면 한 번 더 만들고, 그래도 없으면 결제하지 않는다
+          if (!hasShortLink()) { createOrUpdateCard({ silent: true }); await waitShortLink(); }
           renderOrderPreview();
+          if (!hasShortLink()) { showToast(ORDER_NEED_SHORT, 4600); return; }
           const ok = await copyText(buildOrderMemo());
           if (ok) {
             memoCopied = true;
-            showToast('📋 카드와 주문 메모를 준비했어요! 이제 [🛒 결제하기]를 한 번 더 누르면 스마트스토어로 이동해요', 4200);
+            renderStickySteps();
+            showToast('📋 카드와 주문 메모를 준비했어요! 이제 [② 🛒 결제하기]를 한 번 더 누르면 스마트스토어로 이동해요', 4200);
             try { syncOrderIntake(currentOrderSummary()); } catch (err) {}
           } else {
-            showToast('카드는 만들었어요. [📋 주문 메모 복사]를 한 번 누른 뒤 결제하기를 눌러 주세요', 3600);
+            showToast('카드는 만들었어요. [① 📋 주문 메모 복사]를 한 번 누른 뒤 결제하기를 눌러 주세요', 3600);
+          }
+          return;
+        }
+        // v1.1.3: 카드는 있지만 짧은 링크가 없는 상태(이전 생성 실패·긴 링크) — 다시 만들고, 없으면 결제를 멈춘다
+        if (!hasShortLink()) {
+          e.preventDefault();
+          createOrUpdateCard({ silent: true });
+          await waitShortLink();
+          if (!hasShortLink()) { createOrUpdateCard({ silent: true }); await waitShortLink(); }
+          renderOrderPreview();
+          if (!hasShortLink()) { showToast(ORDER_NEED_SHORT, 4600); return; }
+          const ok = await copyText(buildOrderMemo());
+          if (ok) {
+            memoCopied = true;
+            renderStickySteps();
+            showToast('📋 카드와 주문 메모를 준비했어요! 이제 [② 🛒 결제하기]를 한 번 더 누르면 스마트스토어로 이동해요', 4200);
+            try { syncOrderIntake(currentOrderSummary()); } catch (err) {}
           }
           return;
         }
         if (memoCopied) return;
         copyText(buildOrderMemo()).then(function (ok) {
-          if (ok) { memoCopied = true; showToast('📋 주문 메모도 함께 복사했어요! 결제 후 네이버 톡톡에 붙여 넣어 주세요', 3600); try { syncOrderIntake(currentOrderSummary()); } catch (e) {} }
+          if (ok) { memoCopied = true; renderStickySteps(); showToast('📋 주문 메모도 함께 복사했어요! 결제 후 네이버 톡톡에 그대로 붙여 넣어 주세요', 3600); try { syncOrderIntake(currentOrderSummary()); } catch (e) {} }
         });
       });
     }
@@ -3087,6 +3140,23 @@
 
   /* ── 스토리 9:16 모드 · 녹화용 깔끔 보기 ── */
   let storyMode = false, cleanMode = false, peekTimer = 0;
+  // v1.1.3: 받는 화면 CTA 중복 정리 — 인라인 #cel-cta 가 화면에 들어오면 하단 고정 바를 접는다(스토리·깔끔 모드 예외)
+  let ctaInView = false;
+  function applyViralBar() {
+    const bar = document.querySelector('.viral-bar');
+    if (!bar) return;
+    bar.hidden = ctaInView && MODE === 'receive' && !document.body.classList.contains('story-mode') && !document.body.classList.contains('clean-mode');
+  }
+  function setupViralBarObserver() {
+    const cta = $('cel-cta');
+    if (!cta || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(function (entries) {
+      const ent = entries[entries.length - 1];
+      ctaInView = !!(ent && ent.isIntersecting);
+      applyViralBar();
+    }, { rootMargin: '0px 0px -110px 0px', threshold: 0.35 });
+    io.observe(cta);
+  }
   const btnStoryEls = $$('.btn-story');
   const btnCleanEls = $$('.btn-clean');
   const btnCleanExit = $('btn-clean-exit');
@@ -3100,6 +3170,7 @@
     });
     btnCleanEls.forEach(function (b) { b.hidden = !storyMode; });
     if (!storyMode) setCleanMode(false, true);
+    applyViralBar();
     try { Confetti.refresh(); } catch (e) {}
     if (!opts.silent) {
       showToast(storyMode
@@ -3123,6 +3194,7 @@
     } else if (!silent) {
       showToast('🧹 깔끔 보기를 껐어요', 2400);
     }
+    applyViralBar();
   }
   function peekControls(ms) {
     if (!cleanMode) return;
@@ -3476,12 +3548,13 @@
     if (fDate) fDate.textContent = dotDate(p.d);
     // v0.3.1: 포춘 카드 아래 ‘이 카드 공유하기’·‘답장하기(나도 만들어 보내기)’ 버튼
     if (btnFortuneReply) {
+      const refQ = receiveRefQuery();
       if (p.from) {
         btnFortuneReply.textContent = '💌 ' + p.from + '에게 답장하기';
-        btnFortuneReply.href = './?song=' + encodeURIComponent(p.song) + '&prefill=' + encodeURIComponent(p.from) + '#create';
+        btnFortuneReply.href = './?song=' + encodeURIComponent(p.song) + '&prefill=' + encodeURIComponent(p.from) + refQ + '#create';
       } else {
         btnFortuneReply.textContent = '🎂 나도 만들어 보내기';
-        btnFortuneReply.href = './?song=' + encodeURIComponent(p.song) + '#create';
+        btnFortuneReply.href = './?song=' + encodeURIComponent(p.song) + refQ + '#create';
       }
     }
     if (fortuneModal) {
@@ -3585,6 +3658,7 @@
     btnOpen.style.opacity = '';
     viewCreate.hidden = true;
     viewReceive.hidden = false;
+    ctaInView = false; applyViralBar();
     stageEnvelope.hidden = false;
     stageCelebrate.hidden = true;
     document.body.classList.add('receive');
@@ -3676,7 +3750,8 @@
     lyricCur.textContent = '노래를 준비하고 있어요…';
     currentLyricIdx = -1;
     setLyricsOpen(false);
-    btnViral.href = isDemo ? './#create' : ('./?song=' + encodeURIComponent(payload.song) + '#create');
+    const refQ = isDemo ? '' : receiveRefQuery();
+    btnViral.href = isDemo ? './#create' : ('./?song=' + encodeURIComponent(payload.song) + refQ + '#create');
     // v0.9.0: 하단 고정 바에 「답장하기」·「나도 만들기」를 나란히 둔다 (보낸 사람이 있을 때만 답장)
     const canReply = !isDemo && !!payload.from;
     btnViral.textContent = canReply ? '🎂 나도 만들기' : '🎂 나도 만들어 보내기';
@@ -3684,7 +3759,7 @@
       btnReply.hidden = !canReply;
       if (canReply) {
         btnReply.textContent = '💌 ' + payload.from + '에게 답장';
-        btnReply.href = './?song=' + encodeURIComponent(payload.song) + '&prefill=' + encodeURIComponent(payload.from) + '#create';
+        btnReply.href = './?song=' + encodeURIComponent(payload.song) + '&prefill=' + encodeURIComponent(payload.from) + refQ + '#create';
       }
     }
 
@@ -3739,13 +3814,14 @@
   }
   function updateReceiveCta(payload, isDemo, canReply) {
     const reply = $('cel-cta-reply'), make = $('cel-cta-make'), k = $('cel-cta-k'), exp = $('cel-expiry');
-    const makeHref = isDemo ? './#create' : ('./?song=' + encodeURIComponent(payload.song) + '#create');
+    const refQ = isDemo ? '' : receiveRefQuery();
+    const makeHref = isDemo ? './#create' : ('./?song=' + encodeURIComponent(payload.song) + refQ + '#create');
     if (make) { make.href = makeHref; make.textContent = '🎂 나도 만들어 보내기'; }
     if (reply) {
       reply.hidden = !canReply;
       if (canReply) {
         reply.textContent = '💌 ' + payload.from + '에게 답장하기';
-        reply.href = './?song=' + encodeURIComponent(payload.song) + '&prefill=' + encodeURIComponent(payload.from) + '#create';
+        reply.href = './?song=' + encodeURIComponent(payload.song) + '&prefill=' + encodeURIComponent(payload.from) + refQ + '#create';
       } else { reply.removeAttribute('href'); }
     }
     if (k) k.textContent = canReply ? ('🎁 ' + payload.from + '에게 답장하거나, 나도 만들어 보내 보세요') : '🎁 마음이 닿았다면, 이 카드처럼 나도 만들어 보내 보세요';
@@ -4676,13 +4752,38 @@
   /* ══════════════════════════════════════════════════════════════════
      진입 라우팅
      ══════════════════════════════════════════════════════════════════ */
-  /* v1.0.0: 유입 경로 ?ref= (소문자·숫자·_-, 16자 이내)를 이 탭에 기억해 주문 메모에 적는다. 서버 집계는 없다. */
+  /* v1.0.0: 유입 경로 ?ref= (소문자·숫자·_-, 16자 이내)를 기억해 주문 메모에 적는다. 서버 집계는 없다.
+     v1.1.3: 탭을 닫아도 30일까지 유지(localStorage) + 받는 화면의 「답장·나도 만들기」 링크로 유입을 이어 붙인다(P2-8) */
+  const REF_RE = /^[a-z0-9_-]{1,16}$/;
+  const REF_KEY = 'sb_ref_ls';
   function readRef() {
     try {
       const r = (new URLSearchParams(location.search).get('ref') || '').trim();
-      if (/^[a-z0-9_-]{1,16}$/.test(r)) { sessionStorage.setItem('sb_ref', r); return r; }
-      return sessionStorage.getItem('sb_ref') || '';
+      if (REF_RE.test(r)) {
+        sessionStorage.setItem('sb_ref', r);
+        localStorage.setItem(REF_KEY, JSON.stringify({ r: r, t: Date.now() }));
+        return r;
+      }
+      const s = sessionStorage.getItem('sb_ref');
+      if (s && REF_RE.test(s)) return s;
+      const saved = JSON.parse(localStorage.getItem(REF_KEY) || 'null');
+      if (saved && REF_RE.test(saved.r || '') && (Date.now() - (saved.t || 0)) < 30 * 86400000) {
+        sessionStorage.setItem('sb_ref', saved.r);
+        return saved.r;
+      }
+      return '';
     } catch (e) { return ''; }
+  }
+  // v1.1.3: 받는 화면 → 「답장·나도 만들기」로 유입을 이어 붙인다 — 이 카드의 짧은 링크 id 를 card_<id> 로
+  function receiveRefQuery() {
+    try {
+      if (!R || R.demo) return '';
+      const c = (new URLSearchParams(location.search)).get('c') || '';
+      if (/^[A-Za-z0-9]{8}$/.test(c)) return '&ref=' + encodeURIComponent('card_' + c.toLowerCase());
+      const r = readRef();
+      if (r) return '&ref=' + encodeURIComponent(r);
+    } catch (e) {}
+    return '';
   }
   function parseEntry() {
     readRef();
@@ -4725,24 +4826,53 @@
     const el = $('card-loading');
     if (el) el.hidden = !on;
   }
-  function showCardError(reason) {
-    const el = $('card-error'), txt = $('card-error-txt');
+  let pendingShortRetry = ''; // v1.1.3: 일시 오류로 카드를 못 열었을 때 [↻ 다시 불러오기]용 ?c= 코드
+  function showCardError(reason, retryCode) {
+    const el = $('card-error'), txt = $('card-error-txt'), retry = $('btn-card-error-retry');
+    const transient = reason === 'short_net';
     if (txt) {
-      txt.textContent = reason === 'short'
-        ? '보관 기간(90일)이 지났거나 지워진 카드일 수 있어요. 보낸 분께 링크를 다시 받아 주세요.'
-        : '링크가 중간에 잘렸거나 망가진 것 같아요. 보낸 분께 링크를 다시 받아 주세요.';
+      txt.textContent = transient
+        ? '지금 연결이 잠시 원활하지 않아 카드를 불러오지 못했어요. 보관 기간이 지난 카드가 아닐 수 있으니 아래 [↻ 다시 불러오기]를 눌러 주세요.'
+        : (reason === 'short'
+          ? '보관 기간(90일)이 지났거나 지워진 카드일 수 있어요. 보낸 분께 링크를 다시 받아 주세요.'
+          : '링크가 중간에 잘렸거나 망가진 것 같아요. 보낸 분께 링크를 다시 받아 주세요.');
     }
+    pendingShortRetry = transient ? String(retryCode || '') : '';
+    if (retry) retry.hidden = !(transient && pendingShortRetry);
     // 같은 오류 주소가 새로고침·재공유되지 않도록 주소를 정리한다
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
     if (el) el.hidden = false;
     document.body.classList.add('card-error-on');
-    const btn = $('btn-card-error-home');
+    const btn = (transient && pendingShortRetry && retry) ? retry : $('btn-card-error-home');
     if (btn) { try { btn.focus(); } catch (e) {} }
   }
   function hideCardError() {
     const el = $('card-error');
     if (el) el.hidden = true;
     document.body.classList.remove('card-error-on');
+  }
+  // v1.1.3: 일시 오류 카드 링크를 같은 ?c= 코드로 다시 불러온다(주소를 정리했어도 코드는 기억)
+  function retryShortCardFromError() {
+    const c = pendingShortRetry;
+    if (!c) return;
+    const btn = $('btn-card-error-retry');
+    if (btn) { btn.disabled = true; btn.textContent = '불러오는 중…'; }
+    hideCardError();
+    setCardLoading(true);
+    loadShortCard(c).then((p) => {
+      setCardLoading(false);
+      pendingShortRetry = '';
+      if (btn) { btn.disabled = false; btn.textContent = '↻ 다시 불러오기'; }
+      try { history.replaceState(null, '', location.pathname + '?c=' + encodeURIComponent(c)); } catch (e) {}
+      enterReceive(p, {});
+    }).catch((err) => {
+      setCardLoading(false);
+      if (btn) { btn.disabled = false; btn.textContent = '↻ 다시 불러오기'; }
+      const st = err && err.status;
+      const permanent = st === 400 || st === 404;
+      enterCreate(null, '');
+      showCardError(permanent ? 'short' : 'short_net', permanent ? '' : c);
+    });
   }
 
   function route() {
@@ -4753,10 +4883,13 @@
       loadShortCard(entry.c).then((p) => {
         setCardLoading(false);
         enterReceive(p, {});
-      }).catch(() => {
+      }).catch((err) => {
         setCardLoading(false);
         enterCreate(null, '');
-        showCardError('short');
+        // v1.1.3: 404·400만 「보관 만료·잘못된 링크」 — 그 밖(네트워크·429·5xx·시간초과)은 일시 오류로 다시 불러오기
+        const st = err && err.status;
+        const permanent = st === 400 || st === 404;
+        showCardError(permanent ? 'short' : 'short_net', permanent ? '' : entry.c);
       });
       return;
     }
@@ -4771,10 +4904,13 @@
 
   function init() {
     const errHome = $('btn-card-error-home');
-    if (errHome) errHome.addEventListener('click', function () { hideCardError(); setTab('hear', { hash: true }); window.scrollTo(0, 0); });
+    if (errHome) errHome.addEventListener('click', function () { pendingShortRetry = ''; hideCardError(); setTab('hear', { hash: true }); window.scrollTo(0, 0); });
+    const errRetry = $('btn-card-error-retry');
+    if (errRetry) errRetry.addEventListener('click', retryShortCardFromError);
     buildLoveFields();
     bindCreateEvents();
     bindReceiveEvents();
+    setupViralBarObserver();
     renderPayModal(DEFAULT_PAY_TIER); // v0.8.0: 모달을 열기 전 스마트스토어 링크·티어·합계를 미리 그려 둔다 (v1.1.2: 시작 티어 = 라이트)
     route();
     handleLegalHash(); // v0.7.0: #terms · #privacy · #refund 해시로 약관/정책 모달 바로 열기

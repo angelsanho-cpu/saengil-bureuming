@@ -1816,3 +1816,68 @@ body:not(.story-mode) .cel-stage .silent-badge.is-hide{
 .cel-expiry{margin:10px 0 0;font-size:12.5px;font-weight:600;line-height:1.5;opacity:.82}
 body.story-mode .cel-cta{margin-top:8px;padding:10px 10px 9px}
 body.story-mode .cel-cta-btn{min-height:42px;font-size:13px}
+
+/* ══════════════════════════════════════════════════════════
+   v1.1.3 · 접근성(터치 타깃 44px · 작은 글씨 12px+ · 보조 글씨 대비) · 수동 결제 3단계 안내 · 공유 미리보기 안내
+   ══════════════════════════════════════════════════════════ */
+/* 터치 타깃 최소 44px */
+.brand{min-height:44px}
+.pill-btn{height:44px}
+.btn-mini{height:44px}
+.btn-ics{height:44px}
+.sample-card-preview{height:44px}
+.tmpl-chip{height:44px}
+.tag-opt{height:44px}
+.recent-btn{height:44px}
+.modal-close{top:10px;right:10px;width:44px;height:44px}
+.legal-tab{min-height:44px}
+.order-track-btn{height:44px}
+.song-error-actions .btn-mini{height:44px}
+.song-error-actions .btn-ghost{height:44px}
+.track-dl{height:44px}
+.story-exit{height:44px}
+.btn-blow,.btn-flap{height:44px;font-size:13px}
+.flap-count{min-width:32px;height:24px;font-size:12px}
+.footer .foot-legal-btn{min-height:44px}
+/* 받는 화면(390px · 360px 이하) — 터치 타깃 44px · 작은 글씨 12px 이상 */
+@media (min-width:361px) and (max-width:430px){
+  body.receive:not(.story-mode) .btn-round{width:44px;height:44px}
+  body.receive:not(.story-mode) .btn-replay{margin-top:6px;height:44px;font-size:13px}
+  body.receive:not(.story-mode) .tool-chip{height:44px;font-size:12.5px;padding:0 12px}
+  body.receive:not(.story-mode) .cel-ai-note{margin-top:6px;font-size:12.5px;line-height:1.5}
+  body.receive:not(.story-mode) .msg-from{font-size:12.5px}
+  body.receive:not(.story-mode) .lyric-prev,body.receive:not(.story-mode) .lyric-next{font-size:12.5px;min-height:16px}
+}
+@media (max-width:360px){
+  body.receive:not(.story-mode) .btn-round{width:44px;height:44px}
+  body.receive:not(.story-mode) .btn-replay{height:44px;font-size:12.5px}
+  body.receive:not(.story-mode) .tool-chip{height:44px;font-size:12.5px;padding:0 10px}
+  body.receive:not(.story-mode) .cel-ai-note{font-size:12.5px;line-height:1.5}
+  body.receive:not(.story-mode) .msg-from{font-size:12px}
+  body.receive:not(.story-mode) .lyric-prev,body.receive:not(.story-mode) .lyric-next{font-size:12px;min-height:16px}
+  .btn-blow,.btn-flap{height:44px;font-size:12.5px;padding:0 10px}
+}
+/* 보조 글씨 대비 — 밝은 배경의 회색 안내문을 조금 더 진하게 */
+.hint{color:#6f5a54}
+.opt{color:#6a544e}
+.footer,.foot-contact{color:#6f5a54}
+.foot-contact a{color:#6f5a54}
+.footer .foot-legal-btn{color:#6b534c;opacity:1}
+.sample-sub{color:#6f5a54}
+.sample-tag{color:#6a5048}
+.tag-soon{background:#c2184a}
+.modal-fine{color:#6f5a54}
+/* 받는 화면 보조 글씨 — 투명도만 낮춰 흐렸던 줄을 읽히게 */
+.kick-hint{opacity:.86}
+.cel-era{opacity:.78}
+.time-label{opacity:.9}
+.lyric-prev,.lyric-next{opacity:.66}
+.msg-from{opacity:.88}
+.cel-ai-note{opacity:.84}
+/* 수동 결제 동선 — 고정 바 3단계 안내(스크롤 없이 버튼과 함께 보임) · 안내 줄이 내용과 겹치지 않게 고정 바 배경을 불투명하게 */
+.pay-sticky{flex-wrap:wrap;gap:8px;padding-top:10px;background:#fffaf6}
+.pay-sticky-steps{flex:1 0 100%;margin:0 0 -2px;font-size:12.5px;font-weight:800;line-height:1.35;color:#7a4a3a;text-align:center;letter-spacing:-.01em}
+/* 카드 오류 안내 — 다시 불러오기 + 둘러보기 간격 */
+.card-error-btn + .card-error-btn{margin-top:8px}
+/* 선물 링크 패널 — 카톡 미리보기 안내 */
+.share-preview-hint{margin:8px 2px 10px;padding:8px 10px;border-radius:11px;background:#fff4e2;border:1px dashed #f0cfa0;color:#6a4a12;font-size:13px;line-height:1.45;text-align:left}
