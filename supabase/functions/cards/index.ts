@@ -1,6 +1,7 @@
 // 생일부르밍 짧은 링크 카드 API (Supabase Edge Function "cards", verify_jwt=false)
 // POST   /cards                 { payload, photo? (data:image/webp|jpeg;base64,...) } -> { id, deleteToken }
-// GET    /cards?c=XXXXXXXX      -> { payload, photoUrl? (1시간 서명 URL), songUrl? (v1.1.0: 유료 맞춤곡 1시간 서명 URL) }
+// GET    /cards?c=XXXXXXXX      -> { payload, photoUrl? (1시간 서명 URL), songUrl? (v1.1.0: 유료 맞춤곡 1시간 서명 URL),
+//                                   expiresAt? (v1.1.2: 카드 보관 만료일 ISO), tier? (v1.1.2: 이 카드에 연결된 주문의 티어 light|standard|premium — MP3 다운로드 프리미엄 게이트용) }
 // PATCH  /cards?c=XXXXXXXX&t=…  { payload, photo?, removePhoto? } -> { id, updated: true }  (v1.1.1: 같은 링크 그대로 내용만 고침)
 // DELETE /cards?c=XXXXXXXX&t=…  -> { deleted: true }  · 409 { error:'has_order' } (맞춤곡이 붙었거나 주문이 걸린 카드는 지우지 않음)
 // v1.1.0: cards.song_url(마이그레이션 20261224_v110)이 있으면 songUrl 로 내려준다.
@@ -133,7 +134,15 @@ Deno.serve(async (req) => {
         photoUrl = s.data?.signedUrl || null;
       }
       const songUrl = await resolveSongUrl((r.data as Record<string, unknown>).song_url);
-      return json(req, { payload: r.data.payload, photoUrl, songUrl });
+      // v1.1.2: 받는 화면의 만료일 표시와 MP3 다운로드(프리미엄 전용) 게이트 — 주문(orders.short_id = ?c=)에서 티어를 찾는다.
+      //   orders 컬럼·테이블이 없거나 없음이면 tier 는 null 로 내려가고 앱은 MP3 링크를 숨긴다(안전 기본값).
+      let tier: string | null = null;
+      try {
+        const od = await sb.from("orders").select("tier").eq("short_id", c).order("created_at", { ascending: false }).limit(1);
+        const row = !od.error && od.data && od.data.length ? od.data[0] : null;
+        if (row && typeof row.tier === "string") tier = row.tier;
+      } catch (_e) {}
+      return json(req, { payload: r.data.payload, photoUrl, songUrl, expiresAt: r.data.expires_at || null, tier });
     }
     if (req.method === "PATCH") {
       // v1.1.1: 수정할 때 새 카드를 만들고 옛 카드를 지우지 않고, 같은 id 의 내용만 바꾼다 → 보낸 링크·맞춤곡·주문 연결이 그대로 남는다

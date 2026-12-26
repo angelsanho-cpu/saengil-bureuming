@@ -1050,6 +1050,9 @@
         }
         // v1.1.0: 유료 주문에 맞춤곡이 붙었으면(cards.song_url) 그 서명 URL을 함께 들고 온다
         if (typeof j.songUrl === 'string' && CUSTOM_SONG_RE.test(j.songUrl)) p.songUrl = j.songUrl;
+        // v1.1.2: 카드 보관 만료일(만료일 표시)과 주문 티어(MP3 다운로드 프리미엄 전용 게이트) — 함수가 안 내려주면 그대로 두지 않는다(안전 폴백)
+        if (typeof j.expiresAt === 'string' && !isNaN(Date.parse(j.expiresAt))) p.expiresAt = j.expiresAt;
+        if (j.tier === 'light' || j.tier === 'standard' || j.tier === 'premium') p.tier = j.tier;
         return p;
       });
   }
@@ -1326,7 +1329,10 @@
     btnOrderMemo = $('btn-order-memo'), payOrderPreview = $('pay-order-preview'),
     inPayEmail = $('in-pay-email'), hintPayEmail = $('hint-pay-email'),
     mainTabsEl = $('main-tabs');
-  let selTier = 'standard';
+  // v1.1.2: 헤더·배너가 안내하는 시작 가격(라이트 2,900원~)과 결제 모달 첫 선택을 맞춘다.
+  //   티어를 직접 고른 버튼(tier-pick)은 그 티어로 열고, 스탠다드는 ⭐추천 탭으로 남긴다.
+  const DEFAULT_PAY_TIER = 'light';
+  let selTier = DEFAULT_PAY_TIER;
   const ORDER_MEMO_LABEL = '📋 주문 메모 복사';
   // v0.9.1: 유료 주문은 생일(월·일) 필수 — 24시간 전달 약속 판단·받는 화면 생일 배지용
   const BIRTH_HINT = '생일의 월·일을 넣으면 카드에 “🎂 5월 15일 태어난 날 ✨” 배지가 붙어요. 유료 맞춤곡 주문에는 꼭 필요해요. 연도는 받지 않아요.';
@@ -1347,6 +1353,21 @@
     return true;
   }
   const ORDER_MEMO_NEED_CARD = '받는 사람 이름을 먼저 적어 주세요. 이름을 적고 주문 메모를 복사하면 카드 링크가 자동으로 만들어져요!';
+  const ORDER_NEED_NAME = '받는 분 이름을 먼저 적어 주세요. 이름을 적으면 카드와 주문 메모를 만들어 드려요!';
+  // v1.1.2: 결제 전 게이트 — 이름이 없으면 모달을 닫고 만들기 탭 이름칸으로 안내한다
+  function needNameForOrder() {
+    if (S.to.trim()) return false;
+    closeModal();
+    if (activeTab !== 'create') setTab('create', { push: true });
+    showToast(ORDER_NEED_NAME, 3600);
+    setTimeout(function () {
+      try {
+        inTo.classList.remove('shake'); void inTo.offsetWidth; inTo.classList.add('shake');
+        inTo.scrollIntoView({ behavior: 'smooth', block: 'center' }); inTo.focus();
+      } catch (e) {}
+    }, 80);
+    return true;
+  }
   const ORDER_MEMO_COPIED = '📋 주문 메모를 복사했어요! 결제 후 네이버 톡톡에 붙여 넣어 주세요 (배송메모는 50자까지라 잘려요)';
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const PAY_EMAIL_HINT = '이메일을 적으면 이메일로, 비워 두면 네이버 톡톡으로 완성 카드를 보내 드려요.';
@@ -2319,11 +2340,11 @@
   }
 
   function renderPayModal(tierId) {
-    const t = TIERS[tierId] || TIERS.standard;
+    const t = TIERS[tierId] || TIERS[DEFAULT_PAY_TIER];
     if (selTier !== t.id) memoCopied = false; // v1.1.1: 복사 뒤 티어를 바꾸면 결제 전에 새 메모를 다시 복사하게 한다
     selTier = t.id;
     if (payEyebrow) payEyebrow.textContent = '🛒 네이버 스마트스토어 결제';
-    if (modalTitle) modalTitle.innerHTML = esc(t.name) + ' <span class="pay-tier-price">' + esc(t.priceText) + '</span>';
+    if (modalTitle) modalTitle.innerHTML = esc(t.name) + ' <span class="pay-tier-price">' + esc(t.priceText) + '</span>' + (t.hot ? ' <span class="modal-hot">⭐ 추천</span>' : '');
     if (payTierSummary) payTierSummary.innerHTML = t.features.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('');
     if (payTierNote) payTierNote.textContent = t.note;
     if (payTierTabs) $$('.pay-tier-tab', payTierTabs).forEach(function (b) {
@@ -2353,18 +2374,69 @@
     updatePayTotal();
     renderModalPersonal();
   }
+  /* ───────────── v1.1.2: 모달 포커스 트랩 · 배경 inert ─────────────
+     열린 모달 안에서만 Tab 이 돌고(뒤 배경으로 새지 않음), 열 때 대화상자로 포커스를 옮기고 닫으면 연 버튼으로 되돌린다. */
+  const dialogStack = [];
+  function dialogFocusables(root) {
+    if (!root) return [];
+    return $$('a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])', root)
+      .filter(function (el) { return el.getClientRects().length > 0 && !el.closest('[hidden]'); });
+  }
+  function setBackgroundInert(activeModal) {
+    Array.from(document.body.children).forEach(function (el) {
+      if (el === activeModal || el.id === 'toast' || el.tagName === 'SCRIPT') return;
+      if (activeModal) {
+        if (!el.hasAttribute('inert')) { el.setAttribute('inert', ''); el.dataset.v112Inert = '1'; }
+      } else if (el.dataset.v112Inert === '1') {
+        el.removeAttribute('inert'); delete el.dataset.v112Inert;
+      }
+    });
+  }
+  function openDialog(modalEl) {
+    if (!modalEl || dialogStack.some(function (d) { return d.el === modalEl; })) return;
+    dialogStack.push({ el: modalEl, prev: document.activeElement && typeof document.activeElement.focus === 'function' ? document.activeElement : null });
+    setBackgroundInert(modalEl);
+    const sheet = modalEl.querySelector('[role="dialog"]') || modalEl;
+    try { sheet.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function closeDialog(modalEl) {
+    const i = dialogStack.findIndex(function (d) { return d.el === modalEl; });
+    if (i === -1) return;
+    const entry = dialogStack.splice(i, 1)[0];
+    if (dialogStack.length) setBackgroundInert(dialogStack[dialogStack.length - 1].el);
+    else setBackgroundInert(null);
+    const back = entry.prev;
+    if (back && document.contains(back) && typeof back.focus === 'function') {
+      try { back.focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab' || !dialogStack.length) return;
+    const top = dialogStack[dialogStack.length - 1].el;
+    const sheet = top.querySelector('[role="dialog"]') || top;
+    const list = dialogFocusables(top);
+    if (!list.length) { e.preventDefault(); return; }
+    const first = list[0], last = list[list.length - 1];
+    const cur = document.activeElement;
+    if (!top.contains(cur) || cur === sheet) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
+    if (e.shiftKey && cur === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
+  });
+
   function openModal(tierId) {
     memoCopied = false;
-    renderPayModal(tierId || 'standard');
+    renderPayModal(tierId || DEFAULT_PAY_TIER);
     modalUpgrade.hidden = false;
     document.body.style.overflow = 'hidden';
+    openDialog(modalUpgrade);
     try { SamplePlayer.stop(); } catch (e) {}
     try { MoodPlayer.stop(); } catch (e) {}
   }
   function closeModal() {
-    if (!modalUpgrade) return;
+    if (!modalUpgrade || modalUpgrade.hidden) return;
     modalUpgrade.hidden = true;
     document.body.style.overflow = '';
+    closeDialog(modalUpgrade);
   }
   function selectSample(id, opts) {
     opts = opts || {};
@@ -2438,15 +2510,17 @@
     showLegal(key);
     modalLegal.hidden = false;
     document.body.style.overflow = 'hidden';
+    openDialog(modalLegal);
     try { SamplePlayer.stop(); } catch (e) {}
     const sheet = modalLegal.querySelector('.modal-sheet');
     if (sheet) { try { sheet.scrollTop = 0; } catch (e) {} }
   }
   function closeLegal(opts) {
     opts = opts || {};
-    if (!modalLegal) return;
+    if (!modalLegal || modalLegal.hidden) return;
     modalLegal.hidden = true;
     document.body.style.overflow = '';
+    closeDialog(modalLegal);
     if (opts.keepHash) return;
     // 약관 모달을 닫으면 원래 보던 탭 해시로 돌아간다 (기본 탭 hear는 해시 없이)
     if (MODE === 'create' && activeTab && activeTab !== DEFAULT_TAB) {
@@ -2592,7 +2666,7 @@
         if (!S.to.trim()) {
           inTo.classList.remove('shake'); void inTo.offsetWidth; inTo.classList.add('shake');
           try { inTo.focus(); } catch (err) {}
-          showToast('받는 사람 이름을 먼저 적으면 호칭을 널어 사연을 채워 드려요', 3000);
+          showToast('받는 사람 이름을 먼저 적으면 호칭을 넣어 사연을 채워 드려요', 3000);
           return;
         }
         const call = spokenTo();
@@ -2645,7 +2719,7 @@
 
     // v1.1.0: 무료 → 유료 부드러운 배너 · 주문 진행 확인
     const btnSoft = $('btn-soft-upgrade');
-    if (btnSoft) btnSoft.addEventListener('click', function () { openModal('standard'); });
+    if (btnSoft) btnSoft.addEventListener('click', function () { openModal(DEFAULT_PAY_TIER); });
     const btnTrack = $('btn-order-track');
     if (btnTrack) btnTrack.addEventListener('click', checkOrderProgress);
 
@@ -2814,17 +2888,7 @@
           return;
         }
         // v0.9.0: 카드가 아직 없으면 이 자리에서 카드(짧은 링크)를 만든 뒤 복사한다. 이름이 없을 때만 만들기 탭으로 보낸다.
-        if (!S.cardId || !S.created) {
-          if (!S.to.trim()) {
-            closeModal();
-            if (activeTab !== 'create') setTab('create', { push: true });
-            showToast(ORDER_MEMO_NEED_CARD, 3600);
-            setTimeout(function () {
-              try { inTo.scrollIntoView({ behavior: 'smooth', block: 'center' }); inTo.focus(); } catch (e) {}
-            }, 80);
-            return;
-          }
-        }
+        if (needNameForOrder()) return;
         if (needBirthForOrder()) return;
         if (!S.cardId || !S.created) {
           const both = S.to + ' ' + S.msg + ' ' + S.from;
@@ -2855,17 +2919,35 @@
       });
     }
     // v0.9.0: 결제 버튼 — 메모를 아직 복사하지 않았고 카드가 있으면 같은 탭 동작 안에서 메모를 함께 복사한다
+    // v1.1.2: 이름·생일·카드 중 하나라도 빠져 있으면 스마트스토어로 나가지 않는다(결제만 되고 주문이 접수되지 않는 일 방지)
     if (btnSmartstore) {
-      btnSmartstore.addEventListener('click', function (e) {
-        if (!S.birth) { e.preventDefault(); needBirthForOrder(); return; }
-        if (memoCopied) return;
-        if (S.created && S.cardId) {
-          copyText(buildOrderMemo()).then(function (ok) {
-            if (ok) { memoCopied = true; showToast('📋 주문 메모도 함께 복사했어요! 결제 후 네이버 톡톡에 붙여 넣어 주세요', 3600); try { syncOrderIntake(currentOrderSummary()); } catch (e) {} }
-          });
-        } else {
-          showToast('결제 후 네이버 톡톡으로 받는 분 이름·사연을 꼭 알려 주세요. (먼저 [주문 메모 복사]를 누르면 더 정확해요)', 4200);
+      btnSmartstore.addEventListener('click', async function (e) {
+        if (needNameForOrder()) { e.preventDefault(); return; }
+        if (needBirthForOrder()) { e.preventDefault(); return; }
+        if (!S.created || !S.cardId) {
+          e.preventDefault();
+          const both = S.to + ' ' + S.msg + ' ' + S.from;
+          if (BAD_WORDS.some(function (w) { return both.indexOf(w) !== -1; })) { showToast('이름이나 사연에 쓸 수 없는 표현이 있어요'); return; }
+          showToast('🎁 카드와 주문 메모를 먼저 준비하고 있어요…', 2400);
+          createOrUpdateCard({ silent: true });
+          if (S.shortPending) {
+            try { await Promise.race([S.shortPending.catch(function () {}), new Promise(function (r) { setTimeout(r, 4000); })]); } catch (err) {}
+          }
+          renderOrderPreview();
+          const ok = await copyText(buildOrderMemo());
+          if (ok) {
+            memoCopied = true;
+            showToast('📋 카드와 주문 메모를 준비했어요! 이제 [🛒 결제하기]를 한 번 더 누르면 스마트스토어로 이동해요', 4200);
+            try { syncOrderIntake(currentOrderSummary()); } catch (err) {}
+          } else {
+            showToast('카드는 만들었어요. [📋 주문 메모 복사]를 한 번 누른 뒤 결제하기를 눌러 주세요', 3600);
+          }
+          return;
         }
+        if (memoCopied) return;
+        copyText(buildOrderMemo()).then(function (ok) {
+          if (ok) { memoCopied = true; showToast('📋 주문 메모도 함께 복사했어요! 결제 후 네이버 톡톡에 붙여 넣어 주세요', 3600); try { syncOrderIntake(currentOrderSummary()); } catch (e) {} }
+        });
       });
     }
     const btnRecentCopy = $('btn-recent-copy');
@@ -2886,7 +2968,7 @@
         setTimeout(function () { try { sharePanel.hidden ? inTo.scrollIntoView({ block: 'center' }) : sharePanel.scrollIntoView({ block: 'center' }); } catch (e) {} }, 60);
       });
     }
-    $('btn-open-upgrade').addEventListener('click', () => openModal('standard'));
+    $('btn-open-upgrade').addEventListener('click', () => openModal(DEFAULT_PAY_TIER));
     if (btnDemoCard) btnDemoCard.addEventListener('click', () => openDemoCard(S.song));
     if (btnDemoModal) btnDemoModal.addEventListener('click', () => openDemoCard(S.song));
     modalUpgrade.addEventListener('click', (e) => {
@@ -3629,21 +3711,54 @@
     }
 
     // v1.1.0: 맞춤곡이면 MP3 저장 링크·트랙 노트를 세팅한다
+    // v1.1.2: MP3 다운로드는 프리미엄(주문 티어 premium) 전용 — 라이트·스탠다드·티어 미확인 카드는 링크를 내보이지 않는다
     const dl = $('link-song-dl');
     if (dl) {
-      if (R.customSong) {
+      if (R.customSong && payload.tier === 'premium') {
         dl.href = R.customSong.src;
         dl.setAttribute('download', String(payload.to || '생일').replace(/[\\/:*?"<>|]/g, '').slice(0, 12) + '에게_생일부르밍.mp3');
         dl.hidden = false;
       } else {
-        dl.removeAttribute('href'); dl.hidden = true;
+        dl.removeAttribute('href'); dl.removeAttribute('download'); dl.hidden = true;
       }
     }
     updateTrackNote();
     updateEra();
+    updateReceiveCta(payload, isDemo, canReply);
 
     // 오디오 미리 로드 (재생은 봉투 열기 탭에서)
     Engine.setSong(activeSong());
+  }
+
+  /* ───────────── v1.1.2: 받는 화면 — 감동 다음 행동 CTA(답장 · 나도 만들기) + 카드 보관 만료일 ───────────── */
+  function fmtKoreanDate(v) {
+    const d = v instanceof Date ? v : new Date(v);
+    if (isNaN(d.getTime())) return '';
+    try { return d.toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric' }); }
+    catch (e) { return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
+  }
+  function updateReceiveCta(payload, isDemo, canReply) {
+    const reply = $('cel-cta-reply'), make = $('cel-cta-make'), k = $('cel-cta-k'), exp = $('cel-expiry');
+    const makeHref = isDemo ? './#create' : ('./?song=' + encodeURIComponent(payload.song) + '#create');
+    if (make) { make.href = makeHref; make.textContent = '🎂 나도 만들어 보내기'; }
+    if (reply) {
+      reply.hidden = !canReply;
+      if (canReply) {
+        reply.textContent = '💌 ' + payload.from + '에게 답장하기';
+        reply.href = './?song=' + encodeURIComponent(payload.song) + '&prefill=' + encodeURIComponent(payload.from) + '#create';
+      } else { reply.removeAttribute('href'); }
+    }
+    if (k) k.textContent = canReply ? ('🎁 ' + payload.from + '에게 답장하거나, 나도 만들어 보내 보세요') : '🎁 마음이 닿았다면, 이 카드처럼 나도 만들어 보내 보세요';
+    if (exp) {
+      const d = payload.expiresAt ? new Date(payload.expiresAt) : null;
+      if (d && !isNaN(d.getTime()) && !isDemo) {
+        const years = (d.getTime() - Date.now()) / (365.25 * 86400000);
+        exp.textContent = years >= 20
+          ? '🗓️ 이 카드는 영구 보관으로 열려 있어요'
+          : ('🗓️ 이 카드는 ' + fmtKoreanDate(d) + '까지 보관돼요 · 그 뒤에는 자동으로 지워져요');
+        exp.hidden = false;
+      } else { exp.textContent = ''; exp.hidden = true; }
+    }
   }
 
   /* v0.9.0: 폴라로이드·필름 사진을 누르면 고화질(짧은 링크는 1080px) 사진을 크게 보여 준다 */
@@ -3672,7 +3787,7 @@
   };
   function closeStoryCard() {
     const m = $('storycard-modal');
-    if (m) m.hidden = true;
+    if (m && !m.hidden) { m.hidden = true; closeDialog(m); }
     if (document.body.style.overflow === 'hidden' && MODE === 'receive') document.body.style.overflow = '';
   }
   function ensureStoryFonts() {
@@ -3691,6 +3806,7 @@
     if (chk) chk.checked = false; // 기본: 사연 숨김 — 제목만
     m.hidden = false;
     document.body.style.overflow = 'hidden';
+    openDialog(m);
     drawStoryCard();
     try { await ensureStoryFonts(); drawStoryCard(); } catch (e) {}
   }
@@ -4659,7 +4775,7 @@
     buildLoveFields();
     bindCreateEvents();
     bindReceiveEvents();
-    renderPayModal('standard'); // v0.8.0: 모달을 열기 전 스마트스토어 링크·티어·합계를 미리 그려 둔다
+    renderPayModal(DEFAULT_PAY_TIER); // v0.8.0: 모달을 열기 전 스마트스토어 링크·티어·합계를 미리 그려 둔다 (v1.1.2: 시작 티어 = 라이트)
     route();
     handleLegalHash(); // v0.7.0: #terms · #privacy · #refund 해시로 약관/정책 모달 바로 열기
     window.addEventListener('hashchange', handleHashChange);

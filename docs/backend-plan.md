@@ -138,3 +138,26 @@
   - 단계 이동: `update public.orders set progress='producing', updated_at=now() where order_code='SB-1224-7K3Q';`
   - 단계: `received`(접수) → `lyrics`(가사) → `producing`(제작) → `review`(검수) → `delivered`(전달)
 - 앱의 진행 트래커(결제 모달) 「진행 확인」 버튼이 이 GET을 호출해 5칸 상태 바를 갱신한다.
+
+## 8. v1.1.1 · v1.1.2 변경 요약 (Edge Function · DB)
+
+### 8-1. v1.1.1 (2026-12-25, `main 28d7c66`) — 이미 배포됨
+
+- SQL `supabase/migrations/20261225_v111_orders_short_id.sql`: `orders.short_id text`(NULL 허용) + 부분 인덱스 `orders_short_id_idx`.
+- `cards`: `PATCH /cards?c=&t=`(같은 id 내용만 수정, 수정 토큰 검증) · CORS에 PATCH 추가 · `DELETE`는 `song_url`이 있거나 `orders.short_id`가 걸린 카드면 `409 has_order`.
+- `order-intake`: `shortId`(8자 alnum · 카드 존재 · 만료 전) 검증 `400 bad_short`, `orders.short_id` 저장, `paid` 또는 `progress≠received`면 `409 locked`.
+- 앱: 수정은 PATCH(같은 링크 유지), 주문 접수에 `shortId`, 사진 카드 새로고침 복원, 티어·1년 연장 변경 시 주문 메모 다시 복사.
+
+### 8-2. v1.1.2 (2026-12-26, 브랜치 `v1.1.2-p0`) — P0 패치
+
+**DB 마이그레이션 없음.** Edge Function은 `cards` 하나만 바뀐다(GET 응답에 `expiresAt`·`tier` 추가).
+
+- `cards` GET `?c=XXXXXXXX` 응답(v1.1.2):
+  - `expiresAt`: `cards.expires_at` 원본(ISO). 받는 화면의 「이 카드는 YYYY년 M월 D일까지 보관돼요」 표시용.
+  - `tier`: 이 카드에 연결된 주문(`orders.short_id = ?c=` 최신 1건)의 `tier`(light·standard·premium). 받는 화면의 `⬇ 맞춤곡 MP3 저장` 링크를 **프리미엄에만** 보이게 하는 게이트. 주문이 없거나 조회 실패면 `null`.
+  - 앱은 `expiresAt`이 없으면 만료일 줄을 숨기고, `tier`가 없거나 premium이 아니면 MP3 링크를 숨긴다(안전 폴백 — 함수를 먼저 올리지 않아도 크래시 없음).
+  - **배포 순서**: ① `cards` 함수 재배포 → ② 프런트(`main` 머지). 반대로 하면 프런트가 먼저 올라간 짧은 구간에 MP3 링크가 모든 맞춤곡 카드에서 숨겨진다(듣기·결제·주문에는 영향 없음).
+- 응답 예: `{ payload, photoUrl, songUrl, expiresAt: "2027-03-26T02:00:00+00:00", tier: "premium" }`.
+- 운영 메모: 프리미엄 「영구 보관」은 기존처럼 운영자가 `update public.cards set expires_at = '2099-12-31' where id='XXXXXXXX';` 처럼 연장한다(만료일이 20년 넘게 남으면 앱은 「영구 보관으로 열려 있어요」로 표시).
+- 앱 쪽 변경(같은 버전): 첫 화면 무료(범용곡)·유료(이름·사연 맞춤) 병기, 헤더 `라이트 2,900원~` + 결제 모달 시작 티어 라이트(2,900원) + 티어 탭에 가격 표시(가격 자체는 불변), 받는 화면 답장·나도 만들기 CTA와 만료일, 결제 전 이름·생일·카드 게이트(이름·생일·카드가 없으면 스마트스토어 이동을 막고 그 자리에서 카드·주문 메모를 준비), 결제 모달·약관 모달·스토리 카드 모달 포커스 트랩과 배경 `inert`, 개인정보 처리방침에 주문 접수 항목·자동 전송 시점·시행일(2026-12-26) 반영, 템플릿 토스트 오타 수정.
+- 캐시 버스팅: `app.js?v=39`, `style.css?v=28`, `vocative.js?v=16`. 서비스 워커(`sw.js`) 없음.

@@ -747,6 +747,7 @@ body.story-mode .silent-badge.is-hide{transform:translate(-50%,-8px)}
 /* 녹화용 깔끔 보기 */
 body.clean-mode #view-receive{cursor:pointer}
 body.clean-mode .story-row,
+body.clean-mode .cel-cta,
 body.clean-mode .kick-row,
 body.clean-mode .kick-hint,
 body.clean-mode .viral-bar,
@@ -777,6 +778,7 @@ body.story-mode.clean-mode.controls-peek .clean-exit{display:inline-flex}
 .cel-stage.is-freeze{filter:grayscale(1) contrast(1.16) brightness(1.02)}
 .cel-stage.is-cinematic .cel-main,
 .cel-stage.is-cinematic .viral-bar,
+.cel-stage.is-cinematic .cel-cta,
 .cel-stage.is-cinematic .silent-badge{opacity:0 !important;visibility:hidden !important;pointer-events:none !important}
 .drift-intro{position:absolute;inset:0;z-index:35;overflow:hidden;background:#05010f;opacity:1;transition:opacity .55s ease}
 .drift-intro.is-out{opacity:0}
@@ -1302,8 +1304,11 @@ textarea:focus{border-color:#e5486f;background:#fff;box-shadow:0 0 0 4px rgba(22
 /* ── 간편결제 모달 ── */
 .pay-tier-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 10px}
 .pay-tier-tab{
-  height:42px;border-radius:11px;border:1.5px solid #f0e2da;background:#fff;color:#6b514a;font-size:14px;font-weight:800;
+  min-height:46px;padding:5px 3px;border-radius:11px;border:1.5px solid #f0e2da;background:#fff;color:#6b514a;font-size:14px;font-weight:800;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.2;
 }
+.pay-tier-tab b{font-size:13.5px;font-weight:800}
+.pay-tier-tab-price{font-size:12.5px;font-weight:800;color:#c2184a;letter-spacing:-.01em}
 .pay-tier-tab.is-on{border-color:#e5486f;background:#fff1f4;color:#b3123f;box-shadow:0 0 0 3px rgba(229,72,111,.10)}
 .pay-tier-price{font-size:18px;font-weight:800;color:#c2184a;letter-spacing:-.01em;white-space:nowrap}
 .pay-feature-list{margin:0 0 8px;padding:11px 13px 11px 28px;border-radius:15px;background:linear-gradient(120deg,#fff1e0,#ffe7ee);border:1.5px solid #f7c9d4;color:#5a2420}
@@ -1771,3 +1776,43 @@ body:not(.story-mode) .cel-stage .silent-badge.is-hide{
 .storycard-actions{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .storycard-actions .btn{width:100%;height:50px;border-radius:15px;font-size:15px}
 .storycard-actions .btn-ghost{margin-top:0}
+
+/* ══════════════════════════════════════════════════════════
+   v1.1.2 · 첫 화면 무료/유료 병기 · 가격 이음매(티어+가격) · 받는 화면 CTA·만료일
+   ══════════════════════════════════════════════════════════ */
+/* 헤드라인 바로 아래 한 줄 — 무료는 이름 없는 범용곡, 이름·사연이 가사에 들어가는 건 유료 AI 맞춤곡 */
+.hero-seam{
+  margin:0 0 10px;padding:10px 12px;border-radius:13px;
+  background:#fff6f9;border:1.5px solid #f7c9d4;color:#5a2438;
+  font-size:14px;font-weight:600;line-height:1.5;text-align:left;letter-spacing:-.01em;
+}
+.hero-seam b{font-weight:800;color:#a8143c}
+/* 헤더 pill — 라이트 2,900원~ (티어 이름 + 가격) */
+.pill-t{font-weight:800}
+@media (max-width:410px){
+  .topbar{gap:6px;padding-left:14px;padding-right:14px}
+  .topbar .pill-btn{padding:0 8px;gap:4px;font-size:12.5px}
+  .topbar .tag-soon{font-size:12px;padding:1px 4px}
+  .topbar .brand-name{font-size:17px}
+}
+/* 결제 모달 제목의 ⭐추천 표시 */
+.modal-hot{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:#fff1f4;border:1px solid #f7c9d4;color:#b3123f;font-size:12.5px;font-weight:800;vertical-align:middle}
+/* 받는 화면 — 감동 다음 행동 CTA + 카드 보관 만료일 */
+.cel-cta{
+  width:100%;max-width:340px;margin:14px 0 4px;padding:14px 14px 12px;border-radius:18px;
+  background:var(--t-card);border:1px solid var(--t-line);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);text-align:center;
+}
+.cel-cta-k{margin:0 0 9px;font-size:13.5px;font-weight:800;letter-spacing:-.01em;opacity:.9}
+.cel-cta-btns{display:flex;flex-wrap:wrap;gap:8px}
+.cel-cta-btn{
+  flex:1 1 138px;display:flex;align-items:center;justify-content:center;min-height:48px;
+  padding:0 10px;border-radius:14px;font-size:14.5px;font-weight:800;letter-spacing:-.01em;
+  line-height:1.25;text-align:center;text-decoration:none;
+}
+.cel-cta-btn:active{transform:scale(.975)}
+.cel-cta-reply{background:var(--t-card);color:var(--t-ink);border:1.5px solid var(--t-line)}
+.cel-cta-make{background:var(--t-btn-bg);color:var(--t-btn-ink);box-shadow:0 12px 26px -14px rgba(0,0,0,.55)}
+.cel-expiry{margin:10px 0 0;font-size:12.5px;font-weight:600;line-height:1.5;opacity:.82}
+body.story-mode .cel-cta{margin-top:8px;padding:10px 10px 9px}
+body.story-mode .cel-cta-btn{min-height:42px;font-size:13px}
