@@ -270,7 +270,18 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
     ok(!/^곡: /m.test(memo), 'memo no ambiguous "곡:" line');
     const toast = await p.locator('#toast').innerText();
     ok(/톡톡에 그대로 붙여 넣어/.test(toast) && /배송메모에는 받을 이메일만/.test(toast) && !/잘려요/.test(toast), 'memo toast wording fixed: ' + toast);
+    // v1.1.3: 주문 트래커를 모달 맨 위로 — 메모를 복사하면 스크롤 없이 바로 보인다
+    const trGeo = await p.evaluate(() => { const t = document.getElementById('order-track'); const r = t.getBoundingClientRect(); return { hidden: t.hidden, top: Math.round(r.top), bottom: Math.round(r.bottom), ih: innerHeight }; });
+    ok(!trGeo.hidden && trGeo.top >= 0 && trGeo.bottom <= trGeo.ih, 'tracker visible above the fold (top of modal): ' + JSON.stringify(trGeo));
+    await p.click('#modal-upgrade .modal-close'); await p.waitForTimeout(150);
+    await p.click('#btn-open-upgrade'); await p.waitForSelector('#modal-upgrade:not([hidden])'); await p.waitForTimeout(200);
+    const trRe = await p.evaluate(() => { const t = document.getElementById('order-track'); const r = t.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; });
+    ok(trRe.top >= 0 && trRe.bottom <= 844, 'reopened modal shows tracker at top without scroll: ' + JSON.stringify(trRe));
+    await p.waitForSelector('#modal-upgrade:not([hidden])');
+    ok((await p.locator('#pay-sticky-steps').innerText()) === '① 📋 복사 → ② 🛒 결제 → ③ 💬 톡톡에 붙여넣기', 'reopened modal: steps back to default');
     // 티어 변경 → 단계 안내 원복(복사 다시 안내)
+    await p.click('#btn-order-memo'); await p.waitForTimeout(700);
+    ok((await p.locator('#pay-sticky-steps').innerText()).includes('① 복사 완료 ✓'), 'copy again after reopen → copied steps: ' + await p.locator('#pay-sticky-steps').innerText());
     await p.click('.pay-tier-tab[data-tier="standard"]'); await p.waitForTimeout(200);
     ok((await p.locator('#pay-sticky-steps').innerText()) === '① 📋 복사 → ② 🛒 결제 → ③ 💬 톡톡에 붙여넣기', 'tier change resets step hint');
     // ref 전파 확인용: ?? 이 페이지는 ref 없음

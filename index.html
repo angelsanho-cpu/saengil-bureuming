@@ -885,6 +885,19 @@
     <p class="modal-eyebrow" id="pay-eyebrow">🛒 네이버 스마트스토어 결제</p>
     <h2 class="modal-title" id="up-modal-title">라이트 <span class="pay-tier-price">2,900원</span></h2>
     <p class="pay-tier-hint" id="pay-tier-hint">라이트 2,900원부터 선택 가능 · 인기 스탠다드 4,900원</p>
+    <!-- v1.1.0: 주문코드·진행 상태 미니 트래커 (접수 → 가사 → 제작 → 검수 → 전달) · v1.1.3: 모달 맨 위로 — 주문이 있으면 스크롤 없이 바로 보인다 -->
+    <div class="order-track" id="order-track" hidden>
+      <div class="order-track-head"><b>📦 주문 진행</b><span class="order-track-code" id="order-track-code"></span></div>
+      <ol class="order-track-steps" id="order-track-steps">
+        <li data-step="received">접수</li>
+        <li data-step="lyrics">가사</li>
+        <li data-step="producing">제작</li>
+        <li data-step="review">검수</li>
+        <li data-step="delivered">전달</li>
+      </ol>
+      <p class="hint order-track-msg" id="order-track-msg"></p>
+      <button class="btn btn-mini order-track-btn" id="btn-order-track" type="button">진행 확인</button>
+    </div>
     <div class="pay-tier-tabs" id="pay-tier-tabs" role="group" aria-label="티어 선택">
       <button class="pay-tier-tab is-on" type="button" data-tier="light" aria-pressed="true"><b>라이트</b><span class="pay-tier-tab-price">2,900원</span></button>
       <button class="pay-tier-tab" type="button" data-tier="standard" aria-pressed="false"><b>스탠다드 ⭐</b><span class="pay-tier-tab-price">4,900원</span></button>
@@ -932,19 +945,6 @@
         <li><b>③ 네이버 톡톡에 붙여넣기</b> — 결제 뒤 스마트스토어 톡톡에 복사한 주문 메모를 그대로 붙여 넣어요.</li>
       </ol>
       <p class="hint pay-order-preview" id="pay-order-preview"></p>
-      <!-- v1.1.0: 주문코드·진행 상태 미니 트래커 (접수 → 가사 → 제작 → 검수 → 전달) -->
-      <div class="order-track" id="order-track" hidden>
-        <div class="order-track-head"><b>📦 주문 진행</b><span class="order-track-code" id="order-track-code"></span></div>
-        <ol class="order-track-steps" id="order-track-steps">
-          <li data-step="received">접수</li>
-          <li data-step="lyrics">가사</li>
-          <li data-step="producing">제작</li>
-          <li data-step="review">검수</li>
-          <li data-step="delivered">전달</li>
-        </ol>
-        <p class="hint order-track-msg" id="order-track-msg"></p>
-        <button class="btn btn-mini order-track-btn" id="btn-order-track" type="button">진행 확인</button>
-      </div>
       <table class="pay-opt-table" id="pay-opt-table" aria-label="스마트스토어 옵션과 금액">
         <thead><tr><th>스마트스토어 옵션</th><th>금액</th><th>보관</th></tr></thead>
         <tbody>
