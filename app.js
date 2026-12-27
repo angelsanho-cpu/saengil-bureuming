@@ -1,5 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════
-   생일부르밍 v1.1.3 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
+   생일부르밍 v1.1.4 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
+   v1.1.4: 결제 전 주문번호·트래커 숨김(메모 복사 뒤 표시) · 환불/수정 문구 통일(제작 시작=가사 확인 요청 시점 · 하자 3개월 ·
+           가사 무료 수정 2회 ≠ 완성곡 1회 무료 재생성) · 결제 전 확인(필수) 체크 · ‘카드 내용 수정’ 용어 분리 · 44px 버튼
    v1.1.3: 수동 결제 동선(고정 바 3단계 안내·번호 버튼) · 터치 타깃 44px·작은 글씨 12px+ · 오디오 preload=none ·
            짧은 링크 실패 시 결제 멈춤·다시 시도 · ?c= 일시 오류 다시 불러오기 · ?ref= 저장·전파 · CTA 중복 정리 · 공유 미리보기 안내
    v1.1.0: cards.song_url 맞춤곡 재생+실패 재시도 · 주문코드(SB-MMDD-XXXX)+orders 접수 · 호칭 선택지·사연 템플릿 3종 ·
@@ -508,6 +510,15 @@
     if (v && typeof v === 'object' && ORDER_CODE_RE.test(String(v.code || ''))) return v;
     return null;
   }
+  // v1.1.4: 주문번호·진행 트래커는 주문 메모를 복사(주문 시작)하기 전에는 보여 주지 않는다
+  function orderStarted(info) { return !!(info && (info.ordered || info.synced || info.tried)); }
+  function markOrderStarted() {
+    if (!S.cardId) return;
+    let info = readOrderInfo(S.cardId);
+    if (!info) { ensureOrderCode(S.cardId); info = readOrderInfo(S.cardId); }
+    if (!info) return;
+    if (!info.ordered) { info.ordered = true; store.set(orderCodeKey(S.cardId), info); }
+  }
   function ensureOrderCode(cardId) {
     if (!cardId) return '';
     const had = readOrderInfo(cardId);
@@ -517,7 +528,7 @@
     const a = new Uint8Array(4); (window.crypto || window.msCrypto).getRandomValues(a);
     let x = '';
     for (let i = 0; i < 4; i++) x += ORDER_CODE_ALPHABET.charAt(a[i] % 32);
-    const info = { code: 'SB-' + md + '-' + x, cardId: cardId, createdAt: Date.now(), synced: false, sig: '', progress: 'received', status: '' };
+    const info = { code: 'SB-' + md + '-' + x, cardId: cardId, createdAt: Date.now(), synced: false, sig: '', progress: 'received', status: '', ordered: false };
     store.set(orderCodeKey(cardId), info);
     return info.code;
   }
@@ -1332,6 +1343,7 @@
     payAddonTitle = $('pay-addon-title'), payAddonPrice = $('pay-addon-price'),
     btnOrderMemo = $('btn-order-memo'), payOrderPreview = $('pay-order-preview'),
     inPayEmail = $('in-pay-email'), hintPayEmail = $('hint-pay-email'),
+    chkPayConsent = $('chk-pay-consent'),
     mainTabsEl = $('main-tabs');
   // v1.1.2: 헤더·배너가 안내하는 시작 가격(라이트 2,900원~)과 결제 모달 첫 선택을 맞춘다.
   //   티어를 직접 고른 버튼(tier-pick)은 그 티어로 열고, 스탠다드는 ⭐추천 탭으로 남긴다.
@@ -1495,7 +1507,9 @@
     if (!payOrderPreview) return;
     const o = currentOrderSummary();
     const bits = [];
-    if (o.orderCode) bits.push('주문코드 ' + o.orderCode);
+    const started = orderStarted(S.cardId ? readOrderInfo(S.cardId) : null);
+    if (o.orderCode && started) bits.push('주문코드 ' + o.orderCode);
+    else bits.push('주문번호는 메모 복사 뒤 표시');
     bits.push(o.tier.name + ' ' + fmtNum(o.total) + '원', '받는분 ' + (S.to.trim() || '미입력'), o.song.rel);
     if (S.mood && MOODS[S.mood]) bits.push('분위기 ' + MOODS[S.mood].name);
     if (S.msg.trim()) bits.push('사연 ' + S.msg.trim().split('\n').filter(function (x) { return x.trim(); }).length + '줄');
@@ -1530,7 +1544,7 @@
         // v1.1.1: 결제 확인·제작이 시작된 주문은 서버가 덮어쓰지 않는다 → 접수된 상태로 두고 진행 단계만 보여 준다
         const jl = await r.json().catch(() => ({}));
         if (jl && jl.error === 'locked') {
-          const lockedInfo = Object.assign({}, prev, { code: o.orderCode, cardId: cardId, synced: true, tried: true, locked: true, status: jl.status || prev.status || 'paid', progress: jl.progress || prev.progress || 'received', syncedAt: Date.now() });
+          const lockedInfo = Object.assign({}, prev, { code: o.orderCode, cardId: cardId, ordered: true, synced: true, tried: true, locked: true, status: jl.status || prev.status || 'paid', progress: jl.progress || prev.progress || 'received', syncedAt: Date.now() });
           store.set(orderCodeKey(cardId), lockedInfo);
           renderOrderTracker();
           showToast('이미 결제 확인된 주문이에요. 내용을 바꾸려면 네이버 톡톡으로 알려 주세요', 3200);
@@ -1541,22 +1555,30 @@
       if (!r.ok) throw new Error('http ' + r.status);
       const j = await r.json();
       if (!j || !j.ok) throw new Error('not ok');
-      const merged = Object.assign({}, prev, { code: o.orderCode, cardId: cardId, sig: sig, synced: true, tried: true, status: j.status || 'pending', progress: j.progress || 'received', syncedAt: Date.now() });
+      const merged = Object.assign({}, prev, { code: o.orderCode, cardId: cardId, ordered: true, sig: sig, synced: true, tried: true, status: j.status || 'pending', progress: j.progress || 'received', syncedAt: Date.now() });
       store.set(orderCodeKey(cardId), merged);
       renderOrderTracker();
       return merged;
     } catch (e) {
-      const merged = Object.assign({}, prev, { code: o.orderCode, cardId: cardId, sig: sig, synced: false, tried: true, syncedTriedAt: Date.now() });
+      const merged = Object.assign({}, prev, { code: o.orderCode, cardId: cardId, ordered: true, sig: sig, synced: false, tried: true, syncedTriedAt: Date.now() });
       store.set(orderCodeKey(cardId), merged);
       renderOrderTracker();
       return merged;
     }
   }
+  // v1.1.4: 메모 복사로 주문이 시작되면 모달 맨 위의 주문번호·트래커가 바로 보이게 올린다
+  function scrollOrderTrackerIntoView() {
+    try {
+      const sheet = modalUpgrade && modalUpgrade.querySelector('.modal-sheet');
+      if (sheet) sheet.scrollTop = 0;
+    } catch (e) {}
+  }
   function renderOrderTracker() {
     const box = $('order-track');
     if (!box) return;
     const info = S.cardId ? readOrderInfo(S.cardId) : null;
-    if (!info) { box.hidden = true; return; }
+    // v1.1.4: 주문번호가 생겼다는 이유만으로 결제 전에 「접수」 트래커를 보여 주지 않는다 — 메모 복사·주문 접수 뒤에만
+    if (!orderStarted(info)) { box.hidden = true; return; }
     box.hidden = false;
     const codeEl = $('order-track-code');
     if (codeEl) codeEl.textContent = info.code;
@@ -1583,7 +1605,7 @@
   async function checkOrderProgress() {
     const info = S.cardId ? readOrderInfo(S.cardId) : null;
     const btn = $('btn-order-track');
-    if (!info || !S.cardId) return;
+    if (!info || !S.cardId || !orderStarted(info)) return;
     if (btn) { btn.disabled = true; btn.textContent = '확인 중…'; }
     try {
       const r = await fetchTimeout(ORDER_API + '?code=' + encodeURIComponent(info.code) + '&card=' + encodeURIComponent(S.cardId), {}, 6000);
@@ -1878,7 +1900,7 @@
       editBadge.classList.add('is-bump');
     }
     if (!S.created) {
-      editHint.textContent = '선물 링크를 만든 뒤에도 이름·사연·테마를 2번까지 고칠 수 있어요.';
+      editHint.textContent = '선물 링크를 만든 뒤에도 카드의 이름·사연·테마를 2번까지 고칠 수 있어요. (노래 가사 수정과는 달라요)'; // v1.1.4: ‘가사 무료 수정 2회’와 용어 분리
     } else if (S.remaining > 0) {
       editHint.textContent = '지금 ' + S.remaining + '회 더 고칠 수 있어요. 내용을 바꾸고 ‘수정 반영’을 누르면 1회 차감돼요.';
     } else {
@@ -1890,8 +1912,8 @@
     const srHint = $('share-reward-hint');
     if (srHint) {
       srHint.textContent = S.shared
-        ? '🎉 공유 보상 +1회를 받았어요 · 지금 무료 수정 ' + S.remaining + '회 남음'
-        : '💌 이 카드를 카톡·링크로 공유하면 무료 수정 +1회가 충전돼요 (지금 ' + S.remaining + '회 남음)';
+        ? '🎉 공유 보상 +1회를 받았어요 · 지금 카드 수정 ' + S.remaining + '회 남음'
+        : '💌 이 카드를 카톡·링크로 공유하면 카드 수정 +1회가 충전돼요 (지금 ' + S.remaining + '회 남음)';
     }
   }
 
@@ -2058,7 +2080,7 @@
     });
 
     if (!opts.silent) {
-      showToast(first ? '🎁 선물 링크를 만들었어요!' : '✏️ 수정했어요! 남은 무료 수정 ' + S.remaining + '회', 2600);
+      showToast(first ? '🎁 선물 링크를 만들었어요!' : '✏️ 수정했어요! 남은 카드 수정 ' + S.remaining + '회', 2600);
       setTimeout(() => { try { sharePanel.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }, 60);
     }
   }
@@ -2206,7 +2228,7 @@
     renderEditUi(true);
     updatePrimary();
     btnCopy.classList.remove('is-reward-ready');
-    showToast(toastMsg || '🎉 공유 완료! 무료 수정 +1회가 충전됐어요', 2800);
+    showToast(toastMsg || '🎉 공유 완료! 카드 수정 +1회가 충전됐어요', 2800);
     return true;
   }
 
@@ -2271,7 +2293,7 @@
       doShare(); return;
     }
     // 카톡 공유 창을 연 것까지 확인 가능(보냈는지는 웹에서 알 수 없음) → 공유 시트와 같은 기준으로 보상
-    if (!S.shared) grantShareReward('🎉 카톡 공유 창을 열었어요! 무료 수정 +1회가 충전됐어요');
+    if (!S.shared) grantShareReward('🎉 카톡 공유 창을 열었어요! 카드 수정 +1회가 충전됐어요');
     else showToast('카카오톡 공유 창을 열었어요 💌');
   }
   async function doShare() {
@@ -2290,12 +2312,12 @@
       try {
         await navigator.share({ title: title, text: text, url: S.link });
         // 공유 시트를 실제로 거쳐 resolve → 보상 (이미 받은 카드면 안내만)
-        if (!S.shared) grantShareReward('🎉 공유 완료! 무료 수정 +1회가 충전됐어요');
+        if (!S.shared) grantShareReward('🎉 공유 완료! 카드 수정 +1회가 충전됐어요');
         else showToast('공유 시트로 카드를 보냈어요 💌');
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') {
-          showToast('공유를 취소했어요. 실제로 공유하면 수정 +1회가 충전돼요', 2600);
+          showToast('공유를 취소했어요. 실제로 공유하면 카드 수정 +1회가 충전돼요', 2600);
           return; // 사용자가 취소 → 충전 없음
         }
         // 공유 시트 자체를 열지 못함 → 자동 복사 금지, 명시적 복사 버튼으로 안내
@@ -2448,6 +2470,7 @@
 
   function openModal(tierId) {
     memoCopied = false;
+    if (chkPayConsent) chkPayConsent.checked = false; // v1.1.4: 결제 전 확인은 주문마다 새로 받는다
     renderPayModal(tierId || DEFAULT_PAY_TIER);
     modalUpgrade.hidden = false;
     document.body.style.overflow = 'hidden';
@@ -2847,7 +2870,7 @@
       const ok = await copyText(S.link);
       if (!ok) { showToast('링크를 길게 눌러 복사해 주세요'); return; }
       // 사용자가 직접 ‘복사’ 버튼을 눌러 클립보드 복사에 성공 = 명시적 공유 액션
-      if (S.created && !S.shared) grantShareReward('📋 링크를 복사했어요! 카톡에 붙여넣어 보내면 돼요 · 무료 수정 +1회 충전 🎉');
+      if (S.created && !S.shared) grantShareReward('📋 링크를 복사했어요! 카톡에 붙여넣어 보내면 돼요 · 카드 수정 +1회 충전 🎉');
       else showToast('링크를 복사했어요! 카톡에 붙여넣어 보내주세요 💌');
     });
     if (KAKAO_SHARE_ON) {
@@ -2939,7 +2962,10 @@
         const ok = await copyText(buildOrderMemo());
         if (!ok) { showToast('카드 링크를 만들었어요. 주문 메모 복사를 한 번 더 눌러 주세요', 3000); return; }
         memoCopied = true;
+        markOrderStarted();
         renderStickySteps();
+        renderOrderPreview();
+        scrollOrderTrackerIntoView();
         showToast(ORDER_MEMO_COPIED, 3600);
         btnOrderMemo.classList.add('is-done');
         btnOrderMemo.textContent = '✅ 주문 메모 복사됨!';
@@ -2958,6 +2984,13 @@
       btnSmartstore.addEventListener('click', async function (e) {
         if (needNameForOrder()) { e.preventDefault(); return; }
         if (needBirthForOrder()) { e.preventDefault(); return; }
+        // v1.1.4: 결제 전 확인(전자상거래법 제17조 제2항 제5호·제6호) — 체크해야 스마트스토어로 이동한다
+        if (chkPayConsent && !chkPayConsent.checked) {
+          e.preventDefault();
+          showToast('결제 전 확인(필수)에 체크해 주세요 — 제작 시작(가사 확인 요청 시점) 뒤에는 단순 변심 환불이 제한돼요', 3600);
+          try { chkPayConsent.focus(); chkPayConsent.scrollIntoView({ block: 'center' }); } catch (err) {}
+          return;
+        }
         if (!S.created || !S.cardId) {
           e.preventDefault();
           const both = S.to + ' ' + S.msg + ' ' + S.from;
@@ -2972,7 +3005,10 @@
           const ok = await copyText(buildOrderMemo());
           if (ok) {
             memoCopied = true;
+            markOrderStarted();
             renderStickySteps();
+            renderOrderPreview();
+            scrollOrderTrackerIntoView();
             showToast('📋 카드와 주문 메모를 준비했어요! 이제 [② 🛒 결제하기]를 한 번 더 누르면 스마트스토어로 이동해요', 4200);
             try { syncOrderIntake(currentOrderSummary()); } catch (err) {}
           } else {
@@ -2991,7 +3027,10 @@
           const ok = await copyText(buildOrderMemo());
           if (ok) {
             memoCopied = true;
+            markOrderStarted();
             renderStickySteps();
+            renderOrderPreview();
+            scrollOrderTrackerIntoView();
             showToast('📋 카드와 주문 메모를 준비했어요! 이제 [② 🛒 결제하기]를 한 번 더 누르면 스마트스토어로 이동해요', 4200);
             try { syncOrderIntake(currentOrderSummary()); } catch (err) {}
           }
@@ -2999,7 +3038,7 @@
         }
         if (memoCopied) return;
         copyText(buildOrderMemo()).then(function (ok) {
-          if (ok) { memoCopied = true; renderStickySteps(); showToast('📋 주문 메모도 함께 복사했어요! 결제 후 네이버 톡톡에 그대로 붙여 넣어 주세요', 3600); try { syncOrderIntake(currentOrderSummary()); } catch (e) {} }
+          if (ok) { memoCopied = true; markOrderStarted(); renderStickySteps(); renderOrderPreview(); scrollOrderTrackerIntoView(); showToast('📋 주문 메모도 함께 복사했어요! 결제 후 네이버 톡톡에 그대로 붙여 넣어 주세요', 3600); try { syncOrderIntake(currentOrderSummary()); } catch (e) {} }
         });
       });
     }

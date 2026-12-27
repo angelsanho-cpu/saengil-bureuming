@@ -71,9 +71,9 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   // ── 0) 버전 · 캐시 버스팅 · preload 속성 ──
   const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '../../app.js'), 'utf8');
-  ok(/생일부르밍 v1\.1\.3/.test(html), 'footer static v1.1.3');
-  ok(/app\.js\?v=40/.test(html), 'app.js cache-bust v40');
-  ok(/style\.css\?v=29/.test(html), 'style.css cache-bust v29');
+  ok(/생일부르밍 v1\.1\.4/.test(html), 'footer static v1.1.4');
+  ok(/app\.js\?v=41/.test(html), 'app.js cache-bust v41');
+  ok(/style\.css\?v=30/.test(html), 'style.css cache-bust v30');
   ok(/<audio id="player" preload="none"/.test(html), 'player audio preload=none (html)');
   ok(/audio\.preload = 'none'/.test(js), 'player audio preload=none (js)');
   ok(!/audio\.load\(\)/.test(js.slice(js.indexOf('function setSong'), js.indexOf('function setVolume'))), 'setSong does not force audio.load()');
@@ -107,7 +107,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
 
   const page = await ctx.newPage(); watch(page);
   await page.goto(BASE); await page.waitForTimeout(500);
-  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.3', 'footer v1.1.3');
+  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.4', 'footer v1.1.4');
 
   // ── 1) 접근성 — 랜딩·비교·만들기·모달 ──
   const tLanding = await smallTargets(page);
@@ -214,6 +214,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
     ok(/짧은 링크를 만들지 못해 결제를 잠시 멈췄어요/.test(await p.locator('#toast').innerText()), 'short fail → toast blocks payment: ' + await p.locator('#toast').innerText());
     ok((await p.evaluate(() => navigator.clipboard.readText())) === 'SENTINEL', 'short fail → no order memo copied');
     ok(intake.length === 0, 'short fail → no intake POST');
+    await p.click('#chk-pay-consent'); // v1.1.4: 결제 전 확인(필수)
     let pop = 0; p.on('popup', () => { pop++; });
     await p.click('#btn-smartstore'); await p.waitForTimeout(800);
     ok(pop === 0, 'short fail → smartstore blocked (no popup)');
@@ -237,6 +238,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
     await p.click('#btn-primary'); await p.waitForTimeout(1200);
     ok((await p.inputValue('#link-out')).includes('?card='), 'short fail on create → long link fallback: ' + (await p.inputValue('#link-out')).slice(0, 60));
     await p.click('#btn-open-upgrade'); await p.waitForSelector('#modal-upgrade:not([hidden])');
+    await p.click('#chk-pay-consent'); // v1.1.4: 결제 전 확인(필수)
     let pop2 = 0; p.on('popup', () => { pop2++; });
     await p.click('#btn-smartstore'); await p.waitForTimeout(600);
     ok(pop2 === 0, 'long-link card: smartstore blocked until short link exists');

@@ -285,7 +285,7 @@ input[type="text"]:disabled{background:#f7f1ed;color:#a38a82}
 .reward-copy > span:last-child{display:flex;flex-direction:column;gap:1px;font-size:14px;line-height:1.35;color:#4a2c22}
 .reward-copy small{font-size:14px;color:#937b74}
 .btn-mini{
-  flex:none;height:36px;padding:0 12px;border-radius:11px;background:#2a1512;color:#fff;
+  flex:none;height:44px;min-height:44px;padding:0 12px;border-radius:11px;background:#2a1512;color:#fff;
   font-size:14px;font-weight:800;white-space:nowrap;
 }
 .reward-box.is-done{border-style:solid;border-color:#9edbc7;background:#eefaf5}
@@ -1745,7 +1745,7 @@ body:not(.story-mode) .cel-stage .silent-badge.is-hide{
 .order-track-steps li.is-cur{color:#b3123f}
 .order-track-steps li.is-cur::before{background:#e5486f;box-shadow:0 0 0 4px rgba(229,72,111,.18)}
 .order-track-msg{margin:2px 0 8px;font-size:13px}
-.order-track-btn{width:100%;height:38px;background:#fff1f4;color:#b3123f;border:1px solid #f7c9d4}
+.order-track-btn{width:100%;height:44px;min-height:44px;background:#fff1f4;color:#b3123f;border:1px solid #f7c9d4}
 /* 받는 화면: 트랙 노트 · 시대 한 줄 · 맞춤곡 저장 */
 .track-note{margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--t-ink);opacity:.8;text-align:center}
 .track-no{display:inline-block;margin-right:4px;padding:1px 6px;border-radius:6px;background:var(--t-card);border:1px solid var(--t-line);font-size:12px;font-weight:800;letter-spacing:.08em}
@@ -1760,7 +1760,7 @@ body:not(.story-mode) .cel-stage .silent-badge.is-hide{
 .song-error-t{margin:0 0 4px;font-size:14.5px;font-weight:800}
 .song-error-d{margin:0 0 10px;font-size:13.5px;line-height:1.5;opacity:.88}
 .song-error-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
-.song-error-actions .btn-mini{height:38px;font-size:13px}
+.song-error-actions .btn-mini{height:44px;min-height:44px;font-size:13px}
 .song-error-actions .btn-ghost{width:auto;margin-top:0;height:38px;background:rgba(255,255,255,.88);color:#4a2c22;border-color:var(--t-line);font-size:13px}
 /* 인스타 스토리용 9:16 카드 모달 */
 .storycard-modal{align-items:center;padding:10px}
@@ -1823,16 +1823,16 @@ body.story-mode .cel-cta-btn{min-height:42px;font-size:13px}
 /* 터치 타깃 최소 44px */
 .brand{min-height:44px}
 .pill-btn{height:44px}
-.btn-mini{height:44px}
-.btn-ics{height:44px}
+.btn-mini{height:44px;min-height:44px}
+.btn-ics{height:44px;min-height:44px}
 .sample-card-preview{height:44px}
 .tmpl-chip{height:44px}
 .tag-opt{height:44px}
 .recent-btn{height:44px}
 .modal-close{top:10px;right:10px;width:44px;height:44px}
 .legal-tab{min-height:44px}
-.order-track-btn{height:44px}
-.song-error-actions .btn-mini{height:44px}
+.order-track-btn{height:44px;min-height:44px}
+.song-error-actions .btn-mini{height:44px;min-height:44px}
 .song-error-actions .btn-ghost{height:44px}
 .track-dl{height:44px}
 .story-exit{height:44px}
@@ -1881,3 +1881,18 @@ body.story-mode .cel-cta-btn{min-height:42px;font-size:13px}
 .card-error-btn + .card-error-btn{margin-top:8px}
 /* 선물 링크 패널 — 카톡 미리보기 안내 */
 .share-preview-hint{margin:8px 2px 10px;padding:8px 10px;border-radius:11px;background:#fff4e2;border:1px dashed #f0cfa0;color:#6a4a12;font-size:13px;line-height:1.45;text-align:left}
+
+/* ══════════════════════════════════════════════════════════
+   v1.1.4 · 공통 감점 보완 — 결제 전 확인(동의) 체크 · 카드 내용 수정 용어 · 판매자 정보 · 44px 버튼
+   ══════════════════════════════════════════════════════════ */
+/* 결제 전 확인(필수) 체크 — 터치 영역 44px 이상, 13px 이상 글씨 */
+.pay-consent{
+  display:flex;align-items:flex-start;gap:9px;margin:8px 0 10px;padding:11px 12px;min-height:44px;
+  border-radius:13px;background:#fff6f9;border:1.5px solid #f7c9d4;color:#5a2438;
+  font-size:13px;font-weight:600;line-height:1.5;text-align:left;cursor:pointer;
+}
+.pay-consent input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:#c2184a}
+.pay-consent b{font-weight:800;color:#a8143c}
+.pay-consent:has(input:focus-visible){outline:2px solid #c2184a;outline-offset:2px}
+/* 푸터 판매자 정보 한 줄 */
+.foot-seller{margin:4px 0 0;font-size:12.5px;line-height:1.5;color:#6f5a54}

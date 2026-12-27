@@ -64,28 +64,24 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
 
   // ── 0) 버전 · 캐시 버스팅 ──
   const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
-  ok(/생일부르밍 v1\.1\.3/.test(html), 'footer static v1.1.3');
-  ok(/app\.js\?v=40/.test(html), 'app.js cache-bust v40');
-  ok(/style\.css\?v=29/.test(html), 'style.css cache-bust v29');
+  ok(/생일부르밍 v1\.1\.4/.test(html), 'footer static v1.1.4');
+  ok(/app\.js\?v=41/.test(html), 'app.js cache-bust v41');
+  ok(/style\.css\?v=30/.test(html), 'style.css cache-bust v30');
   await page.goto(BASE);
   await page.waitForTimeout(500);
-  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.3', 'footer v1.1.3');
+  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.4', 'footer v1.1.4');
 
-  // ── 1) P0① 첫 화면 — 헤드라인 바로 아래 무료(범용곡)/유료(이름·사연 맞춤) 병기 ──
-  const seam = page.locator('#hero-seam');
-  ok(await seam.isVisible(), 'hero seam visible');
-  const seamText = (await seam.innerText()).replace(/\s+/g, ' ');
-  ok(/무료 카드/.test(seamText) && /범용곡/.test(seamText) && /이름·사연이 노래 가사/.test(seamText) && /유료 AI 맞춤곡\(라이트 2,900원~\)/.test(seamText), 'hero seam copy: ' + seamText);
-  const seamPos = await page.evaluate(() => {
-    const h1 = document.querySelector('.hero h1'), s = document.getElementById('hero-seam');
-    return { next: h1.nextElementSibling === s, bottom: s.getBoundingClientRect().bottom, h: innerHeight };
-  });
-  ok(seamPos.next, 'hero seam sits right under h1');
-  ok(seamPos.bottom <= seamPos.h, 'hero seam above the fold (390x844): ' + JSON.stringify(seamPos));
+  // ── 1) P0① 첫 화면 — 무료(범용곡)/유료(이름·사연 맞춤) 병기 (v1.1.4: 반복 안내 박스 hero-seam을 빼고 비교 카드 한 곳으로 정리) ──
+  ok(await page.locator('#hero-seam').count() === 0, 'v1.1.4: duplicate hero seam box removed');
   const hsFree = await page.locator('.hero-split .hs-free').innerText();
   const hsPaid = await page.locator('.hero-split .hs-paid').innerText();
   ok(/이름 없는 범용곡/.test(hsFree) && /카드 화면/.test(hsFree), 'hero split free line: ' + hsFree);
   ok(/라이트 2,900원~/.test(hsPaid), 'hero split paid line names tier: ' + hsPaid);
+  const hsPos = await page.evaluate(() => {
+    const s = document.querySelector('.hero-split').getBoundingClientRect();
+    return { bottom: Math.round(s.bottom), h: innerHeight };
+  });
+  ok(hsPos.bottom <= hsPos.h, 'hero split above the fold (390x844): ' + JSON.stringify(hsPos));
 
   // ── 2) P0② 헤더·선택지·요약의 티어+가격 같은 구조 ──
   const pill = (await page.locator('#btn-open-upgrade').innerText()).replace(/\s+/g, ' ').trim();
@@ -208,6 +204,7 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
     await g.selectOption('#in-birth-day', '15');
     await g.click('#btn-open-upgrade');
     await g.waitForSelector('#modal-upgrade:not([hidden])');
+    await g.click('#chk-pay-consent'); // v1.1.4: 결제 전 확인(필수)
     await g.click('#btn-smartstore');
     await g.waitForTimeout(1500);
     ok(pop === 0, 'gate: no card blocks first smartstore click');
@@ -263,7 +260,7 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
     ok(/주문 접수 정보/.test(pv) && /받을 이메일/.test(pv) && /유입 경로/.test(pv) && /주문코드/.test(pv) && /카드 링크/.test(pv), 'privacy: order intake fields listed');
     ok(/주문 메모를 복사하거나 결제하기를 누를 때 자동으로 전송/.test(pv), 'privacy: auto-send timing');
     ok(/주문 접수 정보[^.]*5년/.test(pv), 'privacy: intake retention 5y');
-    ok(/시행일: 2026년 12월 26일/.test(pv), 'privacy: effective date 2026-12-26');
+    ok(/시행일: 2026년 12월 27일/.test(pv), 'privacy: effective date 2026-12-27');
     ok(!/주문자 정보\(구매자명·연락처·주문번호·배송메모\)만 이용합니다/.test(pv), 'privacy: no outdated "only smartstore info" line');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
@@ -288,8 +285,8 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
   ok(sw <= 390, 'no horizontal scroll on landing: ' + sw);
   const pillBox = await page.evaluate(() => { const a = document.querySelector('.brand').getBoundingClientRect(), b = document.getElementById('btn-open-upgrade').getBoundingClientRect(); return { brandRight: a.right, pillLeft: b.left, pillRight: b.right }; });
   ok(pillBox.pillLeft >= pillBox.brandRight - 0.5 && pillBox.pillRight <= 390, 'header brand/pill fit 390: ' + JSON.stringify(pillBox));
-  const topShot = await page.evaluate(() => { const s = document.getElementById('hero-seam').getBoundingClientRect(); return s.top > 0 && s.bottom < innerHeight; });
-  ok(topShot, 'hero seam visible without scroll');
+  const topShot = await page.evaluate(() => { const s = document.querySelector('.hero-split').getBoundingClientRect(); return s.top > 0 && s.bottom < innerHeight; });
+  ok(topShot, 'hero split visible without scroll');
   console.log('errors:', errs);
   ok(errs.length === 0, 'no page errors: ' + errs.join(' | '));
   console.log(pass + '/' + (pass + fail) + ' PASS');
