@@ -70,7 +70,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
     ok(ld.mainEntity.every((m, i) => m.acceptedAnswer.text === answers[i].trim()), 'JSON-LD answers match screen');
     const all = JSON.stringify(ld);
     ok(/24시간/.test(all) && /2,900원/.test(all) && /3개월/.test(all) && /2회/.test(all) && /1회 무료/.test(all) && /90일/.test(all), 'faq facts match v1.1.4');
-    ok(!/감성약국|약국/.test(all), 'no pharmacy name in faq');
+    ok(!new RegExp('\\uac10\\uc131\\uc57d\\uad6d|\\uc57d\\uad6d').test(all), 'no pharmacy name in faq');
   }
   await page.locator('#faq .faq-item summary').first().click();
   ok(await page.locator('#faq .faq-item').first().evaluate(e => e.open), 'accordion opens');
