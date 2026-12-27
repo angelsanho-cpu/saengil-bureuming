@@ -45,7 +45,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   page.on('pageerror', e => errs.push(String(e)));
   await page.goto(BASE + '#create');
   await page.waitForTimeout(400);
-  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.4', 'footer v1.1.4');
+  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.5', 'footer v1.1.5');
 
   // ── 1) 무료곡(universal)에서 ‘샘플 곡으로 카드 미리보기’ — 'to' 오류 없이 열림 ──
   await page.click('#btn-open-upgrade');

@@ -1896,3 +1896,17 @@ body.story-mode .cel-cta-btn{min-height:42px;font-size:13px}
 .pay-consent:has(input:focus-visible){outline:2px solid #c2184a;outline-offset:2px}
 /* 푸터 판매자 정보 한 줄 */
 .foot-seller{margin:4px 0 0;font-size:12.5px;line-height:1.5;color:#6f5a54}
+
+/* v1.1.5: 자주 묻는 질문 아코디언 */
+.faq-panel{margin-top:18px}
+.faq-list{display:flex;flex-direction:column;gap:8px}
+.faq-item{border-radius:14px;border:1.5px solid #f1dcd3;background:#fffaf7;overflow:hidden}
+.faq-item summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:10px 14px;font-size:15px;font-weight:800;color:#5a3a30;cursor:pointer}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item[open] summary{border-bottom:1px dashed #edd3c8}
+.faq-item[open] .faq-ico{transform:rotate(180deg)}
+.faq-ico{flex:none;font-size:12px;color:#a38a82;transition:transform .15s}
+.faq-item p{margin:0;padding:10px 14px 14px;font-size:14px;line-height:1.65;color:#5d4a44;word-break:keep-all}
+
+/* v1.1.5: 이름 발음 가드레일 안내 */
+.hint.is-warn{color:#b4532a;font-weight:700}

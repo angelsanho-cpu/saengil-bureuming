@@ -29,8 +29,10 @@
 <link rel="sitemap" type="application/xml" href="sitemap.xml">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름과 사연을 넣으면 AI 맞춤 생일 노래와 케이크 카드가 카톡 링크로 도착하는 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"2900","priceCurrency":"KRW"}}</script>
+<!-- v1.1.5: 핵심 FAQ 6문항 (화면 #faq 아코디언과 같은 문구) -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"주문하면 얼마나 걸리나요?","acceptedAnswer":{"@type":"Answer","text":"스마트스토어 결제 뒤 24시간 안에 완성 링크를 보내 드려요. 가사 확인 답장이 늦어지면 그만큼 늦어질 수 있고, 주문이 몰릴 때는 예상 시간을 미리 알려 드려요."}},{"@type":"Question","name":"무료 카드와 유료 맞춤곡은 뭐가 다른가요?","acceptedAnswer":{"@type":"Answer","text":"무료 카드(0원)는 이름이 들어가지 않는 범용곡(범용곡·「친구야」 중 고르기)이고, 받는 분 이름과 사연은 카드 화면에만 들어가요. 유료 AI 맞춤곡(라이트 2,900원~)은 받는 분 이름과 사연이 노래 가사에 들어가요. 샘플과 맞춤곡은 모두 AI가 만든 노래예요."}},{"@type":"Question","name":"가사나 이름 발음이 마음에 안 들면 고칠 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 가사는 가사 확인 단계에서 무료로 2회까지 고칠 수 있어요. 완성곡에 이름 발음 오류나 가사 누락이 있으면 곡 전체를 1회 무료로 다시 만들어 드려요. 영어·숫자 닉네임은 주문 메모에 한글 발음(예: Jenny → 제니)을 함께 적어 주세요."}},{"@type":"Question","name":"취소나 환불은 언제까지 되나요?","acceptedAnswer":{"@type":"Answer","text":"제작 시작(가사 확인 요청 시점) 전에는 전액 환불해 드려요. 맞춤 제작 상품이라 제작 시작 뒤에는 단순 변심 환불이 어려워요. 하자(재생 불가·약속과 다른 결과)는 받은 날부터 3개월 안에 교환·환불해 드리고, 생성에 실패하면 100% 환불해 드려요."}},{"@type":"Question","name":"카카오톡으로 보내면 바로 들을 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 받은 링크를 누르면 바로 열리고, 봉투를 한 번 탭하면 노래가 시작돼요. 소리가 안 나면 아이폰은 무음 모드를 끄고, 안드로이드는 미디어 볼륨을 올려 주세요."}},{"@type":"Question","name":"만든 카드와 노래는 얼마나 보관되나요?","acceptedAnswer":{"@type":"Answer","text":"짧은 링크 카드는 기본 90일 보관되고, 1년 보관 연장(+2,900원)이나 프리미엄(영구 보관)을 고를 수 있어요. 받는 화면에 보관 만료일이 표시돼요. 맞춤곡 MP3 저장은 프리미엄에 포함돼요."}}]}</script>
 </head>
 <body>
 
@@ -489,8 +491,39 @@
     </section>
     </section>
 
+    <!-- v1.1.5: 핵심 FAQ 6문항 — 위 FAQPage JSON-LD 와 문구가 같아야 한다 -->
+    <section class="panel faq-panel" id="faq" aria-labelledby="faq-title">
+      <h2 class="sec-title" id="faq-title">❓ 자주 묻는 질문</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary><span>Q. 주문하면 얼마나 걸리나요?</span><span class="faq-ico" aria-hidden="true">▾</span></summary>
+          <p>스마트스토어 결제 뒤 24시간 안에 완성 링크를 보내 드려요. 가사 확인 답장이 늦어지면 그만큼 늦어질 수 있고, 주문이 몰릴 때는 예상 시간을 미리 알려 드려요.</p>
+        </details>
+        <details class="faq-item">
+          <summary><span>Q. 무료 카드와 유료 맞춤곡은 뭐가 다른가요?</span><span class="faq-ico" aria-hidden="true">▾</span></summary>
+          <p>무료 카드(0원)는 이름이 들어가지 않는 범용곡(범용곡·「친구야」 중 고르기)이고, 받는 분 이름과 사연은 카드 화면에만 들어가요. 유료 AI 맞춤곡(라이트 2,900원~)은 받는 분 이름과 사연이 노래 가사에 들어가요. 샘플과 맞춤곡은 모두 AI가 만든 노래예요.</p>
+        </details>
+        <details class="faq-item">
+          <summary><span>Q. 가사나 이름 발음이 마음에 안 들면 고칠 수 있나요?</span><span class="faq-ico" aria-hidden="true">▾</span></summary>
+          <p>네. 가사는 가사 확인 단계에서 무료로 2회까지 고칠 수 있어요. 완성곡에 이름 발음 오류나 가사 누락이 있으면 곡 전체를 1회 무료로 다시 만들어 드려요. 영어·숫자 닉네임은 주문 메모에 한글 발음(예: Jenny → 제니)을 함께 적어 주세요.</p>
+        </details>
+        <details class="faq-item">
+          <summary><span>Q. 취소나 환불은 언제까지 되나요?</span><span class="faq-ico" aria-hidden="true">▾</span></summary>
+          <p>제작 시작(가사 확인 요청 시점) 전에는 전액 환불해 드려요. 맞춤 제작 상품이라 제작 시작 뒤에는 단순 변심 환불이 어려워요. 하자(재생 불가·약속과 다른 결과)는 받은 날부터 3개월 안에 교환·환불해 드리고, 생성에 실패하면 100% 환불해 드려요.</p>
+        </details>
+        <details class="faq-item">
+          <summary><span>Q. 카카오톡으로 보내면 바로 들을 수 있나요?</span><span class="faq-ico" aria-hidden="true">▾</span></summary>
+          <p>네. 받은 링크를 누르면 바로 열리고, 봉투를 한 번 탭하면 노래가 시작돼요. 소리가 안 나면 아이폰은 무음 모드를 끄고, 안드로이드는 미디어 볼륨을 올려 주세요.</p>
+        </details>
+        <details class="faq-item">
+          <summary><span>Q. 만든 카드와 노래는 얼마나 보관되나요?</span><span class="faq-ico" aria-hidden="true">▾</span></summary>
+          <p>짧은 링크 카드는 기본 90일 보관되고, 1년 보관 연장(+2,900원)이나 프리미엄(영구 보관)을 고를 수 있어요. 받는 화면에 보관 만료일이 표시돼요. 맞춤곡 MP3 저장은 프리미엄에 포함돼요.</p>
+        </details>
+      </div>
+    </section>
+
     <footer class="footer">
-      <p class="foot-ver">생일부르밍 v1.1.4</p>
+      <p class="foot-ver">생일부르밍 v1.1.5</p>
       <p class="foot-ai">🎵 노래와 가사는 <b>생성형 AI</b>로 만든 거예요. 지금은 샘플 곡으로 카드가 완성되고, 유료 AI 맞춤곡에서는 이름과 사연이 가사에 담겨요.</p>
       <p class="foot-privacy">🔒 짧은 링크(?c=) 카드의 내용과 사진은 서버에 저장되고 기본 90일 뒤 지워져요. 예전 긴 링크(?card=)는 내용이 링크 주소 안에 들어 있어 서버에서 지울 수 없고, 링크를 가진 사람은 계속 열 수 있어요. 1년 보관 연장(+2,900원) 또는 프리미엄(영구 보관)을 고를 수 있어요.</p>
       <p class="foot-contact">고객센터 · <a href="mailto:angelsanho@gmail.com">angelsanho@gmail.com</a></p>
@@ -1162,6 +1195,6 @@
 
 <script src="vocative.js?v=16"></script>
 <script src="vendor/kakao-2.8.5.min.js" async></script>
-<script src="app.js?v=41"></script>
+<script src="app.js?v=42"></script>
 </body>
 </html>

@@ -53,9 +53,9 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   // ── 0) 버전 · 캐시 버스팅 ──
   const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../../style.css'), 'utf8');
-  ok(/생일부르밍 v1\.1\.4/.test(html), 'footer static v1.1.4');
-  ok(/app\.js\?v=41/.test(html), 'app.js cache-bust v41');
-  ok(/style\.css\?v=30/.test(html), 'style.css cache-bust v30');
+  ok(/생일부르밍 v1\.1\.5/.test(html), 'footer static v1.1.5');
+  ok(/app\.js\?v=42/.test(html), 'app.js cache-bust v42');
+  ok(/style\.css\?v=31/.test(html), 'style.css cache-bust v31');
 
   // ── ⑤ 정적 SEO·접근성 자산 ──
   const robots = fs.readFileSync(path.join(__dirname, '../../robots.txt'), 'utf8');
@@ -78,7 +78,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   // ── 1) 랜딩 — 샘플 듣기가 위로 · 반복 안내 1곳 · h1 1개 · alt 채움 ──
   const page = await ctx.newPage(); watch(page);
   await page.goto(BASE); await page.waitForTimeout(500);
-  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.4', 'footer v1.1.4');
+  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.5', 'footer v1.1.5');
   ok(await page.locator('h1').count() === 1, 'DOM: one h1 (receive title is h2)');
   const altEmpty = await page.evaluate(() => Array.from(document.querySelectorAll('img')).filter((i) => !(i.getAttribute('alt') || '').trim()).length);
   ok(altEmpty === 0, 'DOM: no image with empty alt: ' + altEmpty);

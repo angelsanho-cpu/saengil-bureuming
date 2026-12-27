@@ -1,5 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════
-   생일부르밍 v1.1.4 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
+   생일부르밍 v1.1.5 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
+   v1.1.5: 이름·사연 가드레일(띄어쓰기로 쪼갠 욕설 · 이모지/특수문자 이름 자동 제거 · 자음만 이름 차단 · 영어 닉네임 한글 발음 안내 ·
+           붙여넣은 노래 가사(절·후렴 표시)·링크 차단) · 핵심 FAQ 6문항 아코디언 + FAQPage JSON-LD
    v1.1.4: 결제 전 주문번호·트래커 숨김(메모 복사 뒤 표시) · 환불/수정 문구 통일(제작 시작=가사 확인 요청 시점 · 하자 3개월 ·
            가사 무료 수정 2회 ≠ 완성곡 1회 무료 재생성) · 결제 전 확인(필수) 체크 · ‘카드 내용 수정’ 용어 분리 · 44px 버튼
    v1.1.3: 수동 결제 동선(고정 바 3단계 안내·번호 버튼) · 터치 타깃 44px·작은 글씨 12px+ · 오디오 preload=none ·
@@ -308,7 +310,36 @@
   const DELIVERY_COPY = '스마트스토어 결제 후 24시간 이내로 전달해 드려요. 궁금한 점은 네이버 톡톡으로 문의해 주세요.';
   const THEME_IDS = ['ruby', 'cream', 'gold', 'drift', 'cake'];
   const THEME_NAMES = { ruby: '루비 파티', cream: '포근 크림', gold: '미드나잇 골드', drift: '미드나잇 드리프트', cake: '포근 케이크' };
-  const BAD_WORDS = ['시발', '씨발', 'ㅅㅂ', '병신', '좆', '개새끼', '애미', '느금'];
+  const BAD_WORDS = ['시발', '씨발', '씨바', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '좆', '개새', '개년', '애미', '느금', '썅', '존나', '미친년', '미친놈', 'fuck', 'shit', 'bitch'];
+  /* v1.1.5: 이름·사연 가드레일 — 띄어쓰기·기호로 쪼갠 욕설, 이모지·특수문자 이름, 자음만 이름, 붙여넣은 가사·링크 */
+  const BAD_WORD_SAFE = ['시발점', '시발역']; // 욕이 아닌 낱말
+  function normForFilter(v) {
+    let n = String(v == null ? '' : v).toLowerCase();
+    BAD_WORD_SAFE.forEach(function (w) { n = n.split(w).join(''); });
+    return n.replace(/[\s\u200b.,·\-_*~!@#$%^&()+=|\\\/?'"`:;<>\[\]{}0-9]/g, '');
+  }
+  function hasBadWord(v) { const n = normForFilter(v); return BAD_WORDS.some(function (w) { return n.indexOf(w) !== -1; }); }
+  // 노래로 부를 수 없는 글자(이모지·기호)는 이름에서 뺀다. 한글·영문·숫자·띄어쓰기·가운뎃점·하이픈만 남김
+  const NAME_DROP_RE = /[^\uAC00-\uD7A3\u3131-\u318E\u1100-\u11FFa-zA-Z0-9 ·\-]/g;
+  function cleanNameChars(v) { return String(v == null ? '' : v).replace(NAME_DROP_RE, ''); }
+  function nameAdvice(name) {
+    const n = String(name || '').trim();
+    if (!n) return '';
+    if (/[\u3131-\u318E]/.test(n)) return 'jamo';
+    if (/[a-zA-Z0-9]/.test(n)) return 'latin';
+    return '';
+  }
+  // 그대로 붙여넣은 노래 가사(절·후렴 표시)와 링크는 맞춤곡 가사에 쓸 수 없다
+  const LYRIC_PASTE_RE = /\[(verse|chorus|bridge|intro|outro|hook|pre-?chorus)[^\]]*\]|(^|\n)\s*[\[(]?(후렴|1절|2절|3절|브릿지|훅|벌스|코러스)[\])]?\s*[:：\])]|가사\s*[:：]/i;
+  const LINK_RE = /https?:\/\/|www\.|\.(com|kr|net|io|me)\b/i;
+  function inputProblem(to, msg, from) {
+    const name = String(to || '').trim();
+    if (/[\u3131-\u318E]/.test(name)) return { field: 'to', text: '이름은 완성된 글자로 적어 주세요 (예: ㅈㅁ → 지민)' };
+    if (hasBadWord(name + ' ' + (msg || '') + ' ' + (from || ''))) return { field: 'msg', text: '이름이나 사연에 쓸 수 없는 표현이 있어요' };
+    if (LINK_RE.test(String(msg || '')) || LINK_RE.test(name)) return { field: 'msg', text: '사연에는 링크(주소)를 넣을 수 없어요' };
+    if (LYRIC_PASTE_RE.test(String(msg || ''))) return { field: 'msg', text: '다른 노래 가사는 저작권 때문에 그대로 쓸 수 없어요. 직접 쓴 말로 적어 주세요' };
+    return null;
+  }
   const PARTY_TAGS = ['#오늘의주인공', '#지각금지령', '#사랑해', '#건강하자', '#인생최고의날', '#축하해'];
   const PHOTO_STYLES = ['polaroid', 'driftbw'];
   const MAX_PHOTO_DATAURL = 5600; // 사진 data URL 최대 길이(문자) — 링크가 지나치게 길어지지 않도록
@@ -1745,9 +1776,19 @@
     gcFrom.textContent = S.from.trim() ? ('— ' + S.from.trim() + josaIga(S.from.trim())) : '— 보내는 사람';
     gcNote.textContent = '🎵 ' + SONGS[S.song].name + (S.mood && MOODS[S.mood] ? ' · ' + MOODS[S.mood].name : '');
     // v0.4.1: 무료 샘플 곡 가사에는 입력한 이름이 들어가지 않으므로 '불러드려요'라고 쓰지 않는다
-    hintTo.textContent = name
-      ? '카드에는 “' + call + '”가 크게 들어가요. 가사 속 이름까지 부르는 노래는 유료 맞춤곡이에요.'
-      : '카드에는 이름이 크게, 유료 맞춤곡에는 가사 속 이름까지 들어가요.';
+    // v1.1.5: 발음 가드레일 — 이모지를 뺐거나, 자음만 있거나, 영어·숫자 이름이면 안내를 바꾼다
+    const adv = nameAdvice(name);
+    const stripped = S.nameStripped && Date.now() - S.nameStripped < 6000;
+    hintTo.classList.toggle('is-warn', !!(adv || stripped));
+    hintTo.textContent = stripped
+      ? '✂️ 이모지·특수문자는 노래로 부를 수 없어 이름에서 뺐어요.'
+      : adv === 'jamo'
+        ? '⚠️ 자음·모음만 있으면 노래로 부를 수 없어요. 완성된 글자로 적어 주세요 (예: ㅈㅁ → 지민).'
+        : adv === 'latin'
+          ? '🔤 영어·숫자 이름은 AI가 영어식으로 읽을 수 있어요. 맞춤곡은 주문 메모에 한글 발음도 적어 주세요 (예: Jenny → 제니).'
+          : name
+            ? '카드에는 “' + call + '”가 크게 들어가요. 가사 속 이름까지 부르는 노래는 유료 맞춤곡이에요.'
+            : '카드에는 이름이 크게, 유료 맞춤곡에는 가사 속 이름까지 들어가요.';
     msgCount.textContent = String(S.msg.length);
     if (msgLines) msgLines.textContent = String(S.msg ? S.msg.split('\n').length : 0);
     // 파티 스티커
@@ -1990,9 +2031,12 @@
       showToast('받는 사람 이름을 적어주세요');
       return false;
     }
-    const both = to + ' ' + S.msg + ' ' + S.from;
-    if (BAD_WORDS.some((w) => both.indexOf(w) !== -1)) {
-      showToast('이름이나 사연에 쓸 수 없는 표현이 있어요');
+    const bad = inputProblem(to, S.msg, S.from);
+    if (bad) {
+      const el = bad.field === 'to' ? inTo : inMsg;
+      el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+      try { el.focus(); } catch (e) {}
+      showToast(bad.text, 3200);
       return false;
     }
     return true;
@@ -2649,7 +2693,10 @@
     });
     inTo.addEventListener('input', () => {
       const prev = S.to;
-      S.to = clean(inTo.value).slice(0, 12);
+      const raw = clean(inTo.value);
+      const kept = cleanNameChars(raw);
+      S.nameStripped = kept !== raw ? Date.now() : 0; // 다음 입력에서 뺀 게 없으면 안내를 원래대로
+      S.to = kept.slice(0, 12);
       if (inTo.value !== S.to) inTo.value = S.to;
       // v1.1.0: 이름이 바뀌면 호칭 선택을 새 이름 기준으로 다시 뽑는다
       if (prev !== S.to) S.call = '';
@@ -2657,7 +2704,7 @@
       renderCallUi(); renderPreviewCard(); updatePrimary();
     });
     inFrom.addEventListener('input', () => {
-      S.from = clean(inFrom.value).slice(0, 12);
+      S.from = cleanNameChars(clean(inFrom.value)).slice(0, 12);
       if (inFrom.value !== S.from) inFrom.value = S.from;
       renderPreviewCard(); updatePrimary();
     });
@@ -2698,7 +2745,10 @@
     }
     if (inCall) {
       inCall.addEventListener('input', function () {
-        S.call = clean(inCall.value).trim().slice(0, 16);
+        const rawCall = clean(inCall.value);
+        const keptCall = cleanNameChars(rawCall);
+        if (keptCall !== rawCall) inCall.value = keptCall;
+        S.call = keptCall.trim().slice(0, 16);
         renderCallUi(); renderPreviewCard(); updatePrimary();
       });
     }
@@ -2937,8 +2987,8 @@
         if (needNameForOrder()) return;
         if (needBirthForOrder()) return;
         if (!S.cardId || !S.created) {
-          const both = S.to + ' ' + S.msg + ' ' + S.from;
-          if (BAD_WORDS.some(function (w) { return both.indexOf(w) !== -1; })) { showToast('이름이나 사연에 쓸 수 없는 표현이 있어요'); return; }
+          const bad = inputProblem(S.to, S.msg, S.from);
+          if (bad) { showToast(bad.text, 3200); return; }
           createOrUpdateCard({ silent: true });
         }
         if (S.shortPending) {
@@ -2993,8 +3043,8 @@
         }
         if (!S.created || !S.cardId) {
           e.preventDefault();
-          const both = S.to + ' ' + S.msg + ' ' + S.from;
-          if (BAD_WORDS.some(function (w) { return both.indexOf(w) !== -1; })) { showToast('이름이나 사연에 쓸 수 없는 표현이 있어요'); return; }
+          const bad = inputProblem(S.to, S.msg, S.from);
+          if (bad) { showToast(bad.text, 3200); return; }
           showToast('🎁 카드와 주문 메모를 먼저 준비하고 있어요…', 2400);
           createOrUpdateCard({ silent: true });
           await waitShortLink();
