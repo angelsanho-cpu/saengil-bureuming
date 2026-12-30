@@ -68,6 +68,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   ok(!!id1 && (await page.inputValue('#link-out')).endsWith('?c=' + id1), 'short link created: ' + id1);
   await page.click('#btn-open-upgrade');
   await page.waitForSelector('#modal-upgrade:not([hidden])');
+  await page.click('#chk-pay-consent'); // v1.1.6: 필수 확인 후에만 메모 복사 버튼이 열린다
   await page.click('#btn-order-memo');
   await page.waitForTimeout(1200);
   const p1 = intake[intake.length - 1];
@@ -78,7 +79,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   await page.evaluate(() => navigator.clipboard.writeText('old'));
   await page.click('.pay-tier-tab[data-tier="standard"]');
   await page.waitForTimeout(200);
-  await page.click('#chk-pay-consent'); // v1.1.4: 결제 전 확인(필수)
+  // v1.1.6: 위에서 이미 결제 전 확인을 체크한 상태(모달을 다시 열지 않음)
   const popP = ctx.waitForEvent('page', { timeout: 4000 }).catch(() => null);
   await page.click('#btn-smartstore');
   const pop = await popP; if (pop) await pop.close();
@@ -115,6 +116,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   lockCode = code;
   await page.click('#btn-open-upgrade');
   await page.waitForSelector('#modal-upgrade:not([hidden])');
+  await page.click('#chk-pay-consent'); // v1.1.6: 모달을 다시 열면 확인 체크 초기화
   await page.click('#btn-order-memo');
   await page.waitForTimeout(1200);
   const toast = await page.locator('#toast').innerText().catch(() => '');

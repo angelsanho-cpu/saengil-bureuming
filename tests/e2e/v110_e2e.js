@@ -166,6 +166,7 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
   // ── 6) 주문 메모(주문코드·호칭·분위기) → 접수 → 트래커 ──
   await page.click('#btn-open-upgrade');
   await page.waitForSelector('#modal-upgrade:not([hidden])');
+  await page.click('#chk-pay-consent'); // v1.1.6: 필수 확인 후에만 메모 복사 버튼이 열린다
   await page.click('#btn-order-memo');
   await page.waitForTimeout(1200);
   const memo = await page.evaluate(() => navigator.clipboard.readText());

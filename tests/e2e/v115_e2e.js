@@ -19,7 +19,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   page.on('pageerror', e => errs.push(String(e)));
   await page.goto(BASE + '#create');
   await page.waitForTimeout(400);
-  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.5', 'footer v1.1.5');
+  ok((await page.locator('.foot-ver').innerText()).trim() === '생일부르밍 v1.1.6', 'footer v1.1.6');
 
   const toast = async () => (await page.locator('#toast').innerText().catch(() => '')).trim();
   async function tryCreate(to, msg, from) {

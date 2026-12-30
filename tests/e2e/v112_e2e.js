@@ -94,7 +94,7 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
   ok(/라이트 2,900원/.test(tabTxt[0]) && /스탠다드.*4,900원/.test(tabTxt[1]) && /프리미엄 9,900원/.test(tabTxt[2]), 'tabs show tier+price: ' + JSON.stringify(tabTxt));
   ok((await page.locator('#pay-total-amount').innerText()).trim() === '2,900원', 'total = 2,900 at open');
   ok((await page.locator('#pay-total-detail').innerText()).includes('라이트 2,900원'), 'summary names light 2,900');
-  ok((await page.locator('#pay-tier-hint').innerText()).includes('라이트 2,900원부터 선택 가능 · 인기 스탠다드 4,900원'), 'tier hint kept');
+  ok((await page.locator('#pay-tier-hint').innerText()).includes('라이트 2,900원부터 선택 가능 · 추천: 사연 3줄 + 2안 비교 (스탠다드 4,900원)'), 'tier hint kept');
   await page.click('.pay-tier-tab[data-tier="standard"]');
   const stTitle = (await page.locator('#up-modal-title').innerText()).replace(/\s+/g, ' ');
   ok(stTitle.includes('스탠다드 4,900원') && stTitle.includes('추천'), 'standard title + 추천 badge: ' + stTitle);

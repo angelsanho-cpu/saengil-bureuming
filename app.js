@@ -290,13 +290,13 @@
       id: 'standard', name: '스탠다드', price: 4900, priceText: '4,900원', hot: true,
       summary: 'AI 2안 중 택1 + 사연 3줄 + 사진',
       features: ['AI 맞춤곡 2안 중 마음에 드는 1안 선택', '🎈 헬륨가스 버전 선택 가능', '이름 + 사연 3줄 + 사진 1장', '카드 테마 · 생일 배지 · 파티 스티커'],
-      note: '가장 많이 고르는 추천 티어예요. AI가 2가지 버전을 불러 주고 하나를 골라요.'
+      note: '추천: 사연 3줄 + 2안 비교. AI가 2가지 버전을 만들어 주고 마음에 드는 1안을 골라요.'
     },
     premium: {
       id: 'premium', name: '프리미엄', price: 9900, priceText: '9,900원',
-      summary: '재생성 3회 + MP3 다운로드 + 영구 보관',
-      features: ['스탠다드의 모든 기능', '🎈 헬륨가스 버전 선택 가능', '재생성 3회', 'MP3 다운로드', '영구 보관 기본 포함'],
-      note: '마음에 들 때까지 3번 다시 만들 수 있고 MP3 소장과 영구 보관이 기본 포함돼요.'
+      summary: '취향 재생성 3회 + MP3 다운로드 + 영구 보관',
+      features: ['스탠다드의 모든 기능', '🎈 헬륨가스 버전 선택 가능', '취향 재생성 3회 (추가 제작)', 'MP3 다운로드', '영구 보관 기본 포함'],
+      note: '마음에 들 때까지 취향에 따라 3번 다시 만들 수 있고 MP3 소장과 영구 보관이 기본 포함돼요. 이름 발음 오류·가사 누락은 모든 유료 티어에서 하자 보완 기준(완성곡 1회 무료 재생성)으로 안내해 드려요.'
     }
   };
   const TIER_IDS = ['light', 'standard', 'premium'];
@@ -445,6 +445,15 @@
   /* ───────────── v1.1.0: 호칭 선택지 · 사연 템플릿 · 생일 달력(.ics) ───────────── */
   // 지금 부르는 말 — 직접 고른 호칭(S.call)이 있으면 그것, 없으면 이름에서 자동 판별
   function spokenTo() { return String(S.call || '').trim() || callName(String(S.to || '').trim()); }
+  // v1.1.6: 'To. {호칭}에게' — 존칭(…님·…씨)이나 호격(…아·…야) 뒤에 '에게'를 또 붙이지 않는다
+  //   테스트님 → To. 테스트님 / 테스트야 → To. 테스트야 / 엄마 → To. 엄마에게 / 서준이 → To. 서준이에게
+  function toLabel(call) {
+    const s = String(call || '').trim();
+    if (!s) return '';
+    if (/(님|씨)$/.test(s)) return s;
+    if (s !== '엄마' && s.length >= 2 && /[아야]$/.test(s) && /[\uAC00-\uD7A3]/.test(s.charAt(s.length - 2))) return s;
+    return s + '에게';
+  }
   // 존댓말을 쓰는 호칭인지 (…님·…씨, 엄마·아빠·선생님 등)
   function isPoliteCall(call) {
     var c = String(call || '').trim();
@@ -1382,8 +1391,8 @@
   let selTier = DEFAULT_PAY_TIER;
   // v1.1.3: 수동 결제 동선 — 고정 바에서 ① 복사 → ② 결제 → ③ 톡톡 붙여넣기 3단계를 번호로 보여 준다
   const ORDER_MEMO_LABEL = '① 📋 주문 메모 복사';
-  const PAY_STEPS_DEFAULT = '① 📋 복사 → ② 🛒 결제 → ③ 💬 톡톡에 붙여넣기';
-  const PAY_STEPS_COPIED = '① 복사 완료 ✓ → 이제 ② 결제하기 → 결제 후 ③ 톡톡에 붙여넣기';
+  const PAY_STEPS_DEFAULT = '1. 주문 정보 확인 → 2. 같은 옵션으로 결제 → 3. 톡톡으로 주문 메모 보내기';
+  const PAY_STEPS_COPIED = '1. 주문 정보 확인 ✓ → 2. 같은 옵션으로 결제 → 3. 톡톡으로 주문 메모 보내기';
   const ORDER_NEED_SHORT = '짧은 링크를 만들지 못해 결제를 잠시 멈췄어요. 잠시 뒤 다시 눌러 주세요 — 짧은 링크가 있어야 AI 맞춤곡을 카드에 붙일 수 있어요.';
   function renderStickySteps() {
     const el = $('pay-sticky-steps');
@@ -1960,7 +1969,7 @@
 
   function updatePrimary() {
     if (!S.created) {
-      btnPrimary.textContent = '🎁 선물 링크 만들기';
+      btnPrimary.textContent = '🎁 무료 카드 만들기 (선물 링크)';
       btnPrimary.classList.remove('is-locked');
     } else if (!contentChanged()) {
       btnPrimary.textContent = '🔗 선물 링크 다시 보기';
@@ -2408,6 +2417,18 @@
     if (btnSmartstore) btnSmartstore.href = SMARTSTORE_PRODUCT_URL;
     if (payDelivery) payDelivery.textContent = DELIVERY_COPY;
   }
+  // v1.1.6: 필수 확인(결제 전 확인) 전에는 주문 메모 복사·결제하기를 실제로 잠그고 안내를 보여 준다
+  function payConsentOk() { return !!(chkPayConsent && chkPayConsent.checked); }
+  function renderPayGate() {
+    const ok = payConsentOk();
+    if (btnOrderMemo) btnOrderMemo.disabled = !ok;
+    if (btnSmartstore) {
+      btnSmartstore.classList.toggle('is-disabled', !ok);
+      btnSmartstore.setAttribute('aria-disabled', ok ? 'false' : 'true');
+    }
+    const gate = $('pay-consent-gate');
+    if (gate) gate.hidden = ok;
+  }
 
   // 합계 금액 계산 — 선택한 티어 + 1년 보관 연장(+2,900원, 프리미엄은 영구 보관 기본 포함)
   function updatePayTotal() {
@@ -2462,6 +2483,7 @@
     renderStoreLink();
     updatePayTotal();
     renderModalPersonal();
+    renderPayGate();
   }
   /* ───────────── v1.1.2: 모달 포커스 트랩 · 배경 inert ─────────────
      열린 모달 안에서만 Tab 이 돌고(뒤 배경으로 새지 않음), 열 때 대화상자로 포커스를 옮기고 닫으면 연 버튼으로 되돌린다. */
@@ -2553,6 +2575,8 @@
     const payload = normalizePayload({
       id: 'demo' + (S.cardId || ''),
       to: usePreset ? preset.to : (S.to.trim() || preset.to),
+      // v1.1.6: 고른 호칭(S.call)을 미리보기와 ?demo= 주소에 그대로 넘긴다 ("테스트님" → "테스트야"로 바뀌던 버그)
+      call: (!usePreset && S.to.trim()) ? S.call : '',
       from: usePreset ? preset.from : (S.from.trim() || preset.from),
       msg: usePreset ? preset.msg : (S.msg.trim() || preset.msg),
       song: sid,
@@ -2684,6 +2708,8 @@
       });
     }
     document.addEventListener('click', function (e) {
+      const opener = e.target.closest ? e.target.closest('[data-tier-open]') : null;
+      if (opener) { openModal(opener.dataset.tierOpen); return; }
       const go = e.target.closest ? e.target.closest('[data-tab-go]') : null;
       if (!go) return;
       const key = go.dataset.tabGo;
@@ -2971,8 +2997,14 @@
         if (hintPayEmail) { hintPayEmail.classList.remove('is-error'); hintPayEmail.textContent = PAY_EMAIL_HINT; }
       });
     }
+    if (chkPayConsent) chkPayConsent.addEventListener('change', renderPayGate);
     if (btnOrderMemo) {
       btnOrderMemo.addEventListener('click', async function () {
+        if (chkPayConsent && !chkPayConsent.checked) {
+          showToast('필수 확인에 동의한 후 진행할 수 있어요.', 3200);
+          try { chkPayConsent.focus(); chkPayConsent.scrollIntoView({ block: 'center' }); } catch (err) {}
+          return;
+        }
         const email = readOrderEmail();
         if (email && !EMAIL_RE.test(email)) {
           if (hintPayEmail) { hintPayEmail.textContent = '이메일 주소를 정확히 적어 주세요. (예: name@example.com)'; hintPayEmail.classList.add('is-error'); }
@@ -3035,9 +3067,10 @@
         if (needNameForOrder()) { e.preventDefault(); return; }
         if (needBirthForOrder()) { e.preventDefault(); return; }
         // v1.1.4: 결제 전 확인(전자상거래법 제17조 제2항 제5호·제6호) — 체크해야 스마트스토어로 이동한다
+        // v1.1.6: 미체크 상태를 눈에 보이게 잠그고(renderPayGate) 누르면 같은 안내 문구를 띄운다
         if (chkPayConsent && !chkPayConsent.checked) {
           e.preventDefault();
-          showToast('결제 전 확인(필수)에 체크해 주세요 — 제작 시작(가사 확인 요청 시점) 뒤에는 단순 변심 환불이 제한돼요', 3600);
+          showToast('필수 확인에 동의한 후 진행할 수 있어요.', 3200);
           try { chkPayConsent.focus(); chkPayConsent.scrollIntoView({ block: 'center' }); } catch (err) {}
           return;
         }
@@ -3715,7 +3748,7 @@
   function updateTrackNote() {
     if (!R) return;
     const title = $('track-title'), meta = $('track-meta');
-    if (title) title.textContent = 'To. ' + R.call + '에게';
+    if (title) title.textContent = 'To. ' + toLabel(R.call);
     if (meta) {
       const dur = Engine.duration();
       meta.textContent = dotDate(R.payload.d) + ' · ' + seasonOf(R.payload.d) + (dur > 0 ? ' · ' + fmtTime(dur) : '') + ' · AI 작곡·제작';
@@ -3780,7 +3813,7 @@
     setMeta('name', 'description', V.possessive(payload.to) + ' 생일을 축하하는 생일 노래 카드예요. 한 번 탭하면 노래와 케이크가 터져요.');
 
     // 봉투 화면
-    envTo.textContent = payload.to;
+    envTo.textContent = R.call || payload.to;
     if (payload.from) {
       envFrom.textContent = payload.from + josaIga(payload.from) + ' 보낸 생일 선물';
       envFromIn.textContent = 'from. ' + payload.from;
@@ -3818,7 +3851,7 @@
     if (hasPolaroid) {
       celPolaroid.hidden = false;
       celPolaroidImg.src = payload.photo;
-      celPolaroidName.textContent = callName(payload.to) + ' ♥';
+      celPolaroidName.textContent = R.call + ' ♥';
       celPolaroidDate.textContent = pdate;
     } else {
       celPolaroid.hidden = true;
@@ -3827,7 +3860,7 @@
     if (hasFilmbox) {
       celFilmbox.hidden = false;
       celFilmboxImg.src = payload.photo;
-      celFilmboxCap.innerHTML = 'HAPPY BIRTHDAY, ' + esc(payload.to) + '<em>' + pdate + '</em>';
+      celFilmboxCap.innerHTML = 'HAPPY BIRTHDAY, ' + esc(R.call) + '<em>' + pdate + '</em>';
     } else {
       celFilmbox.hidden = true;
       celFilmboxImg.removeAttribute('src');

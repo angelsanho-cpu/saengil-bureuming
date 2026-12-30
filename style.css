@@ -1910,3 +1910,22 @@ body.story-mode .cel-cta-btn{min-height:42px;font-size:13px}
 
 /* v1.1.5: 이름 발음 가드레일 안내 */
 .hint.is-warn{color:#b4532a;font-weight:700}
+
+/* ══════════════════════════════════════════════════════════
+   v1.1.6 · 닷뚜기 교정 카피안 — 무료/유료 CTA 구분 · 필수 확인 게이트 · 미리보기 주소 고지
+   ══════════════════════════════════════════════════════════ */
+.create-mode-strip{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+.create-mode-free,.create-mode-paid{display:flex;flex-direction:column;gap:2px;width:100%;margin:0;padding:11px 14px;border-radius:15px;text-align:left;border:1.5px solid #f0d9c8;background:#fffaf6}
+.create-mode-free b{font-size:14.5px;font-weight:800;color:#2a1512}
+.create-mode-free span{font-size:13px;color:#6b5b73;font-weight:600}
+.create-mode-paid{border:1.5px dashed #f3b7c5;background:linear-gradient(120deg,#fff1f5,#fff8ec);min-height:48px;cursor:pointer}
+.create-mode-paid b{font-size:14.5px;font-weight:800;color:#8c1232}
+.create-mode-paid span{font-size:13px;color:#b3123f;font-weight:700}
+.create-mode-paid:active{transform:scale(.99)}
+.compare-cta-sub{margin:6px 2px 0;font-size:12.5px;line-height:1.45;color:#6b5b73;font-weight:600;text-align:center}
+.btn-compare-paid-go{background:#c2184a;color:#fff}
+.btn.is-disabled{opacity:.45;filter:grayscale(.35);cursor:not-allowed}
+.pay-consent-gate{flex:1 0 100%;margin:0 0 2px;padding:8px 11px;border-radius:11px;background:#fff1f4;border:1px dashed #e9a8b8;color:#a8143c;font-size:13px;font-weight:800;line-height:1.45;text-align:center;word-break:keep-all}
+.pay-consent-gate[hidden]{display:none}
+.pay-intake-note{flex:1 0 100%;margin:0 0 2px;font-size:12px;line-height:1.45;color:#6b5b73;text-align:center;word-break:keep-all}
+.demo-url-note{margin:0 0 10px;padding:8px 10px;border-radius:11px;background:#fff4e2;border:1px dashed #f0cfa0;color:#6a4a12;font-size:12.5px;line-height:1.5;text-align:left;word-break:keep-all}

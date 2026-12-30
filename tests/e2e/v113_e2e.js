@@ -131,7 +131,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   // ── 3) 수동 결제 3단계 안내(고정 바) ──
   const steps = page.locator('#pay-sticky-steps');
   ok(await steps.isVisible(), 'sticky steps visible');
-  ok((await steps.innerText()).includes('① 📋 복사 → ② 🛒 결제 → ③ 💬 톡톡에 붙여넣기'), 'sticky steps text: ' + await steps.innerText());
+  ok((await steps.innerText()).includes('1. 주문 정보 확인 → 2. 같은 옵션으로 결제 → 3. 톡톡으로 주문 메모 보내기'), 'sticky steps text: ' + await steps.innerText());
   ok((await page.locator('#btn-order-memo').innerText()).trim().startsWith('①'), 'memo button numbered ①: ' + await page.locator('#btn-order-memo').innerText());
   ok((await page.locator('#btn-smartstore').innerText()).trim().startsWith('②'), 'pay button numbered ②: ' + await page.locator('#btn-smartstore').innerText());
   const stepsGeo = await page.evaluate(() => { const a = document.getElementById('pay-sticky-steps').getBoundingClientRect(), b = document.getElementById('btn-smartstore').getBoundingClientRect(); return { top: a.top, bottom: b.bottom, ih: innerHeight }; });
@@ -206,6 +206,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
     await p.evaluate(() => navigator.clipboard.writeText('SENTINEL'));
     failPost = 5; // 짧은 링크 POST는 계속 실패(첫 시도 + 재시도 모두)
     await p.click('#btn-open-upgrade'); await p.waitForSelector('#modal-upgrade:not([hidden])');
+    await p.click('#chk-pay-consent'); // v1.1.6: 필수 확인 후에만 메모 복사 버튼이 열린다
     await p.click('#btn-order-memo');
     const busyLbl = await p.locator('#btn-order-memo').innerText();
     ok(/만드는 중/.test(busyLbl), 'short fail: busy label shown during attempts: ' + busyLbl);
@@ -214,7 +215,6 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
     ok(/짧은 링크를 만들지 못해 결제를 잠시 멈췄어요/.test(await p.locator('#toast').innerText()), 'short fail → toast blocks payment: ' + await p.locator('#toast').innerText());
     ok((await p.evaluate(() => navigator.clipboard.readText())) === 'SENTINEL', 'short fail → no order memo copied');
     ok(intake.length === 0, 'short fail → no intake POST');
-    await p.click('#chk-pay-consent'); // v1.1.4: 결제 전 확인(필수)
     let pop = 0; p.on('popup', () => { pop++; });
     await p.click('#btn-smartstore'); await p.waitForTimeout(800);
     ok(pop === 0, 'short fail → smartstore blocked (no popup)');
@@ -225,7 +225,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
     const memo = await p.evaluate(() => navigator.clipboard.readText());
     ok(/\?c=[A-Za-z0-9]{8}/.test(memo) && /주문코드: SB-/.test(memo), 'recovered: memo has short link: ' + memo.split('\n').slice(0, 3).join(' / '));
     ok(intake.length >= 1 && intake[intake.length - 1].shortId && /^[A-Za-z0-9]{8}$/.test(intake[intake.length - 1].shortId), 'recovered: intake has shortId');
-    ok((await p.locator('#pay-sticky-steps').innerText()).includes('① 복사 완료 ✓'), 'after copy: sticky steps show copied: ' + await p.locator('#pay-sticky-steps').innerText());
+    ok((await p.locator('#pay-sticky-steps').innerText()).includes('주문 정보 확인 ✓'), 'after copy: sticky steps show copied: ' + await p.locator('#pay-sticky-steps').innerText());
     await p.close();
   }
   {
@@ -266,6 +266,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
     const ht = (await hint.innerText()).replace(/\s+/g, ' ');
     ok(/붙여넣으면/.test(ht) && /기본 제목/.test(ht) && /카카오톡으로 보내기/.test(ht), 'share preview hint copy: ' + ht);
     await p.click('#btn-open-upgrade'); await p.waitForSelector('#modal-upgrade:not([hidden])');
+    await p.click('#chk-pay-consent'); // v1.1.6: 필수 확인 후에만 메모 복사 버튼이 열린다
     await p.click('#btn-order-memo'); await p.waitForTimeout(900);
     const memo = await p.evaluate(() => navigator.clipboard.readText());
     ok(/카드 기본곡: /.test(memo) && /맞춤곡 제작: AI/.test(memo), 'memo labels card default song / custom AI: ' + memo.split('\n').filter((x) => /곡/.test(x)).join(' | '));
@@ -280,12 +281,13 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
     const trRe = await p.evaluate(() => { const t = document.getElementById('order-track'); const r = t.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; });
     ok(trRe.top >= 0 && trRe.bottom <= 844, 'reopened modal shows tracker at top without scroll: ' + JSON.stringify(trRe));
     await p.waitForSelector('#modal-upgrade:not([hidden])');
-    ok((await p.locator('#pay-sticky-steps').innerText()) === '① 📋 복사 → ② 🛒 결제 → ③ 💬 톡톡에 붙여넣기', 'reopened modal: steps back to default');
+    ok((await p.locator('#pay-sticky-steps').innerText()) === '1. 주문 정보 확인 → 2. 같은 옵션으로 결제 → 3. 톡톡으로 주문 메모 보내기', 'reopened modal: steps back to default');
     // 티어 변경 → 단계 안내 원복(복사 다시 안내)
+    await p.click('#chk-pay-consent'); // v1.1.6: 다시 연 모달은 확인 체크 초기화
     await p.click('#btn-order-memo'); await p.waitForTimeout(700);
-    ok((await p.locator('#pay-sticky-steps').innerText()).includes('① 복사 완료 ✓'), 'copy again after reopen → copied steps: ' + await p.locator('#pay-sticky-steps').innerText());
+    ok((await p.locator('#pay-sticky-steps').innerText()).includes('주문 정보 확인 ✓'), 'copy again after reopen → copied steps: ' + await p.locator('#pay-sticky-steps').innerText());
     await p.click('.pay-tier-tab[data-tier="standard"]'); await p.waitForTimeout(200);
-    ok((await p.locator('#pay-sticky-steps').innerText()) === '① 📋 복사 → ② 🛒 결제 → ③ 💬 톡톡에 붙여넣기', 'tier change resets step hint');
+    ok((await p.locator('#pay-sticky-steps').innerText()) === '1. 주문 정보 확인 → 2. 같은 옵션으로 결제 → 3. 톡톡으로 주문 메모 보내기', 'tier change resets step hint');
     // ref 전파 확인용: ?? 이 페이지는 ref 없음
     ok(!/유입:/.test(memo), 'no ref → no 유입 line');
     await p.close();
@@ -319,6 +321,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
     await p.fill('#in-to', '이도윤');
     await p.selectOption('#in-birth-month', '02'); await p.selectOption('#in-birth-day', '14');
     await p.click('#btn-open-upgrade'); await p.waitForSelector('#modal-upgrade:not([hidden])');
+    await p.click('#chk-pay-consent'); // v1.1.6: 필수 확인 후에만 메모 복사 버튼이 열린다
     await p.click('#btn-order-memo'); await p.waitForTimeout(1300);
     const memo = await p.evaluate(() => navigator.clipboard.readText());
     ok(/유입: card_refcheck/.test(memo), 'order memo has viral 유입: ' + memo.split('\n').filter((x) => /유입/.test(x)).join(' | '));

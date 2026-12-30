@@ -75,8 +75,9 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   ok(!/24시간/.test(polText), 'policy dedupe');
   await page.screenshot({ path: SHOT + '/pay-modal.png' });
   // v0.9.1: 주문창 가격 안내 한 줄
-  ok((await page.locator('#pay-tier-hint').innerText()).includes('라이트 2,900원부터 선택 가능 · 인기 스탠다드 4,900원'), 'v091 tier hint');
-  // v0.9.1: 생일 없이 주문 메모 복사 → 모달 닫고 생일 칸 안내
+  ok((await page.locator('#pay-tier-hint').innerText()).includes('라이트 2,900원부터 선택 가능 · 추천: 사연 3줄 + 2안 비교 (스탠다드 4,900원)'), 'v091 tier hint');
+  // v0.9.1: 생일 없이 주문 메모 복사 → 모달 닫고 생일 칸 안내 (v1.1.6: 필수 확인 체크 후에만 버튼이 열린다)
+  await page.click('#chk-pay-consent');
   await page.click('#btn-order-memo');
   await page.waitForTimeout(300);
   ok(await page.locator('#modal-upgrade').isHidden(), 'v091 no birth closes modal');
@@ -94,6 +95,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   ok(!(await page.locator('#hint-birth').getAttribute('class')).includes('is-error'), 'v091 birth error cleared');
   await page.click('#btn-open-upgrade');
   await page.waitForSelector('#modal-upgrade:not([hidden])');
+  await page.click('#chk-pay-consent'); // v1.1.6: 모달을 다시 열면 확인 체크 초기화
   await page.click('#btn-order-memo');
   await page.waitForTimeout(300);
   ok((await page.locator('#btn-order-memo').innerText()).includes('만드는 중'), 'memo waits for short link');

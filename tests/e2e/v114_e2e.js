@@ -129,7 +129,9 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
   let pop = 0; page.on('popup', () => pop++);
   await page.click('#btn-smartstore'); await page.waitForTimeout(500);
   ok(pop === 0 && await page.locator('#modal-upgrade').isVisible(), 'consent unchecked → smartstore blocked');
-  ok(/결제 전 확인\(필수\)/.test(await page.locator('#toast').innerText()), 'consent unchecked → toast: ' + await page.locator('#toast').innerText());
+  ok(/필수 확인에 동의한 후 진행할 수 있어요/.test(await page.locator('#toast').innerText()), 'consent unchecked → toast: ' + await page.locator('#toast').innerText());
+  ok(await page.locator('#btn-order-memo').isDisabled() && (await page.getAttribute('#btn-smartstore', 'aria-disabled')) === 'true', 'consent unchecked → order buttons locked (v1.1.6)');
+  ok(await page.locator('#pay-consent-gate').isVisible(), 'consent unchecked → gate notice visible (v1.1.6)');
   ok(await page.evaluate(() => document.activeElement && document.activeElement.id) === 'chk-pay-consent', 'consent unchecked → focus checkbox');
   ok(await page.locator('#order-track').isHidden(), 'blocked click: tracker still hidden');
 
@@ -177,7 +179,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
     let pop3 = 0; p.on('popup', () => pop3++);
     await p.click('#btn-smartstore'); await p.waitForTimeout(400);
     ok(pop3 === 0 && await p.locator('#order-track').isHidden(), 'no consent: no auto-create / no tracker');
-    ok(/결제 전 확인\(필수\)/.test(await p.locator('#toast').innerText()), 'no consent: toast asks to check');
+    ok(/필수 확인에 동의한 후 진행할 수 있어요/.test(await p.locator('#toast').innerText()), 'no consent: toast asks to check');
     // 체크 후 첫 클릭 → 카드·메모 준비(이동은 한 번 더), 그때 트래커 표시
     await p.click('#chk-pay-consent');
     await p.click('#btn-smartstore'); await p.waitForTimeout(1600);
