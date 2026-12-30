@@ -1,4 +1,4 @@
-# v1.1.7 — 3축(접근성·성능·안전) 보강 검증 · Playwright(Python) 390x844 / 1280x800
+# v1.1.7(→v1.1.8 미리보기 ?preview= 반영) — 3축(접근성·성능·안전) 보강 검증 · Playwright(Python) 390x844 / 1280x800
 # 실행(저장소 루트): LD_LIBRARY_PATH=<브라우저 라이브러리> SHOTS=<스크린샷 폴더> python3 tests/e2e/v117_e2e.py
 # 검사: 존칭 문장/조사(테스트님·엄마·지민·민수·서준님·서준이·테스트야) · ?demo= 개인정보 최소화+확인 대화상자 ·
 #      390/1280 가로 넘침 0 · 보이는 조작 요소 44px 이상 · 텍스트 대비 4.5:1(단색 배경 자동 + 그라데이션 주요 요소 명시) ·
@@ -213,12 +213,14 @@ def audit_state(page, tag, scope=None):
     cur = page.evaluate(JS_CURATED_CONTRAST, CURATED)
     ok(not cur, f'{tag}: 그라데이션 주요 글씨 대비 4.5:1 이상 ({cur[:4]})')
 
-def demo_payload(page):
+def preview_payload(page):
+    # v1.1.8: 미리보기 내용은 주소가 아니라 sessionStorage(sb_preview_<id>)에만 있다
     q = page.evaluate("location.search")
-    m = re.search(r'[?&]demo=([^&]+)', q)
+    m = re.search(r'[?&]preview=([a-z0-9]+)', q)
     if not m:
         return {}
-    return json.loads(b64url_decode(m.group(1)))
+    raw = page.evaluate("(k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }", 'sb_preview_' + m.group(1))
+    return json.loads(raw) if raw else {}
 
 def open_demo(page, btn='#btn-demo-card', confirm=True):
     page.click(btn)
@@ -239,9 +241,9 @@ def run(browser):
     page.goto(BASE + '#create'); page.wait_for_timeout(500)
     ok(page.title().startswith('생일부르밍'), '문서 제목')
     ok(page.locator('meta[name="referrer"]').get_attribute('content') == 'no-referrer', 'referrer no-referrer 메타')
-    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.7', 'footer v1.1.7')
-    ok('?v=44' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=44')
-    ok('?v=33' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=33')
+    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.8', 'footer v1.1.8')
+    ok('?v=45' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=45')
+    ok('?v=34' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=34')
     ok('?v=17' in page.locator('body script[src^="vocative.js"]').get_attribute('src'), 'vocative.js?v=17')
     ok(page.locator('body script[src*="kakao"]').count() == 0, '카카오 SDK 는 첫 화면에서 바로 받지 않음')
 
@@ -277,17 +279,19 @@ def run(browser):
     ok(page.locator('#modal-demo-consent').is_visible(), 'consent modal visible')
     what = page.locator('#demo-consent-what').inner_text()
     ok('테스트' in what and '생일(월·일)' in what, 'consent lists personal fields: ' + what)
-    ok('?demo=' not in page.url, 'consent step: no ?demo= before confirm')
+    ok('?preview=' not in page.url and '?demo=' not in page.url, 'consent step: no ?preview= before confirm')
     page.click('#btn-demo-consent-cancel'); page.wait_for_timeout(250)
     ok(page.locator('#modal-demo-consent').is_hidden() and page.locator('#view-receive').is_hidden(), 'cancel → stays on create')
-    ok('?demo=' not in page.url, 'cancel → URL not changed')
+    ok('?preview=' not in page.url and '?demo=' not in page.url, 'cancel → URL not changed')
     # 다시 눌러 확인 → 미리보기
     page.click('#btn-demo-card'); page.wait_for_timeout(300); page.click('#btn-demo-consent-go')
     page.wait_for_selector('#view-receive:not([hidden])'); page.wait_for_timeout(400)
-    pl = demo_payload(page)
-    ok(pl.get('call') == '테스트님' and pl.get('to') == '테스트', '?demo= payload call/to: ' + str(pl.get('call')))
-    ok('birth' not in pl and 'photo' not in pl and 'photoStyle' not in pl, '?demo= URL excludes birth/photo: ' + str(sorted(pl.keys())))
-    ok('msg' in pl and '테스트님이 제일 빛나는 날이에요' in pl.get('msg', '') and not re.search(r'[너네]가|너를|너에게', pl.get('msg', '')), 'polite default msg in URL: ' + pl.get('msg', ''))
+    ok(re.search(r'[?&]preview=[a-z0-9]{8,12}$', page.url) is not None, 'preview URL is only ?preview=<random id>: ' + page.url)
+    ok('테스트' not in page.url and '데모' not in page.url and '?demo=' not in page.url, 'preview URL has no name/story plaintext')
+    pl = preview_payload(page)
+    ok(pl.get('call') == '테스트님' and pl.get('to') == '테스트', 'preview payload call/to: ' + str(pl.get('call')))
+    ok(pl.get('birth') == '05-15' and pl.get('msg', '').startswith('오늘 하루는 테스트님이'), 'preview payload keeps birth/msg in sessionStorage: ' + str(sorted(pl.keys())))
+    ok('msg' in pl and '테스트님이 제일 빛나는 날이에요' in pl.get('msg', '') and not re.search(r'[너네]가|너를|너에게', pl.get('msg', '')), 'polite default msg in preview store: ' + pl.get('msg', ''))
     ok(page.locator('#env-to').inner_text().strip() == '테스트님', 'envelope TO 테스트님')
     ok(page.locator('#env-from').inner_text().strip() == '테스트님이 보낸 생일 선물', 'envelope FROM 테스트님이: ' + page.locator('#env-from').inner_text())
     ok(page.locator('#env-days').is_visible() and '5월 15일' in page.locator('#env-days').inner_text(), 'birth badge restored from session (not URL)')
@@ -314,11 +318,11 @@ def run(browser):
         page.click('#btn-fortune-close'); page.wait_for_timeout(200)
     else:
         ok(False, 'fortune modal did not open after blow')
-    # 새로고침(= ?demo= 재진입) — 주소에 생일 없이도 세션에서 복원
+    # 새로고침(= ?preview= 재진입) — 주소에 내용 없이도 세션 저장소에서 복원
     url = page.url
     page.goto(url); page.wait_for_selector('#view-receive:not([hidden])'); page.wait_for_timeout(400)
-    ok('birth=' not in url and 'photo' not in url, 'reload URL has no birth/photo')
-    ok(page.locator('#env-to').inner_text().strip() == '테스트님', 'reload ?demo= keeps 테스트님')
+    ok('?preview=' in url and 'birth=' not in url and 'photo' not in url and '테스트' not in url, 'reload URL has only ?preview= id')
+    ok(page.locator('#env-to').inner_text().strip() == '테스트님', 'reload ?preview= keeps 테스트님')
     ok(page.locator('#env-days').is_visible() and '5월 15일' in page.locator('#env-days').inner_text(), 'reload restores birth badge from sessionStorage')
     page.click('#btn-open'); page.wait_for_timeout(1300)
     ok(page.locator('#track-title').inner_text().strip() == 'To. 테스트님', 'reload track To. 테스트님')
@@ -360,7 +364,7 @@ def run(browser):
     p.goto(BASE); p.wait_for_timeout(400)
     p.click('[data-sample-preview="friend"]'); p.wait_for_timeout(300)
     ok(p.locator('#view-receive').is_visible() and p.locator('#modal-demo-consent').is_hidden(), 'sample card preview opens without consent (preset only)')
-    ok(demo_payload(p).get('to') == '지민', 'sample preset demo payload 지민')
+    ok(preview_payload(p).get('to') == '지민' and '지민' not in p.url, 'sample preset preview payload 지민 (URL 에 없음)')
     p.close()
 
     # ── 모달 상태 점검 (390) ──
@@ -382,15 +386,15 @@ def run(browser):
     p.click('.foot-legal-btn[data-legal="privacy"]'); p.wait_for_selector('#modal-legal:not([hidden])'); p.wait_for_timeout(350)
     audit_state(p, '390-legal', '#modal-legal')
     priv = p.locator('#legal-privacy').inner_text()
-    ok('세션 저장소에만' in priv and '확인을 받습니다' in priv, 'privacy modal ?demo= text updated')
-    ok('사진과 생일(월·일)은 링크 주소에 담지 않고' in priv, 'privacy modal says photo/birth excluded from URL')
+    ok('세션 저장소에만' in priv and '확인을 받습니다' in priv, 'privacy modal ?preview= text updated')
+    ok('주소에는 무작위 코드만 들어갑니다' in priv and '?preview=' in priv, 'privacy modal says preview URL has only random code')
     p.close()
 
-    # ── ?demo= 고지 · privacy.html 일치 ──
+    # ── 미리보기 고지 · privacy.html 일치 ──
     p = ctx.new_page(); p.goto(BASE + '#create'); p.wait_for_timeout(400)
     note = p.locator('#demo-panel .demo-url-note').inner_text()
-    ok('사진·생일(월·일)은 주소에 담지 않고' in note and '암호화 아님' in note and '공유하지 마세요' in note, 'demo note (create): ' + note)
-    ok('사진·생일(월·일)은 주소에 담지 않고' in p.locator('.foot-privacy').inner_text(), 'footer privacy note updated')
+    ok('내 기기 미리보기(주소에 이름·사연 없음)' in note and '실제 선물 공유 링크' in note and '암호화 아님' in note, 'demo note (create): ' + note)
+    ok('미리보기(?preview=)는 주소에 이름·사연 없이 무작위 코드만' in p.locator('.foot-privacy').inner_text(), 'footer privacy note updated')
     p.click('.foot-legal-btn[data-legal="privacy"]'); p.wait_for_selector('#modal-legal:not([hidden])'); p.wait_for_timeout(250)
     modal_text = re.sub(r'\s+', ' ', p.locator('#legal-privacy').inner_text()).strip()
     p.goto(BASE + 'privacy.html'); p.wait_for_timeout(400)

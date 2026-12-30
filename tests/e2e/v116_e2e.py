@@ -83,11 +83,13 @@ def open_demo(page, sel='#btn-demo-card'):
 
 
 def demo_payload(page):
+    # v1.1.8: 미리보기 내용은 주소가 아니라 sessionStorage(sb_preview_<id>)에만 있다
     q = page.evaluate("location.search")
-    m = re.search(r'[?&]demo=([^&]+)', q)
+    m = re.search(r'[?&]preview=([a-z0-9]+)', q)
     if not m:
         return {}
-    return json.loads(b64url_decode(m.group(1)))
+    raw = page.evaluate("(k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }", 'sb_preview_' + m.group(1))
+    return json.loads(raw) if raw else {}
 
 
 def run(browser):
@@ -100,9 +102,9 @@ def run(browser):
     page.wait_for_timeout(500)
 
     # 버전
-    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.7', 'footer v1.1.7')
-    ok('?v=44' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=44 cache bust')
-    ok('?v=33' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=33 cache bust')
+    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.8', 'footer v1.1.8')
+    ok('?v=45' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=45 cache bust')
+    ok('?v=34' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=34 cache bust')
 
     # ── P1 호칭: 테스트 + 테스트님 → 미리보기 → 샘플 미리보기 → 봉투 → 축하 → 트랙 ──
     page.fill('#in-to', '테스트')
@@ -121,7 +123,7 @@ def run(browser):
     page.wait_for_selector('#view-receive:not([hidden])')
     page.wait_for_timeout(300)
     pl = demo_payload(page)
-    ok(pl.get('call') == '테스트님' and pl.get('to') == '테스트', '?demo= payload carries call=테스트님: ' + str(pl.get('call')))
+    ok(pl.get('call') == '테스트님' and pl.get('to') == '테스트' and '테스트' not in page.url, '?preview= session payload carries call=테스트님 (URL 에 없음): ' + str(pl.get('call')))
     ok(page.locator('#env-to').inner_text().strip() == '테스트님', 'envelope TO shows 테스트님: ' + page.locator('#env-to').inner_text())
     ok(page.locator('#env-demo-chip').is_visible(), 'demo chip visible')
     page.screenshot(path=OUT + '/390-demo-envelope.png')
@@ -134,7 +136,7 @@ def run(browser):
     ok('테스트님' in page.title(), 'document.title keeps 테스트님: ' + page.title())
     page.screenshot(path=OUT + '/390-demo-celebrate.png')
 
-    # 새로고침(= ?demo= 링크 재진입)에서도 호칭 유지
+    # 새로고침(= ?preview= 재진입)에서도 호칭 유지
     url = page.url
     page.goto(url)
     page.wait_for_selector('#view-receive:not([hidden])')
@@ -212,7 +214,7 @@ def run(browser):
     ok('인기 스탠다드' not in hint and '추천: 사연 3줄 + 2안 비교' in hint, 'modal hint: ' + hint)
     ok(page.locator('#pay-sticky-steps').inner_text().strip() == '1. 주문 정보 확인 → 2. 같은 옵션으로 결제 → 3. 톡톡으로 주문 메모 보내기', 'sticky steps text: ' + page.locator('#pay-sticky-steps').inner_text())
     ok('다음 단계' in page.locator('#pay-intake-note').inner_text() and '접수됩니다' in page.locator('#pay-intake-note').inner_text(), 'intake note visible')
-    ok(page.locator('.demo-url-note').count() >= 1 and '미리보기 주소에는 입력한 이름·호칭·사연·보내는 사람 같은 카드 내용이 인코딩되어 담겨요' in page.locator('#modal-upgrade .demo-url-note').inner_text(), '?demo= notice in modal')
+    ok(page.locator('.demo-url-note').count() >= 1 and '내 기기 미리보기(주소에 이름·사연 없음)' in page.locator('#modal-upgrade .demo-url-note').inner_text(), '?preview= notice in modal')
     page.click('#modal-upgrade .modal-close')
     page.wait_for_timeout(150)
 
@@ -290,7 +292,7 @@ def run(browser):
     page.goto(BASE + '#create')
     page.wait_for_timeout(400)
     note_demo = page.locator('#demo-panel .demo-url-note').inner_text()
-    ok('미리보기 주소에는 입력한 이름·호칭·사연·보내는 사람 같은 카드 내용이 인코딩되어 담겨요' in note_demo and '민감한 정보는 입력하지 말고 주소는 공유하지 마세요' in note_demo, 'demo url notice (create): ' + note_demo)
+    ok('내 기기 미리보기(주소에 이름·사연 없음)' in note_demo and '실제 선물 공유 링크' in note_demo and '암호화 아님' in note_demo, 'preview notice (create): ' + note_demo)
     # 제작 화면 무료/유료 strip
     strip = page.locator('.create-mode-strip').inner_text()
     ok('무료 카드 만들기' in strip and '샘플 곡으로 카드 체험' in strip and '맞춤 생일 노래 주문 · 2,900원부터' in strip, 'create mode strip: ' + strip.replace('\n', ' / '))
@@ -300,13 +302,13 @@ def run(browser):
     page.wait_for_selector('#modal-legal:not([hidden])')
     page.wait_for_timeout(200)
     priv = page.locator('#legal-privacy').inner_text()
-    ok('?demo=' in priv and '민감한 정보는 입력하지 말고' in priv and '암호화가 아니라' in priv, 'privacy policy mentions ?demo= encoding')
+    ok('?preview=' in priv and '?demo=' in priv and '세션 저장소에만' in priv and '암호화가 아니므로' in priv, 'privacy policy mentions ?preview= session storage and legacy ?demo=')
     page.click('#modal-legal .modal-close')
     page.wait_for_timeout(150)
     # FAQ 문구
     faq = page.locator('#faq').text_content()
     ok('취향 재생성 3회' in faq and '1회 무료로' in faq, 'FAQ clarifies regen 3 vs defect 1')
-    ok(page.locator('.foot-privacy').inner_text().find('?demo=') != -1, 'footer mentions ?demo=')
+    ok('미리보기(?preview=)는 주소에 이름·사연 없이 무작위 코드만' in page.locator('.foot-privacy').inner_text(), 'footer mentions ?preview=')
     # JSON-LD FAQPage = visible FAQ (Q3)
     ld = page.evaluate("Array.from(document.querySelectorAll('script[type=\"application/ld+json\"]')).map(s=>s.textContent).join(' ')")
     ok('취향 재생성 3회' in ld, 'FAQ JSON-LD updated in sync')

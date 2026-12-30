@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""생일부르밍 v1.1.7 정적 UX·개인정보 점검 (브라우저 없이 · 무료 · GitHub Actions self-check 단계).
+"""생일부르밍 v1.1.8 정적 UX·개인정보 점검 (브라우저 없이 · 무료 · GitHub Actions self-check 단계).
 
 검사 항목
   1. 메타: referrer no-referrer · viewport · CSP
-  2. 미리보기(?demo=) 개인정보 최소화 고지(제작 화면·모달·푸터·개인정보 처리방침) + 확인 대화상자 존재
+  2. 내 기기 미리보기(?preview=) 개인정보 최소화 고지(제작 화면·모달·푸터·개인정보 처리방침) + 확인 대화상자·세션 저장 코드
+  2b. 펼친 화면 2열 레이아웃 · 고정 헤더 높이 · scroll-margin-top 규칙(정적)
   3. privacy.html 이 앱 안 개인정보 처리방침(#legal-privacy) 문구와 100% 같은지
   4. 대비 4.5:1: 밝은 배경의 옅은 회색 글씨 색이 남아 있지 않은지 · 히어로 그라데이션 글씨 대비
   5. 44px 터치 영역 규칙(진행바·호칭 칩·템플릿 칩·뒤로가기 등) · :focus-visible 규칙
@@ -41,18 +42,34 @@ check('<meta name="referrer" content="no-referrer">' in index, 'index.html: refe
 check('name="viewport"' in index and 'http-equiv="Content-Security-Policy"' in index, 'index.html: viewport · CSP 메타')
 check('<meta name="referrer" content="no-referrer">' in privacy, 'privacy.html: referrer no-referrer 메타')
 
-# 2. ?demo= 개인정보 최소화 고지 · 확인 대화상자
+# 2. 내 기기 미리보기(?preview=) 개인정보 최소화 고지 · 확인 대화상자 · 저장 코드
 notes = re.findall(r'class="hint demo-url-note"[^>]*>(.*?)</p>', index, re.S)
-check(len(notes) == 2 and all('사진·생일(월·일)은 주소에 담지 않고' in n and '암호화 아님' in n for n in notes),
-      'index.html: 미리보기 주소 고지 2곳(제작·결제 모달) — 사진·생일 제외·암호화 아님 안내', f'{len(notes)}곳')
-check('사진·생일(월·일)은 주소에 담지 않고' in index[index.find('class="foot-privacy"'):index.find('class="foot-privacy"') + 600],
+check(len(notes) == 2 and all('내 기기 미리보기(주소에 이름·사연 없음)' in n and '실제 선물 공유 링크' in n and '?preview=' in n and '암호화 아님' in n for n in notes),
+      'index.html: 미리보기 고지 2곳(제작·결제 모달) — 내 기기 미리보기와 실제 선물 공유 링크 구분·암호화 아님 안내', f'{len(notes)}곳')
+foot_at = index.find('class="foot-privacy"')
+check('미리보기(?preview=)는 주소에 이름·사연 없이 무작위 코드만' in index[foot_at:foot_at + 1000],
       'index.html: 푸터 개인정보 안내가 미리보기 주소 최소화와 일치')
 check('id="modal-demo-consent"' in index and 'id="btn-demo-consent-go"' in index and 'id="btn-demo-consent-cancel"' in index,
-      'index.html: 미리보기 전 확인 대화상자(modal-demo-consent) 존재')
+      'index.html: 미리보기 전 안내 대화상자(modal-demo-consent) 존재')
+check('이 기기에서 미리보기를 열까요?' in index and '세션에만' in index, 'index.html: 미리보기 안내 대화상자 문구(?preview=·세션 보관)')
 pm = re.search(r'<article class="legal-body" id="legal-privacy"[^>]*>(.*?)</article>', index, re.S)
 pbody = pm.group(1).strip() if pm else ''
-check('세션 저장소에만' in pbody and '확인을 받습니다' in pbody, 'index.html: 개인정보 처리방침 ?demo= 문단이 최소화·확인 절차와 일치')
+check('세션 저장소에만' in pbody and '확인을 받습니다' in pbody and '?preview=' in pbody and '?demo=' in pbody,
+      'index.html: 개인정보 처리방침 미리보기 문단이 ?preview= 보관·확인 절차·예전 ?demo= 안내와 일치')
 check('2026년 12월 31일' in pbody, 'index.html: 개인정보 처리방침 변경일(2026-12-31) 기록')
+check('function storePreview(payload)' in js and "location.pathname + '?preview=' + previewId" in js and "q.get('preview')" in js,
+      'app.js: 미리보기 내용은 세션 저장소에만 저장하고 주소에는 무작위 코드(?preview=)만')
+check("mode: 'preview_missing'" in js and "const demo = q.get('demo')" in js, 'app.js: 저장 없는 미리보기 안내 + 예전 ?demo= 링크 호환 유지')
+
+# 2b. 펼친 화면 2열 · 고정 헤더 · 스크롤 여백 (정적)
+check('--sb-topbar-h:66px' in css and '--sb-sticky-h:calc(var(--sb-topbar-h) + var(--sb-tabs-h))' in css and '.main-tabs{top:var(--sb-topbar-h);background:#fffaf5}' in css,
+      'style.css: 고정 상단바 높이·탭 sticky 위치·불투명 배경')
+check('@media (min-width:840px) and (min-height:600px)' in css and 'body[data-tab="create"] .create-grid{display:grid' in css,
+      'style.css: 펼친 화면(≥840px) 카드 미리보기+입력 2열')
+check('body[data-tab="create"] .create-side{position:sticky' in css, 'style.css: 2열 미리보기 sticky')
+check('scroll-margin-top:calc(var(--sb-sticky-h) + 12px)' in css, 'style.css: 고정 헤더 아래 숨지 않게 scroll-margin-top')
+check('#view-create{padding-bottom:calc(128px + env(safe-area-inset-bottom))}' in css, 'style.css: 하단 고정 CTA 여유 패딩')
+check('class="create-grid"' in index and 'class="create-side"' in index and 'class="create-fields"' in index, 'index.html: 2열 래퍼(create-grid/create-side/create-fields)')
 
 # 3. privacy.html == 앱 안 개인정보 처리방침 (문구 100% 동일)
 def norm(s):
@@ -61,7 +78,7 @@ def norm(s):
 if privacy:
     pp = re.search(r'<article class="legal-body" id="legal-privacy"[^>]*>(.*?)</article>', privacy, re.S)
     check(bool(pp) and norm(pp.group(1)) == norm(pbody), 'privacy.html: 앱 안 개인정보 처리방침과 문구 100% 일치')
-    check('style.css?v=33' in privacy and 'no-referrer' in privacy, 'privacy.html: 스타일 버전·referrer 설정')
+    check('style.css?v=34' in privacy and 'no-referrer' in privacy, 'privacy.html: 스타일 버전·referrer 설정')
 else:
     check(False, 'privacy.html 존재')
 
@@ -100,12 +117,12 @@ check("' + payload.from + '에게" not in js and "' + payload.to + '에게" not 
 # 7. 성능 · 버전
 check('vendor/kakao-2.8.5.min.js' not in index, 'index.html: 카카오 SDK 를 첫 화면에서 바로 받지 않음(지연 로드)')
 check("s.src = 'vendor/kakao-2.8.5.min.js'" in js and 'ensureKakaoSdk' in js, 'app.js: 카카오 SDK 지연 로더(ensureKakaoSdk)')
-check('app.js?v=44' in index and 'style.css?v=33' in index and 'vocative.js?v=17' in index, 'index.html: 캐시 버스터 v1.1.7 (app 44·style 33·vocative 17)')
-check('생일부르밍 v1.1.7' in index, 'index.html: 푸터 버전 v1.1.7')
-check('<script src="vocative.js?v=17" defer></script>' in index and '<script src="app.js?v=44" defer></script>' in index, 'index.html: 스크립트 defer')
+check('app.js?v=45' in index and 'style.css?v=34' in index and 'vocative.js?v=17' in index, 'index.html: 캐시 버스터 v1.1.8 (app 45·style 34·vocative 17)')
+check('생일부르밍 v1.1.8' in index, 'index.html: 푸터 버전 v1.1.8')
+check('<script src="vocative.js?v=17" defer></script>' in index and '<script src="app.js?v=45" defer></script>' in index, 'index.html: 스크립트 defer')
 
 fails = [r for r in rows if r[0] == 'FAIL']
-lines = ['## 정적 UX·개인정보 점검 · 생일부르밍 v1.1.7', '',
+lines = ['## 정적 UX·개인정보 점검 · 생일부르밍 v1.1.8', '',
          f'- 통과 **{len(rows) - len(fails)}** · 실패 **{len(fails)}**', '']
 lines += [f'- {"❌" if lv == "FAIL" else "✅"} {label}' + (f' — {detail}' if detail else '') for lv, label, detail in rows]
 report = '\n'.join(lines)

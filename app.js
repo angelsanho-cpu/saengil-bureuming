@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════
-   생일부르밍 v1.1.5 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
+   생일부르밍 v1.1.8 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
    v1.1.5: 이름·사연 가드레일(띄어쓰기로 쪼갠 욕설 · 이모지/특수문자 이름 자동 제거 · 자음만 이름 차단 · 영어 닉네임 한글 발음 안내 ·
            붙여넣은 노래 가사(절·후렴 표시)·링크 차단) · 핵심 FAQ 6문항 아코디언 + FAQPage JSON-LD
    v1.1.4: 결제 전 주문번호·트래커 숨김(메모 복사 뒤 표시) · 환불/수정 문구 통일(제작 시작=가사 확인 요청 시점 · 하자 3개월 ·
@@ -15,7 +15,7 @@
    - 유료 티어 : 라이트 2,900원 / 스탠다드 4,900원 ⭐추천 / 프리미엄 9,900원
                  + 1년 보관 연장 +2,900원 체크박스(프리미엄은 영구 보관 기본 포함)
                  → 스마트스토어 결제 연결 모달(SMARTSTORE_PRODUCT_URL 하나로 관리)
-   - 받는 사람 모드 : ?card=… / ?demo=… / ?to=… 로 진입 → 1탭 봉투 열기 → 무료 감상 + "나도 만들어 보내기"
+   - 받는 사람 모드 : ?c=… / ?card=… / ?preview=… / ?demo=…(구) / ?to=… 로 진입 → 1탭 봉투 열기 → 무료 감상 + "나도 만들어 보내기"
    - 오디오 : 샘플 곡 MP3 4종(50초 3곡 + 헬륨가스 18초 미리듣기)을 자연스럽게 재생 (이름 클립 합성 없음)
               구버전(v0.1~v0.3) 링크의 템플릿 곡 2종은 호환용으로만 유지
               (MP3 로드 실패 시 Web Audio API '생일 축하' 멜로디 폴백)
@@ -1061,22 +1061,10 @@
     if (payload.d) o.d = payload.d;
     return b64urlEncode(JSON.stringify(o));
   }
-  /* v1.1.7: 미리보기(?demo=) 주소 최소화 — 사진·생일(월·일)은 주소에 담지 않고 이 브라우저의 세션 저장소에만 잠시 둔다.
-     주소에는 카드 글(이름·호칭·보내는 사람·사연·곡·테마·스티커·날짜)만 담는다. 예전 ?demo= 링크(사진·생일 포함)는 그대로 열린다. */
-  function encodeDemoCard(payload) {
-    const o = { v: 1, id: payload.id, to: payload.to, from: payload.from, msg: payload.msg, song: payload.song, theme: payload.theme };
-    if (payload.call) o.call = payload.call;
-    if (payload.tag) o.tag = payload.tag;
-    if (payload.d) o.d = payload.d;
-    return b64urlEncode(JSON.stringify(o));
-  }
+  /* v1.1.7: 예전 미리보기(?demo=) 링크 호환 — v1.1.7 이 만든 ?demo= 링크는 사진·생일(월·일)을 주소가 아니라
+     이 브라우저의 세션 저장소(sb_demo_local_<id>)에 두었으므로, 열 때 그 값을 다시 합친다.
+     v1.1.8 부터 새 미리보기는 ?preview=<무작위 코드> 로 열고, 내용은 모두 세션 저장소(sb_preview_<코드>)에만 둔다. */
   function demoLocalKey(id) { return 'sb_demo_local_' + id; }
-  function saveDemoLocal(payload) {
-    if (!payload || !payload.id) return;
-    const extra = { birth: payload.birth || '', photo: payload.photo || '', photoStyle: payload.photoStyle || '' };
-    if (!extra.birth && !extra.photo) { try { sessionStorage.removeItem(demoLocalKey(payload.id)); } catch (e) {} return; }
-    store.sessSet(demoLocalKey(payload.id), JSON.stringify(extra));
-  }
   function mergeDemoLocal(p) {
     if (!p || !p.id) return p;
     let extra = null;
@@ -1088,6 +1076,58 @@
       p.photoStyle = PHOTO_STYLES.indexOf(extra.photoStyle) !== -1 ? extra.photoStyle : 'polaroid';
     }
     return p;
+  }
+
+  /* v1.1.8: 내 기기 미리보기 — 주소에는 무작위 짧은 코드만(?preview=xxxxxxxxxx) 담고,
+     입력한 내용(이름·호칭·보내는 사람·사연·사진·생일·설정)은 이 브라우저의 세션 저장소에만 잠시 둔다.
+     탭을 닫으면 사라지고, 다른 기기에서는 같은 주소를 열어도 미리보기가 보이지 않는다.
+     예전 ?demo= 링크(내용이 주소에 인코딩된 것)는 그대로 열린다. */
+  const PREVIEW_PREFIX = 'sb_preview_';
+  const PREVIEW_INDEX = 'sb_preview_index';
+  const PREVIEW_ID_RE = /^[a-z0-9]{8,12}$/;
+  const previewMem = {}; // sessionStorage 를 쓸 수 없을 때를 위한 이번 페이지 한정 보관
+  function newPreviewId() {
+    let id = '';
+    try {
+      const a = new Uint8Array(8);
+      (window.crypto || window.msCrypto).getRandomValues(a);
+      id = Array.from(a, (b) => (b % 36).toString(36)).join('').slice(0, 10);
+    } catch (e) { id = ''; }
+    if (!PREVIEW_ID_RE.test(id)) {
+      id = '';
+      while (id.length < 10) id += Math.random().toString(36).slice(2);
+      id = id.replace(/[^a-z0-9]/g, '').slice(0, 10);
+    }
+    return id;
+  }
+  function storePreview(payload) {
+    const id = newPreviewId();
+    const raw = JSON.stringify(payload);
+    previewMem[id] = raw;
+    store.sessSet(PREVIEW_PREFIX + id, raw);
+    try {
+      let ids = JSON.parse(store.sess(PREVIEW_INDEX) || '[]');
+      if (!Array.isArray(ids)) ids = [];
+      ids = ids.filter((x) => typeof x === 'string' && x !== id);
+      ids.push(id);
+      while (ids.length > 5) { // 최근 5개만 남긴다
+        const old = ids.shift();
+        delete previewMem[old];
+        try { sessionStorage.removeItem(PREVIEW_PREFIX + old); } catch (e) {}
+      }
+      store.sessSet(PREVIEW_INDEX, JSON.stringify(ids));
+    } catch (e) {}
+    return id;
+  }
+  function readPreview(id) {
+    if (!PREVIEW_ID_RE.test(String(id || ''))) return null;
+    const raw = previewMem[id] || store.sess(PREVIEW_PREFIX + id);
+    if (!raw) return null;
+    try {
+      const p = JSON.parse(raw);
+      if (!p || !p.to) return null;
+      return normalizePayload(p);
+    } catch (e) { return null; }
   }
 
   /* ── 짧은 링크 서버 (?c=8자) — 실패하면 기존 ?card= 링크를 그대로 씀 ── */
@@ -2652,7 +2692,7 @@
     const payload = normalizePayload({
       id: 'demo' + (S.cardId || ''),
       to: usePreset ? preset.to : (S.to.trim() || preset.to),
-      // v1.1.6: 고른 호칭(S.call)을 미리보기와 ?demo= 주소에 그대로 넘긴다 ("테스트님" → "테스트야"로 바뀌던 버그)
+      // v1.1.6: 고른 호칭(S.call)을 미리보기 payload 에 그대로 넘긴다 ("테스트님" → "테스트야"로 바뀌던 버그)
       call: usePreset ? '' : demoCall,
       from: usePreset ? preset.from : (S.from.trim() || preset.from),
       msg: demoMsg,
@@ -2665,9 +2705,9 @@
       d: S.date || todayYMD()
     });
     closeModal();
-    // v1.1.7: 사진·생일(월·일)은 URL 이 아니라 이 브라우저 세션에만 보관 → 주소에 개인 정보 최소화
-    saveDemoLocal(payload);
-    try { history.pushState({ demo: 1 }, '', location.pathname + '?demo=' + encodeDemoCard(payload)); } catch (e) {}
+    // v1.1.8: 미리보기 내용은 주소가 아니라 이 브라우저 세션 저장소에만 보관하고, 주소에는 무작위 코드만 남긴다
+    const previewId = storePreview(payload);
+    try { history.pushState({ demo: 1 }, '', location.pathname + '?preview=' + previewId); } catch (e) {}
     enterReceive(payload, { demo: true });
   }
   /* v1.1.7: 미리보기 주소에 입력한 이름·사연이 담기기 전에 한 번 더 확인한다 */
@@ -5041,6 +5081,13 @@
   function parseEntry() {
     readRef();
     const q = new URLSearchParams(location.search);
+    // v1.1.8: 내 기기 미리보기 — 주소의 무작위 코드로 이 브라우저 세션 저장소에서만 내용을 찾는다
+    const preview = q.get('preview');
+    if (preview) {
+      const pp = readPreview(preview);
+      if (pp) return { mode: 'receive', payload: pp, demo: true };
+      return { mode: 'preview_missing' };
+    }
     const demo = q.get('demo');
     if (demo) {
       try {
@@ -5149,6 +5196,13 @@
     if (entry.mode === 'broken') {
       enterCreate(null, '');
       showCardError(entry.reason);
+      return;
+    }
+    if (entry.mode === 'preview_missing') {
+      // 다른 기기·다른 탭에서 열었거나 탭을 닫아 저장된 미리보기가 없어진 경우 — 카드 내용은 아무것도 보여 주지 않는다
+      try { history.replaceState(null, '', location.pathname + '#create'); } catch (e) {}
+      enterCreate(null, '');
+      showToast('이 미리보기는 만든 브라우저에서만 볼 수 있어요. [샘플 곡으로 카드 미리보기]를 다시 눌러 주세요.', 4200);
       return;
     }
     if (entry.mode === 'receive') enterReceive(entry.payload, { demo: !!entry.demo });

@@ -2001,3 +2001,37 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .cel-ai-note,.kick-hint,.msg-from{opacity:1}
 .cel-era,.time-label{opacity:.94}
 .lyric-prev,.lyric-next{opacity:.84}
+
+/* ══════════════════════════════════════════════════════════
+   v1.1.8 · 내 기기 미리보기(?preview=) · 펼친 화면 2열 · 고정 헤더/하단 바 겹침 정리
+   ══════════════════════════════════════════════════════════ */
+/* 고정 헤더(상단바 66px + 탭 58px) 실제 높이 — sticky 위치와 스크롤 여백을 한 값으로 맞춘다 */
+:root{--sb-topbar-h:66px;--sb-tabs-h:58px;--sb-sticky-h:calc(var(--sb-topbar-h) + var(--sb-tabs-h))}
+/* 1) 상단바는 불투명하게 — 반투명 그라데이션 아래로 내용이 비쳐 겹쳐 보이던 문제 제거 */
+.topbar{background:#fff7ef;box-shadow:0 1px 0 rgba(243,221,210,.85)}
+/* 2) 탭 바는 상단바 바로 아래(top:66px)에 붙고 배경을 불투명하게 */
+.main-tabs{top:var(--sb-topbar-h);background:#fffaf5}
+/* 3) 스크롤·포커스로 이동한 요소가 고정 헤더 아래에 숨지 않게 */
+#view-create .panel,#view-create .stage,#view-create .sec-title,#view-create .field,
+#view-create input,#view-create select,#view-create textarea,#view-create .reward-box,
+#view-create .upgrade-soft,#view-create .create-mode-strip,#view-create .main-tabs{scroll-margin-top:calc(var(--sb-sticky-h) + 12px)}
+/* 4) 하단 고정 CTA 가 마지막 안내·푸터를 가리지 않게 여유 패딩 */
+#view-create{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
+/* 5) 왼쪽 미리보기 / 오른쪽 입력 폼을 감싸는 래퍼 — 좁은 화면에서는 그냥 1열 블록 */
+.create-grid,.create-side,.create-fields{min-width:0}
+
+/* 펼친 화면(Fold 7 펼침 ≈875px 포함) — 미리보기는 왼쪽에 붙어 따라오고 입력은 오른쪽에서 이어 본다 */
+@media (min-width:840px) and (min-height:600px){
+  body[data-tab="create"] .topbar{max-width:1064px;padding-left:28px;padding-right:28px}
+  body[data-tab="create"] .create-main{max-width:1064px;padding-left:28px;padding-right:28px}
+  body[data-tab="create"] .main-tabs{max-width:620px;margin-left:auto;margin-right:auto}
+  body[data-tab="create"] .recent-card{max-width:620px;margin-left:auto;margin-right:auto}
+  body[data-tab="create"] .hero h1{font-size:32px}
+  body[data-tab="create"] .hero-split{grid-template-columns:1fr 1fr}
+  body[data-tab="create"] .create-mode-strip{flex-direction:row}
+  body[data-tab="create"] .create-mode-strip>*{flex:1 1 0;width:auto}
+  body[data-tab="create"] .create-grid{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1fr);gap:22px;align-items:start}
+  body[data-tab="create"] .create-side{position:sticky;top:calc(var(--sb-sticky-h) + 12px)}
+  body[data-tab="create"] .create-side .gift-card{min-height:300px}
+  body[data-tab="create"] .faq-panel,body[data-tab="create"] .footer{max-width:760px;margin-left:auto;margin-right:auto}
+}
