@@ -90,7 +90,7 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
   ok(cands.includes('서준아') && cands.includes('서준이') && cands.includes('준아') && cands.includes('서준님'), 'call candidates from name');
   ok((await page.locator('#gc-title').innerText()).includes('서준아'), 'default preview title 서준아');
   await page.click('#call-chips .call-chip[data-call="서준님"]');
-  ok((await page.locator('#gc-title').innerText()) === '생일 축하해, 서준님!', 'picked call in preview: ' + await page.locator('#gc-title').innerText());
+  ok((await page.locator('#gc-title').innerText()) === '서준님, 생일 축하해요!', 'picked call in preview: ' + await page.locator('#gc-title').innerText());
   ok((await page.locator('#hint-call').innerText()).includes('서준님'), 'call hint updated');
   // 직접 입력
   await page.click('#call-chips [data-call-custom]');
@@ -129,7 +129,7 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
   // ── 3) 분위기 선택 · 미리듣기 ──
   await page.fill('#in-to', '김영희');
   await page.click('#call-chips .call-chip[data-call="영희님"]');
-  ok((await page.locator('#gc-title').innerText()) === '생일 축하해, 영희님!', 'picked 영희님 call');
+  ok((await page.locator('#gc-title').innerText()) === '영희님, 생일 축하해요!', 'picked 영희님 call');
   await page.fill('#in-msg', '첫 줄이야\n둘째 줄');
   await page.click('#mood-list [data-mood-play="kpop"]');
   await page.waitForTimeout(700);

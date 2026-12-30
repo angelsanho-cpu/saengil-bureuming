@@ -39,6 +39,9 @@
   const V = window.Vocative;
   function callName(name) { return V.callName(name); }
   function josaIga(name) { return V.josaIga(name); }
+  // v1.1.7: 존칭 문장·조사 일관성 — 판별은 vocative.js 한 곳에서 (테스트님가 → 테스트님이, 테스트님, 생일 축하해요!)
+  function dative(name) { return V.dative(name); }
+  function isPoliteCall(call) { return V.isPoliteCall(call); }
 
   function fmtTime(sec) {
     sec = Math.max(0, Math.floor(sec || 0));
@@ -454,13 +457,8 @@
     if (s !== '엄마' && s.length >= 2 && /[아야]$/.test(s) && /[\uAC00-\uD7A3]/.test(s.charAt(s.length - 2))) return s;
     return s + '에게';
   }
-  // 존댓말을 쓰는 호칭인지 (…님·…씨, 엄마·아빠·선생님 등)
-  function isPoliteCall(call) {
-    var c = String(call || '').trim();
-    if (!c) return false;
-    if (/(님|씨)$/.test(c)) return true;
-    return /^(엄마|아빠|어머니|아버지|할머니|할아버지|외할머니|외할아버지|이모|고모|삼촌|외삼촌|숙모|이모부|고모부|부모님|선생님|교수님|원장님|사장님|부장님|팀장님|과장님|대리님|목사님|약사님|형님|누님|선배님)$/.test(c);
-  }
+  // 존댓말을 쓰는 호칭인지 — 판별 규칙은 vocative.js(v1.1.7)에 두어 단위 테스트로 함께 검사한다 (이 이름은 위임하는 별칭)
+  // (…님·…씨, 엄마·아빠·선생님 등 → 카드 제목·사연 템플릿·포춘 문장이 존댓말로 바뀐다)
   // 「어떻게 불러드릴까요?」 원탭 선택지 — 이름에서 뽑은 3~4개 (+ 직접 입력은 UI에서)
   function callCandidates(name) {
     name = clean(name).trim();
@@ -596,6 +594,21 @@
       '건강하고 마음 편한 날이 오래오래 이어지길.',
       '예상 못 한 곳에서 달콤한 선물이 도착해요.',
       '네가 빛나면 주변까지 환해져. 마음껏 빛나자!'
+    ],
+    // v1.1.7: 존칭 호칭(…님·엄마 등)일 때 같은 순서의 존댓말 문장 — 본문에 '너·네'가 남지 않게 한다
+    messagesPolite: [
+      '올해는 웃는 날이 더 많은 해가 될 거예요.',
+      '작은 시작 하나가 큰 설렘으로 돌아와요.',
+      '기다리던 좋은 소식이 먼저 닿을 거예요.',
+      '천천히 가도 괜찮아요. 지금 속도가 제일 예뻐요.',
+      '오늘 심은 다정함이 올해 꽃으로 돌아와요.',
+      '망설였던 그 한 걸음이 올해의 하이라이트가 돼요.',
+      '곁엔 늘 아껴 주는 사람들이 있어요.',
+      '올해는 작년보다 한 뼘 더 반짝일 거예요.',
+      '행운은 웃을 때마다 슬쩍 따라붙어요.',
+      '건강하고 마음 편한 날이 오래오래 이어지길.',
+      '예상 못 한 곳에서 달콤한 선물이 도착해요.',
+      '빛나면 주변까지 환해져요. 마음껏 빛나요!'
     ]
   };
   function seedRng(str) {
@@ -614,12 +627,14 @@
     const seed = 'saengil-bureuming-fortune|' + String(payload.to || '') + '|' + String(payload.birth || '');
     const rnd = seedRng(seed);
     const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+    const call = String(payload.call || '').trim() || callName(String(payload.to || '').trim());
+    const msgs = isPoliteCall(call) ? FORTUNE.messagesPolite : FORTUNE.messages;
     return {
       keyword: pick(FORTUNE.keywords),
       color: pick(FORTUNE.colors),
       item: pick(FORTUNE.items),
       number: 1 + Math.floor(rnd() * 99),
-      message: pick(FORTUNE.messages)
+      message: pick(msgs)
     };
   }
 
@@ -1045,6 +1060,34 @@
     if (payload.tag) o.tag = payload.tag;
     if (payload.d) o.d = payload.d;
     return b64urlEncode(JSON.stringify(o));
+  }
+  /* v1.1.7: 미리보기(?demo=) 주소 최소화 — 사진·생일(월·일)은 주소에 담지 않고 이 브라우저의 세션 저장소에만 잠시 둔다.
+     주소에는 카드 글(이름·호칭·보내는 사람·사연·곡·테마·스티커·날짜)만 담는다. 예전 ?demo= 링크(사진·생일 포함)는 그대로 열린다. */
+  function encodeDemoCard(payload) {
+    const o = { v: 1, id: payload.id, to: payload.to, from: payload.from, msg: payload.msg, song: payload.song, theme: payload.theme };
+    if (payload.call) o.call = payload.call;
+    if (payload.tag) o.tag = payload.tag;
+    if (payload.d) o.d = payload.d;
+    return b64urlEncode(JSON.stringify(o));
+  }
+  function demoLocalKey(id) { return 'sb_demo_local_' + id; }
+  function saveDemoLocal(payload) {
+    if (!payload || !payload.id) return;
+    const extra = { birth: payload.birth || '', photo: payload.photo || '', photoStyle: payload.photoStyle || '' };
+    if (!extra.birth && !extra.photo) { try { sessionStorage.removeItem(demoLocalKey(payload.id)); } catch (e) {} return; }
+    store.sessSet(demoLocalKey(payload.id), JSON.stringify(extra));
+  }
+  function mergeDemoLocal(p) {
+    if (!p || !p.id) return p;
+    let extra = null;
+    try { const raw = store.sess(demoLocalKey(p.id)); if (raw) extra = JSON.parse(raw); } catch (e) { extra = null; }
+    if (!extra || typeof extra !== 'object') return p;
+    if (!p.birth && extra.birth) p.birth = normalizeBirth(extra.birth);
+    if (!p.photo && typeof extra.photo === 'string' && /^data:image\/(webp|jpeg|jpg|png);base64,/.test(extra.photo) && extra.photo.length <= 9000) {
+      p.photo = extra.photo;
+      p.photoStyle = PHOTO_STYLES.indexOf(extra.photoStyle) !== -1 ? extra.photoStyle : 'polaroid';
+    }
+    return p;
   }
 
   /* ── 짧은 링크 서버 (?c=8자) — 실패하면 기존 ?card= 링크를 그대로 씀 ── */
@@ -1770,8 +1813,8 @@
     });
     const hint = $('mood-hint');
     if (hint) hint.textContent = S.mood && MOODS[S.mood]
-      ? '🎚️ ‘' + MOODS[S.mood].name + '’ 분위기로 주문해요. 다시 누르면 해제돼요.'
-      : '고르지 않으면 기본 분위기로 만들어 드려요. 고른 분위기는 주문 메모에 적혀요.';
+      ? '🎚️ ‘' + MOODS[S.mood].name + '’ 분위기로 주문해요. 무료 카드에는 쓰이지 않아요. 다시 누르면 해제돼요.'
+      : '유료 AI 맞춤곡 주문에만 반영돼요. 무료 카드에는 쓰이지 않아요. 고르지 않으면 기본 분위기로 만들어 드려요.';
   }
 
   function renderPreviewCard() {
@@ -1779,11 +1822,11 @@
     const name = S.to.trim();
     const call = spokenTo();
     gcTo.textContent = name || '받는 사람';
-    gcTitle.textContent = name ? ('생일 축하해, ' + call + '!') : '생일 축하해!';
+    gcTitle.textContent = name ? V.greetingPreview(call) : '생일 축하해!';
     gcMsg.textContent = S.msg.trim() || '사연이 여기에 담겨요';
     gcMsg.classList.toggle('is-empty', !S.msg.trim());
     gcFrom.textContent = S.from.trim() ? ('— ' + S.from.trim() + josaIga(S.from.trim())) : '— 보내는 사람';
-    gcNote.textContent = '🎵 ' + SONGS[S.song].name + (S.mood && MOODS[S.mood] ? ' · ' + MOODS[S.mood].name : '');
+    gcNote.textContent = '🎵 ' + SONGS[S.song].name + (S.mood && MOODS[S.mood] ? ' · ' + MOODS[S.mood].name + ' (유료 주문 반영)' : '');
     // v0.4.1: 무료 샘플 곡 가사에는 입력한 이름이 들어가지 않으므로 '불러드려요'라고 쓰지 않는다
     // v1.1.5: 발음 가드레일 — 이모지를 뺐거나, 자음만 있거나, 영어·숫자 이름이면 안내를 바꾼다
     const adv = nameAdvice(name);
@@ -1796,7 +1839,7 @@
         : adv === 'latin'
           ? '🔤 영어·숫자 이름은 AI가 영어식으로 읽을 수 있어요. 맞춤곡은 주문 메모에 한글 발음도 적어 주세요 (예: Jenny → 제니).'
           : name
-            ? '카드에는 “' + call + '”가 크게 들어가요. 가사 속 이름까지 부르는 노래는 유료 맞춤곡이에요.'
+            ? '카드에는 “' + call + '”' + josaIga(call) + ' 크게 들어가요. 가사 속 이름까지 부르는 노래는 유료 맞춤곡이에요.'
             : '카드에는 이름이 크게, 유료 맞춤곡에는 가사 속 이름까지 들어가요.';
     msgCount.textContent = String(S.msg.length);
     if (msgLines) msgLines.textContent = String(S.msg ? S.msg.split('\n').length : 0);
@@ -2072,7 +2115,8 @@
 
     linkOut.value = S.link;
     btnOpenLink.href = S.link;
-    shareLede.textContent = payload.to + '에게 보낼 선물 링크가 준비됐어요. 카톡으로 보내면 받는 사람이 한 번 탭하는 순간 노래와 케이크가 터져요.';
+    if (KAKAO_SHARE_ON) { try { ensureKakaoSdk(); } catch (e) {} }
+    shareLede.textContent = payload.to + dative(payload.to) + ' 보낼 선물 링크가 준비됐어요. 카톡으로 보내면 받는 사람이 한 번 탭하는 순간 노래와 케이크가 터져요.';
     sharePanel.hidden = false;
     // 링크 길이 가드 — 사진이 들어가도 무리 없도록
     if (S.link.length > MAX_LINK_LEN) {
@@ -2178,7 +2222,7 @@
     if (!box) return;
     const r = readRecentCard();
     if (!r) { box.hidden = true; return; }
-    if (who) who.textContent = (r.to || '받는 사람') + '에게 보낸 카드' + (r.from ? ' · from. ' + r.from : '');
+    if (who) who.textContent = (r.to || '받는 사람') + dative(r.to || '') + ' 보낸 카드' + (r.from ? ' · from. ' + r.from : '');
     const open = $('btn-recent-open');
     if (open) open.href = r.link;
     box.hidden = false;
@@ -2204,7 +2248,7 @@
       S.created = true; S.lastKey = contentKey();
       loadEdits();
       linkOut.value = S.link; btnOpenLink.href = S.link;
-      shareLede.textContent = S.to + '에게 보낼 선물 링크예요. (최근 만든 카드를 다시 불러왔어요)';
+      shareLede.textContent = S.to + dative(S.to) + ' 보낼 선물 링크예요. (최근 만든 카드를 다시 불러왔어요)';
       sharePanel.hidden = false;
       linkGuard.hidden = true;
       renderEditUi(false);
@@ -2303,6 +2347,29 @@
   const KAKAO_JS_KEY = 'a7218c1dcd1e7d0b5e7a6804530d6847';
   // 카카오 개발자 콘솔 JavaScript SDK 도메인에 https://angelsanho-cpu.github.io 등록 확인(12/23) → 켬
   const KAKAO_SHARE_ON = true;
+  // v1.1.7: 카카오 SDK(약 88KB)는 첫 화면에서 바로 받지 않고, 카드를 만들기 시작하거나 공유를 누를 때만 불러온다
+  let kakaoSdkPromise = null;
+  function ensureKakaoSdk(timeoutMs) {
+    if (!KAKAO_SHARE_ON) return Promise.resolve(null);
+    if (window.Kakao && typeof window.Kakao.init === 'function') return Promise.resolve(window.Kakao);
+    if (!kakaoSdkPromise) {
+      kakaoSdkPromise = new Promise(function (resolve) {
+        let done = false;
+        function finish() { if (done) return; done = true; resolve(window.Kakao && typeof window.Kakao.init === 'function' ? window.Kakao : null); }
+        try {
+          const s = document.createElement('script');
+          s.src = 'vendor/kakao-2.8.5.min.js';
+          s.async = true;
+          s.onload = finish;
+          s.onerror = function () { kakaoSdkPromise = null; finish(); };
+          document.head.appendChild(s);
+        } catch (e) { kakaoSdkPromise = null; finish(); }
+        setTimeout(finish, 2500);
+      });
+    }
+    if (!timeoutMs) return kakaoSdkPromise;
+    return Promise.race([kakaoSdkPromise, new Promise(function (r) { setTimeout(function () { r(window.Kakao && typeof window.Kakao.init === 'function' ? window.Kakao : null); }, timeoutMs); })]);
+  }
   function kakaoReady() {
     if (!KAKAO_SHARE_ON) return null;
     const K = window.Kakao;
@@ -2321,8 +2388,8 @@
     return {
       objectType: 'feed',
       content: {
-        title: '🎂 ' + nm + '에게 생일 노래 카드가 도착했어요',
-        description: sender ? (sender + '님이 보냈어요 · 탭하면 생일 노래가 시작돼요') : '한 번 탭하면 생일 노래가 시작돼요 🎵',
+        title: '🎂 ' + nm + dative(nm) + ' 생일 노래 카드가 도착했어요',
+        description: sender ? ((/(님|씨)$/.test(sender) ? sender : sender + '님') + '이 보냈어요 · 탭하면 생일 노래가 시작돼요') : '한 번 탭하면 생일 노래가 시작돼요 🎵',
         imageUrl: page.replace(/[^/]*$/, '') + 'og.png',
         imageWidth: 1200, imageHeight: 630,
         link: { mobileWebUrl: link, webUrl: link }
@@ -2338,7 +2405,8 @@
     if (S.shortPending) {
       try { await Promise.race([S.shortPending, new Promise((r) => setTimeout(r, 4000))]); } catch (e) {}
     }
-    const K = kakaoReady();
+    const K0 = kakaoReady();
+    const K = K0 || (await ensureKakaoSdk(1800), kakaoReady());
     if (!K) { doShare(); return; }
     try {
       K.Share.sendDefault(kakaoShareContent(S.to, S.from, S.link));
@@ -2355,7 +2423,7 @@
       createOrUpdateCard({ silent: true });
     }
     const to = S.to.trim();
-    const title = spokenTo() + ' 생일 축하해! 🎂';
+    const title = V.greetingShare(spokenTo());
     const text = oneLine(S.msg) || '한 번 탭하면 생일 노래가 시작돼요 🎵';
     // 짧은 링크가 만들어지는 중이면 최대 4초 기다렸다가 공유
     if (S.shortPending) {
@@ -2495,7 +2563,12 @@
   }
   function setBackgroundInert(activeModal) {
     Array.from(document.body.children).forEach(function (el) {
-      if (el === activeModal || el.id === 'toast' || el.tagName === 'SCRIPT') return;
+      if (el === activeModal) {
+        // v1.1.7: 안내 대화상자가 결제 모달 위에 겹쳤다 닫힐 때, 아래 모달의 inert 를 반드시 풀어 준다
+        if (el.dataset.v112Inert === '1') { el.removeAttribute('inert'); delete el.dataset.v112Inert; }
+        return;
+      }
+      if (el.id === 'toast' || el.tagName === 'SCRIPT') return;
       if (activeModal) {
         if (!el.hasAttribute('inert')) { el.setAttribute('inert', ''); el.dataset.v112Inert = '1'; }
       } else if (el.dataset.v112Inert === '1') {
@@ -2572,13 +2645,17 @@
     // 샘플 카드의 ‘이 곡으로 카드 보기’는 그 곡에 맞는 예시 카드로 꽉 채우고,
     // 만들기 화면의 ‘샘플 곡으로 카드 미리보기’는 내가 적은 값(있으면)과 고른 테마를 이어 쓴다.
     const usePreset = !!opts.fromSample;
+    const demoCall = (!usePreset && S.to.trim()) ? (S.call.trim() || callName(S.to.trim())) : '';
+    // v1.1.7: 사연을 비워 둔 미리보기 — 호칭이 존칭이면 본문 기본 한 줄도 존댓말로 (본문에 '너'가 남지 않게)
+    const demoMsg = usePreset ? preset.msg
+      : (S.msg.trim() || (demoCall && isPoliteCall(demoCall) ? V.defaultMessage(demoCall) : preset.msg));
     const payload = normalizePayload({
       id: 'demo' + (S.cardId || ''),
       to: usePreset ? preset.to : (S.to.trim() || preset.to),
       // v1.1.6: 고른 호칭(S.call)을 미리보기와 ?demo= 주소에 그대로 넘긴다 ("테스트님" → "테스트야"로 바뀌던 버그)
-      call: (!usePreset && S.to.trim()) ? S.call : '',
+      call: usePreset ? '' : demoCall,
       from: usePreset ? preset.from : (S.from.trim() || preset.from),
-      msg: usePreset ? preset.msg : (S.msg.trim() || preset.msg),
+      msg: demoMsg,
       song: sid,
       theme: usePreset ? preset.theme : S.theme,
       birth: usePreset ? '' : S.birth,
@@ -2588,8 +2665,49 @@
       d: S.date || todayYMD()
     });
     closeModal();
-    try { history.pushState({ demo: 1 }, '', location.pathname + '?demo=' + encodeCard(payload)); } catch (e) {}
+    // v1.1.7: 사진·생일(월·일)은 URL 이 아니라 이 브라우저 세션에만 보관 → 주소에 개인 정보 최소화
+    saveDemoLocal(payload);
+    try { history.pushState({ demo: 1 }, '', location.pathname + '?demo=' + encodeDemoCard(payload)); } catch (e) {}
     enterReceive(payload, { demo: true });
+  }
+  /* v1.1.7: 미리보기 주소에 입력한 이름·사연이 담기기 전에 한 번 더 확인한다 */
+  let pendingDemo = null;
+  function demoHasPersonal() {
+    return !!(S.to.trim() || S.msg.trim() || S.from.trim() || S.birth || S.photo);
+  }
+  function requestDemoCard(sampleId, opts) {
+    opts = opts || {};
+    if (opts.fromSample || !demoHasPersonal()) { openDemoCard(sampleId, opts); return; }
+    pendingDemo = { sampleId: sampleId, opts: opts };
+    const what = $('demo-consent-what');
+    if (what) {
+      const bits = [];
+      if (S.to.trim()) bits.push('받는 분 이름 ‘' + S.to.trim() + '’');
+      if (S.msg.trim()) bits.push('사연');
+      if (S.from.trim()) bits.push('보내는 사람 ‘' + S.from.trim() + '’');
+      if (S.birth) bits.push('생일(월·일)');
+      if (S.photo) bits.push('사진');
+      what.textContent = bits.join(' · ');
+    }
+    const mc = $('modal-demo-consent');
+    if (mc) { mc.hidden = false; document.body.style.overflow = 'hidden'; openDialog(mc); }
+  }
+  function closeDemoConsent() {
+    const mc = $('modal-demo-consent');
+    if (!mc || mc.hidden) return;
+    mc.hidden = true;
+    if (!modalUpgrade || modalUpgrade.hidden) document.body.style.overflow = '';
+    closeDialog(mc);
+  }
+  function confirmDemoCard() {
+    const p = pendingDemo;
+    pendingDemo = null;
+    closeDemoConsent();
+    if (p) openDemoCard(p.sampleId, p.opts);
+  }
+  function cancelDemoCard() {
+    pendingDemo = null;
+    closeDemoConsent();
   }
   /* ══════════════════════════════════════════════════════════════════
      v0.7.0 · 이용약관 · 개인정보 처리방침 · 제공·환불 안내 모달
@@ -3144,8 +3262,17 @@
       });
     }
     $('btn-open-upgrade').addEventListener('click', () => openModal(DEFAULT_PAY_TIER));
-    if (btnDemoCard) btnDemoCard.addEventListener('click', () => openDemoCard(S.song));
-    if (btnDemoModal) btnDemoModal.addEventListener('click', () => openDemoCard(S.song));
+    if (btnDemoCard) btnDemoCard.addEventListener('click', () => requestDemoCard(S.song));
+    if (btnDemoModal) btnDemoModal.addEventListener('click', () => requestDemoCard(S.song));
+    const demoConsentModal = $('modal-demo-consent');
+    if (demoConsentModal) {
+      demoConsentModal.addEventListener('click', (e) => {
+        if (e.target.closest('[data-close]') || e.target === demoConsentModal) cancelDemoCard();
+      });
+      const demoGo = $('btn-demo-consent-go'), demoCancel = $('btn-demo-consent-cancel');
+      if (demoGo) demoGo.addEventListener('click', confirmDemoCard);
+      if (demoCancel) demoCancel.addEventListener('click', cancelDemoCard);
+    }
     modalUpgrade.addEventListener('click', (e) => {
       if (e.target.closest('[data-close]') || e.target === modalUpgrade) closeModal();
     });
@@ -3167,7 +3294,11 @@
       });
     }
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !modalUpgrade.hidden) closeModal();
+      if (e.key === 'Escape' && !modalUpgrade.hidden) {
+        const dc = $('modal-demo-consent');
+        if (dc && !dc.hidden) { cancelDemoCard(); return; }
+        closeModal();
+      }
     });
   }
 
@@ -3502,7 +3633,7 @@
     if (MODE !== 'receive' || !R) return;
     syncReceivePlayerUi();
     const call = R.call;
-    lyricCur.innerHTML = '생일 축하해, <span class="nm">' + esc(call) + '</span>! 🎉';
+    lyricCur.innerHTML = (isPoliteCall(call) ? '생일 축하해요, <span class="nm">' : '생일 축하해, <span class="nm">') + esc(call) + '</span>! 🎉';
     lyricPrev.textContent = '';
     lyricNext.textContent = '';
     Confetti.burst(110);
@@ -3672,7 +3803,7 @@
     if (btnFortuneReply) {
       const refQ = receiveRefQuery();
       if (p.from) {
-        btnFortuneReply.textContent = '💌 ' + p.from + '에게 답장하기';
+        btnFortuneReply.textContent = '💌 ' + p.from + dative(p.from) + ' 답장하기';
         btnFortuneReply.href = './?song=' + encodeURIComponent(p.song) + '&prefill=' + encodeURIComponent(p.from) + refQ + '#create';
       } else {
         btnFortuneReply.textContent = '🎂 나도 만들어 보내기';
@@ -3803,8 +3934,8 @@
     stageCelebrate.classList.remove('badge-on');
 
     // 동적 메타 (OG 제목·설명)
-    document.title = R.call + ', 생일 축하해! 🎂';
-    setMeta('property', 'og:title', R.call + ', 생일 축하해! 🎂');
+    document.title = V.greetingTitle(R.call);
+    setMeta('property', 'og:title', V.greetingTitle(R.call));
     setMeta('property', 'og:description', payload.msg
       ? payload.msg + ' — 탭해서 생일 노래 듣기 🎵'
       : '한 번 탭하면 생일 노래와 케이크 카드가 열려요 🎵'); // v0.4.1: 무료 카드는 가사에 이름이 안 들어가므로 '이름을 불러주는' 표현 제거
@@ -3834,7 +3965,7 @@
     if (storyRowEnv) storyRowEnv.hidden = true;
 
     // 축하 화면
-    celTitle.innerHTML = esc(R.call) + ', <br>생일 축하해!';
+    celTitle.innerHTML = esc(R.call) + ', <br>' + (isPoliteCall(R.call) ? '생일 축하해요!' : '생일 축하해!');
     if (payload.msg) {
       celMsg.textContent = payload.msg;
       celFrom.textContent = payload.from ? '— ' + payload.from + josaIga(payload.from) : '';
@@ -3880,7 +4011,7 @@
     if (btnReply) {
       btnReply.hidden = !canReply;
       if (canReply) {
-        btnReply.textContent = '💌 ' + payload.from + '에게 답장';
+        btnReply.textContent = '💌 ' + payload.from + dative(payload.from) + ' 답장';
         btnReply.href = './?song=' + encodeURIComponent(payload.song) + '&prefill=' + encodeURIComponent(payload.from) + refQ + '#create';
       }
     }
@@ -3913,7 +4044,7 @@
     if (dl) {
       if (R.customSong && payload.tier === 'premium') {
         dl.href = R.customSong.src;
-        dl.setAttribute('download', String(payload.to || '생일').replace(/[\\/:*?"<>|]/g, '').slice(0, 12) + '에게_생일부르밍.mp3');
+        dl.setAttribute('download', String(payload.to || '생일').replace(/[\\/:*?"<>|]/g, '').slice(0, 12) + dative(payload.to || '') + '_생일부르밍.mp3');
         dl.hidden = false;
       } else {
         dl.removeAttribute('href'); dl.removeAttribute('download'); dl.hidden = true;
@@ -3942,11 +4073,11 @@
     if (reply) {
       reply.hidden = !canReply;
       if (canReply) {
-        reply.textContent = '💌 ' + payload.from + '에게 답장하기';
+        reply.textContent = '💌 ' + payload.from + dative(payload.from) + ' 답장하기';
         reply.href = './?song=' + encodeURIComponent(payload.song) + '&prefill=' + encodeURIComponent(payload.from) + refQ + '#create';
       } else { reply.removeAttribute('href'); }
     }
-    if (k) k.textContent = canReply ? ('🎁 ' + payload.from + '에게 답장하거나, 나도 만들어 보내 보세요') : '🎁 마음이 닿았다면, 이 카드처럼 나도 만들어 보내 보세요';
+    if (k) k.textContent = canReply ? ('🎁 ' + payload.from + dative(payload.from) + ' 답장하거나, 나도 만들어 보내 보세요') : '🎁 마음이 닿았다면, 이 카드처럼 나도 만들어 보내 보세요';
     if (exp) {
       const d = payload.expiresAt ? new Date(payload.expiresAt) : null;
       if (d && !isNaN(d.getTime()) && !isDemo) {
@@ -4139,7 +4270,7 @@
       try {
         const file = new window.File([blob], storyCardFileName(), { type: 'image/png' });
         if (navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: R.call + ' 생일 축하해!', text: '생일부르밍' });
+          await navigator.share({ files: [file], title: V.greetingShare(R.call), text: '생일부르밍' });
           return;
         }
       } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -4914,7 +5045,7 @@
     if (demo) {
       try {
         const p = JSON.parse(b64urlDecode(demo));
-        if (p && p.to) return { mode: 'receive', payload: normalizePayload(p), demo: true };
+        if (p && p.to) return { mode: 'receive', payload: mergeDemoLocal(normalizePayload(p)), demo: true };
       } catch (e) { /* 잘못된 데모 링크는 만들기 모드로 */ }
     }
     const c = q.get('c');

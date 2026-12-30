@@ -125,5 +125,50 @@
   // 이/가 조사 (보내는 사람 표기용): 수아 → 수아가 / 지훈 → 지훈이
   function josaIga(name) { return hasBatchim(name) ? '이' : '가'; }
 
-  return { resolveCallName: resolveCallName, callName: callName, possessive: possessive, hasBatchim: hasBatchim, josaIga: josaIga };
+  /* ───────────── v1.1.7: 존칭 문장·조사 일관성 ─────────────
+     닷뚜기 재검수 지적: '테스트님가', '테스트님, 생일 축하해!', 본문 '너' 가 남았던 것을 한 곳에서 정한다. */
+  const POLITE_TITLES = /^(?:엄마|아빠|어머니|아버지|할머니|할아버지|외할머니|외할아버지|이모|고모|삼촌|외삼촌|숙모|이모부|고모부|부모님|선생님|교수님|원장님|사장님|부장님|팀장님|과장님|대리님|목사님|약사님|형님|누님|선배님)$/;
+  // 존댓말을 쓰는 호칭인지 (…님·…씨, 엄마·아빠·선생님 등)
+  function isPoliteCall(call) {
+    const c = strip(call);
+    if (!c) return false;
+    if (/(님|씨)$/.test(c)) return true;
+    return POLITE_TITLES.test(c);
+  }
+  // '에게' 대신 '께'를 쓸 호칭인지 (테스트님 → 테스트님께 / 수아 → 수아에게)
+  function dative(call) {
+    const c = strip(call);
+    return /(님|씨)$/.test(c) ? '께' : '에게';
+  }
+  // 미리보기 카드 제목: 테스트야 → '생일 축하해, 테스트야!' / 테스트님 → '테스트님, 생일 축하해요!'
+  function greetingPreview(call) {
+    const c = strip(call);
+    return isPoliteCall(c) ? c + ', 생일 축하해요!' : '생일 축하해, ' + c + '!';
+  }
+  // 축하 화면·문서 제목: 테스트야 → '테스트야, 생일 축하해!' / 테스트님 → '테스트님, 생일 축하해요!'
+  function greetingLine(call) {
+    const c = strip(call);
+    return c + (isPoliteCall(c) ? ', 생일 축하해요!' : ', 생일 축하해!');
+  }
+  function greetingTitle(call) { return greetingLine(call) + ' 🎂'; }
+  function greetingShare(call) {
+    const c = strip(call);
+    return c + (isPoliteCall(c) ? ' 생일 축하해요! 🎂' : ' 생일 축하해! 🎂');
+  }
+  function greetingLyric(call) {
+    const c = strip(call);
+    return (isPoliteCall(c) ? '생일 축하해요, ' : '생일 축하해, ') + c + '! 🎉';
+  }
+  // 사연을 비워 둔 미리보기의 기본 한 줄 — 존칭이면 존댓말로
+  function defaultMessage(call) {
+    const c = strip(call) || '친구';
+    if (isPoliteCall(c)) return '오늘 하루는 ' + c + josaIga(c) + ' 제일 빛나는 날이에요! 🎂';
+    return '오늘 하루는 네가 제일 빛나는 날이야! 🎂';
+  }
+
+  return {
+    resolveCallName: resolveCallName, callName: callName, possessive: possessive, hasBatchim: hasBatchim, josaIga: josaIga,
+    isPoliteCall: isPoliteCall, dative: dative, greetingPreview: greetingPreview, greetingLine: greetingLine,
+    greetingTitle: greetingTitle, greetingShare: greetingShare, greetingLyric: greetingLyric, defaultMessage: defaultMessage
+  };
 });

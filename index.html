@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://mxeximgvzodeconahsyr.supabase.co; media-src 'self' data: blob: https://mxeximgvzodeconahsyr.supabase.co; font-src 'self'; connect-src 'self' https://mxeximgvzodeconahsyr.supabase.co https://kapi.kakao.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.kakao.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#c2184a">
 <meta name="description" content="이름과 사연을 넣으면 세상에 하나뿐인 생일 노래가 도착합니다. 완성곡 샘플과 헬륨가스 보컬을 로그인 없이 먼저 들어보고, 카톡 링크 한 번으로 열리는 생일 노래 카드 — 생일부르밍.">
 <title>생일부르밍 · AI 맞춤 생일 노래 카드</title>
@@ -29,7 +30,7 @@
 <link rel="sitemap" type="application/xml" href="sitemap.xml">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="style.css?v=33">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름과 사연을 넣으면 AI 맞춤 생일 노래와 케이크 카드가 카톡 링크로 도착하는 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"2900","priceCurrency":"KRW"}}</script>
 <!-- v1.1.5: 핵심 FAQ 6문항 (화면 #faq 아코디언과 같은 문구) -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"주문하면 얼마나 걸리나요?","acceptedAnswer":{"@type":"Answer","text":"스마트스토어 결제 뒤 24시간 안에 완성 링크를 보내 드려요. 가사 확인 답장이 늦어지면 그만큼 늦어질 수 있고, 주문이 몰릴 때는 예상 시간을 미리 알려 드려요."}},{"@type":"Question","name":"무료 카드와 유료 맞춤곡은 뭐가 다른가요?","acceptedAnswer":{"@type":"Answer","text":"무료 카드(0원)는 이름이 들어가지 않는 범용곡(기본·「친구야」 중 고르기)이고, 받는 분 이름과 사연은 카드 화면에만 들어가요. 유료 AI 맞춤곡(라이트 2,900원~)은 받는 분 이름과 사연이 노래 가사에 들어가요. 샘플과 맞춤곡은 모두 AI가 만든 노래예요."}},{"@type":"Question","name":"가사나 이름 발음이 마음에 안 들면 고칠 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 가사는 가사 확인 단계에서 무료로 2회까지 고칠 수 있어요. 완성곡에 이름 발음 오류나 가사 누락이 있으면 모든 유료 티어에서 곡 전체를 1회 무료로 다시 만들어 드려요. 프리미엄의 ‘취향 재생성 3회’는 마음에 드는 분위기로 다시 만드는 추가 제작이에요. 영어·숫자 닉네임은 주문 메모에 한글 발음(예: Jenny → 제니)을 함께 적어 주세요."}},{"@type":"Question","name":"취소나 환불은 언제까지 되나요?","acceptedAnswer":{"@type":"Answer","text":"제작 시작(가사 확인 요청 시점) 전에는 전액 환불해 드려요. 맞춤 제작 상품이라 제작 시작 뒤에는 단순 변심 환불이 어려워요. 하자(재생 불가·약속과 다른 결과)는 받은 날부터 3개월 안에 교환·환불해 드리고, 생성에 실패하면 100% 환불해 드려요."}},{"@type":"Question","name":"카카오톡으로 보내면 바로 들을 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 받은 링크를 누르면 바로 열리고, 봉투를 한 번 탭하면 노래가 시작돼요. 소리가 안 나면 아이폰은 무음 모드를 끄고, 안드로이드는 미디어 볼륨을 올려 주세요."}},{"@type":"Question","name":"만든 카드와 노래는 얼마나 보관되나요?","acceptedAnswer":{"@type":"Answer","text":"짧은 링크 카드는 기본 90일 보관되고, 1년 보관 연장(+2,900원)이나 프리미엄(영구 보관)을 고를 수 있어요. 받는 화면에 보관 만료일이 표시돼요. 맞춤곡 MP3 저장은 프리미엄에 포함돼요."}}]}</script>
@@ -69,7 +70,7 @@
       <p class="recent-card-who" id="recent-card-who"></p>
       <div class="recent-card-actions">
         <button class="btn recent-btn" id="btn-recent-copy" type="button">🔗 링크 복사</button>
-        <a class="btn recent-btn" id="btn-recent-open" href="./" target="_blank" rel="noopener">열어 보기</a>
+        <a class="btn recent-btn" id="btn-recent-open" href="./" target="_blank" rel="noopener noreferrer">열어 보기</a>
         <button class="btn recent-btn" id="btn-recent-edit" type="button">이어서 보기</button>
       </div>
     </div>
@@ -233,7 +234,7 @@
           <h2 class="gc-title" id="gc-title">생일 축하해!</h2>
           <p class="gc-msg" id="gc-msg">한 줄 사연이 여기에 담겨요</p>
         </div>
-        <div class="gc-photo" id="gc-photo" hidden><img id="gc-photo-img" alt="받는 분 사진 미리보기"></div>
+        <div class="gc-photo" id="gc-photo" hidden><img id="gc-photo-img" width="58" height="58" loading="lazy" decoding="async" alt="받는 분 사진 미리보기"></div>
         <div class="gc-foot">
           <span class="gc-from" id="gc-from">— 보내는 사람</span>
           <span class="gc-note" id="gc-note">🎵 따뜻한 어쿠스틱 팝</span>
@@ -262,7 +263,7 @@
         <label class="lbl">어떻게 불러드릴까요? <span class="opt">카드 제목 · 가사 호칭</span></label>
         <div class="call-chips" id="call-chips" role="radiogroup" aria-label="호칭 선택" hidden></div>
         <div class="call-custom" id="call-custom-wrap" hidden>
-          <input id="in-call" type="text" maxlength="12" placeholder="예: 준아, 서준님, 우리 아들" autocomplete="off">
+          <input id="in-call" type="text" maxlength="12" placeholder="예: 준아, 서준님, 우리 아들" aria-label="직접 입력할 호칭" autocomplete="off">
         </div>
         <p class="hint" id="hint-call">받는 사람 이름을 적으면 호칭을 골라 드려요. (예: 서준아 · 서준이 · 준아 · 서준님)</p>
       </div>
@@ -341,9 +342,9 @@
       <p class="hint song-hint">곡을 누르면 <b>선택만</b> 돼요. 들어 보려면 오른쪽 <b>▶</b>를 눌러 주세요. <br>이름이 들어간 샘플 3곡과 🎈헬륨가스는 위 <b>🎧 샘플 듣기</b> 탭에서 들어볼 수 있어요. <br>이름·사연을 넣은 맞춤곡은 <b>라이트(2,900원)부터</b> 유료로 만들어 드려요.</p>
     </section>
 
-    <!-- v1.1.0: 유료 AI 맞춤곡 분위기 선택 · 미리듣기 -->
-    <section class="panel mood-panel" id="mood-panel">
-      <h2 class="sec-title">🎚️ AI 맞춤곡 분위기 <span class="opt">선택 · 유료 주문에 반영</span></h2>
+    <!-- v1.1.7: 유료 전용 표시를 분명히 — 무료 카드 흐름에서 유료 옵션으로 오인하지 않게 한다 -->
+    <section class="panel mood-panel paid-only" id="mood-panel" aria-labelledby="mood-title">
+      <h2 class="sec-title" id="mood-title">🎚️ AI 맞춤곡 분위기 <span class="opt paid-only-badge">유료 전용 · 무료 카드에는 쓰이지 않아요</span></h2>
       <div class="mood-list" id="mood-list" role="radiogroup" aria-label="AI 맞춤곡 분위기">
         <div class="mood-row" data-mood="cafe">
           <button class="mood-opt" type="button" data-mood-pick="cafe" role="radio" aria-checked="false">
@@ -417,7 +418,7 @@
         </label>
       </div>
       <div class="photo-preview" id="photo-preview" hidden>
-        <img id="photo-thumb" alt="업로드한 사진 미리보기">
+        <img id="photo-thumb" width="72" height="72" loading="lazy" decoding="async" alt="업로드한 사진 미리보기">
         <div class="photo-meta"><b id="photo-info"></b><small>짧은 링크용으로 서버에 저장되고 90일 뒤 자동 삭제돼요</small></div>
         <button class="photo-remove" id="btn-photo-remove" type="button">사진 빼기</button>
       </div>
@@ -477,7 +478,7 @@
       <button class="btn btn-ghost" id="btn-share-other" type="button">📤 다른 앱으로 공유하기</button>
       <!-- v1.1.3: 복사→붙여넣기는 미리보기 제목이 기본값으로 보인다는 사실을 미리 알려 준다(P1-6 부분 완화) -->
       <p class="hint share-preview-hint" id="share-preview-hint">💡 링크를 <b>복사해 카톡에 그냥 붙여넣으면</b> 미리보기 제목은 <b>기본 제목(생일부르밍)</b>으로 보여요. 위 <b>[💬 카카오톡으로 보내기]</b>로 보내면 받는 분 이름이 제목에 떠요.</p>
-      <a class="btn btn-ghost" id="btn-open-link" href="#" target="_blank" rel="noopener">받는 사람 화면 미리보기 →</a>
+      <a class="btn btn-ghost" id="btn-open-link" href="#" target="_blank" rel="noopener noreferrer">받는 사람 화면 미리보기 →</a>
       <details class="kakao-manual" id="kakao-manual">
         <summary><span>💬 카톡으로 생일 당일 예약 전송하는 법 (30초 매뉴얼)</span><span class="kakao-manual-ico" aria-hidden="true">▾</span></summary>
         <ol class="kakao-manual-steps">
@@ -496,7 +497,7 @@
       <h2 class="sec-title">🎬 샘플 곡으로 카드 미리보기</h2>
       <p class="hint">봉투 열기 → 촛불 끄기 → 생일 포춘 → 축하 팡팡까지, 지금 고른 샘플 곡과 테마로 미리 체험해 보세요.</p>
       <!-- v1.1.6: ?demo= 주소에 입력 내용이 인코딩되는 구조 고지 -->
-      <p class="hint demo-url-note" role="note">⚠️ 미리보기 주소에 입력한 이름·메시지·생일 등이 포함될 수 있어요. 민감한 정보는 입력하지 말고 주소는 공유하지 마세요.</p>
+      <p class="hint demo-url-note" role="note">⚠️ 미리보기 주소에는 입력한 이름·호칭·사연·보내는 사람 같은 카드 내용이 인코딩되어 담겨요(암호화 아님 · 누구나 열어 볼 수 있음). 사진·생일(월·일)은 주소에 담지 않고 이 브라우저에만 잠시 보관해요. 민감한 정보는 입력하지 말고 주소는 공유하지 마세요.</p>
       <button class="btn btn-demo" id="btn-demo-card" type="button">🎬 샘플 곡으로 카드 미리보기</button>
     </section>
     </section>
@@ -533,9 +534,9 @@
     </section>
 
     <footer class="footer">
-      <p class="foot-ver">생일부르밍 v1.1.6</p>
+      <p class="foot-ver">생일부르밍 v1.1.7</p>
       <p class="foot-ai">🎵 노래와 가사는 <b>생성형 AI</b>로 만든 거예요. 지금은 샘플 곡으로 카드가 완성되고, 유료 AI 맞춤곡에서는 이름과 사연이 가사에 담겨요.</p>
-      <p class="foot-privacy">🔒 짧은 링크(?c=) 카드의 내용과 사진은 서버에 저장되고 기본 90일 뒤 지워져요. 예전 긴 링크(?card=)는 내용이 링크 주소 안에 들어 있어 서버에서 지울 수 없고, 링크를 가진 사람은 계속 열 수 있어요. 1년 보관 연장(+2,900원) 또는 프리미엄(영구 보관)을 고를 수 있어요. 미리보기(?demo=) 주소에는 입력한 이름·사연·생일 등이 들어갈 수 있으니 민감한 정보는 넣지 말고 주소를 공유하지 마세요.</p>
+      <p class="foot-privacy">🔒 짧은 링크(?c=) 카드의 내용과 사진은 서버에 저장되고 기본 90일 뒤 지워져요. 예전 긴 링크(?card=)는 내용이 링크 주소 안에 들어 있어 서버에서 지울 수 없고, 링크를 가진 사람은 계속 열 수 있어요. 1년 보관 연장(+2,900원) 또는 프리미엄(영구 보관)을 고를 수 있어요. 미리보기(?demo=) 주소에는 입력한 이름·호칭·사연 등이 인코딩되어 담기고(암호화 아님), 사진·생일(월·일)은 주소에 담지 않고 브라우저에만 잠시 보관돼요. 민감한 정보는 넣지 말고 주소를 공유하지 마세요.</p>
       <p class="foot-contact">고객센터 · <a href="mailto:angelsanho@gmail.com">angelsanho@gmail.com</a></p>
       <p class="foot-seller">판매자 정보는 스마트스토어 상품페이지를 참고해 주세요.</p>
       <nav class="foot-legal-links" aria-label="약관 및 정책">
@@ -608,7 +609,7 @@
       <div class="drift-photo" id="drift-photo" hidden>
         <div class="drift-photo-inner">
           <span class="film-holes top" aria-hidden="true"></span>
-          <img id="drift-photo-img" alt="드리프트 테마 생일 사진">
+          <img id="drift-photo-img" width="1080" height="1080" loading="lazy" decoding="async" alt="드리프트 테마 생일 사진">
           <span class="film-holes bottom" aria-hidden="true"></span>
         </div>
         <div class="drift-photo-cap" id="drift-photo-cap"></div>
@@ -796,7 +797,7 @@
         </div>
 
         <figure class="polaroid" id="cel-polaroid" hidden>
-          <div class="pola-img"><img id="cel-polaroid-img" alt="생일 사진"></div>
+          <div class="pola-img"><img id="cel-polaroid-img" width="1080" height="1080" loading="lazy" decoding="async" alt="생일 사진"></div>
           <figcaption>
             <span class="pola-name" id="cel-polaroid-name"></span>
             <span class="pola-date" id="cel-polaroid-date"></span>
@@ -809,7 +810,7 @@
         <figure class="filmbox" id="cel-filmbox" hidden>
           <div class="filmbox-inner">
             <span class="film-holes top" aria-hidden="true"></span>
-            <img id="cel-filmbox-img" alt="흑백 생일 사진">
+            <img id="cel-filmbox-img" width="1080" height="1080" loading="lazy" decoding="async" alt="흑백 생일 사진">
             <span class="film-holes bottom" aria-hidden="true"></span>
           </div>
           <figcaption id="cel-filmbox-cap"></figcaption>
@@ -1009,7 +1010,7 @@
     </div>
 
     <!-- v1.1.6: ?demo= 주소에 입력 내용이 인코딩되는 구조 고지 -->
-    <p class="hint demo-url-note" role="note">⚠️ 미리보기 주소에 입력한 이름·메시지·생일 등이 포함될 수 있어요. 민감한 정보는 입력하지 말고 주소는 공유하지 마세요.</p>
+    <p class="hint demo-url-note" role="note">⚠️ 미리보기 주소에는 입력한 이름·호칭·사연·보내는 사람 같은 카드 내용이 인코딩되어 담겨요(암호화 아님 · 누구나 열어 볼 수 있음). 사진·생일(월·일)은 주소에 담지 않고 이 브라우저에만 잠시 보관해요. 민감한 정보는 입력하지 말고 주소는 공유하지 마세요.</p>
     <button class="btn btn-demo-modal" id="btn-demo-modal" type="button">🎬 샘플 곡으로 카드 미리보기</button>
     <button class="btn btn-ghost" type="button" data-close="modal-upgrade">닫기</button>
     <!-- v0.9.0 · 하단 고정 메모·결제 바 -->
@@ -1019,9 +1020,26 @@
       <p class="pay-intake-note" id="pay-intake-note">다음 단계(주문 메모 복사·결제하기)에서 주문 제작에 필요한 입력 정보(받는 분 이름·호칭·생일·사연·보내는 사람·분위기·받을 이메일)가 접수됩니다.</p>
       <p class="pay-sticky-steps" id="pay-sticky-steps">1. 주문 정보 확인 → 2. 같은 옵션으로 결제 → 3. 톡톡으로 주문 메모 보내기</p>
       <button class="btn btn-order-memo" id="btn-order-memo" type="button" disabled>① 📋 주문 메모 복사</button>
-      <a class="btn btn-smartstore is-disabled" id="btn-smartstore" href="https://smartstore.naver.com/mingmiracleyaksa/products/13965916398" target="_blank" rel="noopener" aria-disabled="true">② 🛒 결제하기 →</a>
+      <a class="btn btn-smartstore is-disabled" id="btn-smartstore" href="https://smartstore.naver.com/mingmiracleyaksa/products/13965916398" target="_blank" rel="noopener noreferrer" aria-disabled="true">② 🛒 결제하기 →</a>
     </div>
     <p class="modal-fine" id="pay-fine">AI 맞춤곡은 생성형 AI가 가사와 보컬을 만들며, 이름 발음 오류·가사 누락이 있으면 완성곡을 1회 무료로 다시 만들어 드려요(가사 무료 수정 2회와는 다른 혜택이에요). 🎈 헬륨가스 버전은 라이트(2,900원)부터 모든 유료 티어에서 고를 수 있어요.</p>
+  </div>
+</div>
+
+<!-- v1.1.7: 미리보기(?demo=) 주소에 이름·사연이 담기기 전에 확인하는 대화상자 -->
+<div class="modal" id="modal-demo-consent" hidden>
+  <div class="modal-backdrop" data-close="modal-demo-consent"></div>
+  <div class="modal-sheet demo-consent-sheet" role="dialog" aria-modal="true" aria-labelledby="demo-consent-title" tabindex="-1">
+    <button class="modal-close" type="button" data-close="modal-demo-consent" aria-label="닫기">×</button>
+    <p class="modal-eyebrow">🎬 미리보기 주소 안내</p>
+    <h2 class="modal-title" id="demo-consent-title">미리보기 주소로 계속할까요?</h2>
+    <p class="demo-consent-what" id="demo-consent-what"></p>
+    <p class="modal-desc">미리보기 주소(?demo=)에는 위 내용이 인코딩되어 들어가요. 암호화가 아니라서 주소를 연 사람은 누구나 볼 수 있어요. 사진과 생일(월·일)은 주소에 담지 않고 이 브라우저에만 잠시 보관해요.</p>
+    <p class="modal-fine">민감한 정보는 넣지 말고, 미리보기 주소를 다른 사람에게 공유하지 마세요.</p>
+    <div class="demo-consent-actions">
+      <button class="btn btn-primary btn-lg" id="btn-demo-consent-go" type="button">계속 미리보기</button>
+      <button class="btn btn-ghost" id="btn-demo-consent-cancel" type="button">취소</button>
+    </div>
   </div>
 </div>
 
@@ -1127,8 +1145,8 @@
         <li>이메일: angelsanho@gmail.com</li>
       </ul>
       <p>짧은 링크(?c=)로 만든 카드는 서버에서 지울 수 있어 요청하시면 지체 없이 삭제합니다. 다만 예전 긴 링크(?card=) 방식으로 만든 카드는 카드 내용이 서버가 아니라 링크 주소 자체에 들어 있어 서버에서 지울 수 없고, 링크를 가진 사람은 계속 열 수 있습니다. 이 경우 브라우저 방문 기록과 보내신 메시지에서 링크를 지워 주세요.</p>
-      <p>미리보기(?demo=) 링크에는 미리보기 화면에 입력한 이름·사연·생일·보내는 사람 등이 링크 주소에 인코딩되어 들어갈 수 있습니다(암호화가 아니라 누구나 열어 볼 수 있는 형태입니다). 민감한 정보는 입력하지 말고, 미리보기 주소를 다른 사람에게 공유하지 마세요.</p>
-      <p class="legal-note">시행일: 2026년 12월 27일 · 변경 내용: 파기 절차·방법, 국외 이전(Supabase Inc. 미국 법인·서울 리전), 수집 거부 시 불이익, 안전성 확보 조치, 만 14세 미만 이용 기준, ?card= 구 링크 삭제 예외를 보완했습니다. (2026년 12월 30일 ?demo= 미리보기 주소 안내 추가)</p>
+      <p>미리보기(?demo=) 링크에는 미리보기 화면에 입력한 받는 사람 이름·호칭·보내는 사람·사연과 카드 설정(곡·테마·스티커·날짜)이 링크 주소에 인코딩되어 들어갑니다(암호화가 아니라 주소를 받은 사람은 누구나 열어 볼 수 있는 형태입니다). 사진과 생일(월·일)은 링크 주소에 담지 않고 그 브라우저의 세션 저장소에만 잠시 보관하며, 탭을 닫으면 지워집니다. 미리보기 주소를 만들기 전에 주소에 담길 내용을 안내하고 확인을 받습니다. 민감한 정보는 입력하지 말고, 미리보기 주소를 다른 사람에게 공유하지 마세요.</p>
+      <p class="legal-note">시행일: 2026년 12월 27일 · 변경 내용: 파기 절차·방법, 국외 이전(Supabase Inc. 미국 법인·서울 리전), 수집 거부 시 불이익, 안전성 확보 조치, 만 14세 미만 이용 기준, ?card= 구 링크 삭제 예외를 보완했습니다. (2026년 12월 30일 ?demo= 미리보기 주소 안내 추가 · 2026년 12월 31일 ?demo= 주소에서 사진·생일(월·일) 제외 및 미리보기 전 확인 절차 추가)</p>
     </article>
 
     <!-- 제공·환불 안내 (v1.1.4: 12/25 결정 문구 · 제17조 제2항 제5호·제6호 · 가사 수정 2회/재생성 1회 구분 · 판매자 정보) -->
@@ -1179,7 +1197,7 @@
 
 <!-- v0.9.0 · 사진 크게 보기 -->
 <div class="photo-lightbox" id="photo-lightbox" hidden role="dialog" aria-modal="true" aria-label="사진 크게 보기">
-  <img id="photo-lightbox-img" alt="생일 사진 크게 보기">
+  <img id="photo-lightbox-img" width="1080" height="1080" loading="lazy" decoding="async" alt="생일 사진 크게 보기">
   <button class="photo-lightbox-close" id="btn-photo-lightbox-close" type="button" aria-label="사진 닫기">×</button>
 </div>
 
@@ -1208,8 +1226,7 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="vocative.js?v=16"></script>
-<script src="vendor/kakao-2.8.5.min.js" async></script>
-<script src="app.js?v=43"></script>
+<script src="vocative.js?v=17" defer></script>
+<script src="app.js?v=44" defer></script>
 </body>
 </html>

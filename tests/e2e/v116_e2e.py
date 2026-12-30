@@ -75,6 +75,13 @@ def new_ctx(browser, w, h):
     return ctx, posts
 
 
+def open_demo(page, sel='#btn-demo-card'):
+    page.click(sel)
+    page.wait_for_timeout(300)
+    if page.locator('#modal-demo-consent').is_visible():
+        page.click('#btn-demo-consent-go')
+
+
 def demo_payload(page):
     q = page.evaluate("location.search")
     m = re.search(r'[?&]demo=([^&]+)', q)
@@ -93,9 +100,9 @@ def run(browser):
     page.wait_for_timeout(500)
 
     # 버전
-    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.6', 'footer v1.1.6')
-    ok('?v=43' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=43 cache bust')
-    ok('?v=32' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=32 cache bust')
+    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.7', 'footer v1.1.7')
+    ok('?v=44' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=44 cache bust')
+    ok('?v=33' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=33 cache bust')
 
     # ── P1 호칭: 테스트 + 테스트님 → 미리보기 → 샘플 미리보기 → 봉투 → 축하 → 트랙 ──
     page.fill('#in-to', '테스트')
@@ -103,14 +110,14 @@ def run(browser):
     chips = page.locator('#call-chips [data-call]').all_inner_texts()
     ok('테스트님' in chips and '테스트야' in chips, 'call chips include 테스트님/테스트야: ' + str(chips))
     page.click('#call-chips [data-call="테스트님"]')
-    ok(page.locator('#gc-title').inner_text().strip() == '생일 축하해, 테스트님!', 'preview shows 테스트님: ' + page.locator('#gc-title').inner_text())
+    ok(page.locator('#gc-title').inner_text().strip() == '테스트님, 생일 축하해요!', 'preview shows 테스트님: ' + page.locator('#gc-title').inner_text())
     page.fill('#in-from', '테스트님')
     ok(page.locator('#gc-from').inner_text().strip() == '— 테스트님이', 'sender josa 테스트님이 (not 테스트님가): ' + page.locator('#gc-from').inner_text())
     page.fill('#in-msg', '생일 진심으로 축하해!')
     page.fill('#in-from', '수아')
     ok(page.locator('#gc-from').inner_text().strip() == '— 수아가', 'sender josa 수아가')
 
-    page.click('#btn-demo-card')
+    open_demo(page)
     page.wait_for_selector('#view-receive:not([hidden])')
     page.wait_for_timeout(300)
     pl = demo_payload(page)
@@ -149,7 +156,7 @@ def run(browser):
     p2.fill('#in-to', '테스트')
     p2.wait_for_timeout(150)
     ok(p2.locator('#gc-title').inner_text().strip() == '생일 축하해, 테스트야!', 'default call preview 테스트야')
-    p2.click('#btn-demo-card')
+    open_demo(p2)
     p2.wait_for_selector('#view-receive:not([hidden])')
     p2.wait_for_timeout(200)
     p2.click('#btn-open')
@@ -173,7 +180,7 @@ def run(browser):
         p3.wait_for_timeout(150)
         if chip:
             p3.click('#call-chips [data-call="%s"]' % chip)
-        p3.click('#btn-demo-card')
+        open_demo(p3)
         p3.wait_for_selector('#view-receive:not([hidden])')
         p3.wait_for_timeout(200)
         p3.click('#btn-open')
@@ -205,7 +212,7 @@ def run(browser):
     ok('인기 스탠다드' not in hint and '추천: 사연 3줄 + 2안 비교' in hint, 'modal hint: ' + hint)
     ok(page.locator('#pay-sticky-steps').inner_text().strip() == '1. 주문 정보 확인 → 2. 같은 옵션으로 결제 → 3. 톡톡으로 주문 메모 보내기', 'sticky steps text: ' + page.locator('#pay-sticky-steps').inner_text())
     ok('다음 단계' in page.locator('#pay-intake-note').inner_text() and '접수됩니다' in page.locator('#pay-intake-note').inner_text(), 'intake note visible')
-    ok(page.locator('.demo-url-note').count() >= 1 and '미리보기 주소에 입력한 이름·메시지·생일 등이 포함될 수 있어요' in page.locator('#modal-upgrade .demo-url-note').inner_text(), '?demo= notice in modal')
+    ok(page.locator('.demo-url-note').count() >= 1 and '미리보기 주소에는 입력한 이름·호칭·사연·보내는 사람 같은 카드 내용이 인코딩되어 담겨요' in page.locator('#modal-upgrade .demo-url-note').inner_text(), '?demo= notice in modal')
     page.click('#modal-upgrade .modal-close')
     page.wait_for_timeout(150)
 
@@ -283,7 +290,7 @@ def run(browser):
     page.goto(BASE + '#create')
     page.wait_for_timeout(400)
     note_demo = page.locator('#demo-panel .demo-url-note').inner_text()
-    ok('미리보기 주소에 입력한 이름·메시지·생일 등이 포함될 수 있어요' in note_demo and '민감한 정보는 입력하지 말고 주소는 공유하지 마세요' in note_demo, 'demo url notice (create): ' + note_demo)
+    ok('미리보기 주소에는 입력한 이름·호칭·사연·보내는 사람 같은 카드 내용이 인코딩되어 담겨요' in note_demo and '민감한 정보는 입력하지 말고 주소는 공유하지 마세요' in note_demo, 'demo url notice (create): ' + note_demo)
     # 제작 화면 무료/유료 strip
     strip = page.locator('.create-mode-strip').inner_text()
     ok('무료 카드 만들기' in strip and '샘플 곡으로 카드 체험' in strip and '맞춤 생일 노래 주문 · 2,900원부터' in strip, 'create mode strip: ' + strip.replace('\n', ' / '))
@@ -338,7 +345,7 @@ def run(browser):
     pg.wait_for_timeout(150)
     pg.click('#call-chips [data-call="테스트님"]')
     pg.screenshot(path=OUT + '/1280-create-preview.png')
-    pg.click('#btn-demo-card')
+    open_demo(pg)
     pg.wait_for_selector('#view-receive:not([hidden])')
     pg.wait_for_timeout(300)
     pg.screenshot(path=OUT + '/1280-demo-envelope.png')
