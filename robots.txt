@@ -3,5 +3,6 @@ Allow: /
 Disallow: /*?c=
 Disallow: /*?card=
 Disallow: /*?demo=
+Disallow: /*?preview=
 
 Sitemap: https://angelsanho-cpu.github.io/saengil-bureuming/sitemap.xml
