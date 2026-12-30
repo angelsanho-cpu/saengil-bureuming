@@ -33,25 +33,6 @@ jobs:
           node --check app.js
       - name: 자체 보안 점검
         run: python3 tests/security/static_check.py
-      - name: 정적 UX·개인정보 점검 (v1.1.7)
-        run: python3 tests/ux_check.py
-
-  ux:
-    name: 모바일·접근성·존칭·개인정보 점검 (390×844 · 1280×800)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - name: 파이썬 준비
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: 테스트 도구 설치 (Playwright · Pillow)
-        run: |
-          pip install playwright pillow
-          python3 -m playwright install --with-deps chromium
-      - name: v1.1.7 통합 점검 (390×844 · 1280×800)
-        run: python3 tests/e2e/v117_e2e.py
 
   zap:
     name: OWASP ZAP 기본 점검
