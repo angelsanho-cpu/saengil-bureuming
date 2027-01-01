@@ -9,6 +9,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem('sb_create_ui', 'detail'); } catch (e) {} }); // v1.1.9: 기존 흐름은 상세 옵션 모드로 검증
   let posts = 0;
   await ctx.route('**/functions/v1/cards**', (route) => {
     if (route.request().method() === 'POST') { posts++; return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ id: 'Gd' + posts + 'xxxxx'.slice(0, 6 - String(posts).length), deleteToken: 'tok' }) }); }

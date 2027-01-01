@@ -17,6 +17,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem('sb_create_ui', 'detail'); } catch (e) {} }); // v1.1.9: 기존 흐름은 상세 옵션 모드로 검증
   const cards = {}; const intake = [];
   await ctx.route('**/functions/v1/cards**', async (route) => {
     const req = route.request(); const url = new URL(req.url()); const m = req.method(); const c = url.searchParams.get('c');

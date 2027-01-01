@@ -2035,3 +2035,19 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   body[data-tab="create"] .create-side .gift-card{min-height:300px}
   body[data-tab="create"] .faq-panel,body[data-tab="create"] .footer{max-width:760px;margin-left:auto;margin-right:auto}
 }
+
+/* ══════════════════════════════════════════════════════════
+   v1.1.9 · 1분 간편 모드(이름+사연) · 상세 옵션 접기 · 입력 초안 복원
+   ══════════════════════════════════════════════════════════ */
+.create-ui-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.ui-switch-btn{min-height:46px;padding:0 10px;border-radius:14px;border:1.5px solid #f0d9c8;background:#fffaf6;color:#5a3a30;font-size:14px;font-weight:800;letter-spacing:-.01em}
+.ui-switch-btn.is-on{background:#2a1512;border-color:#2a1512;color:#fff}
+.quick-panel{background:#fff;border:1.5px solid #f3c4cf}
+.quick-lede{margin:0 0 12px;word-break:keep-all}
+.quick-actions{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.quick-preview-btn{width:100%;height:54px;border-radius:16px;font-size:16.5px}
+.quick-actions .quick-detail-btn{width:100%;margin-top:0}
+.quick-foot{display:flex;justify-content:center;margin-top:6px}
+.quick-clear-btn{min-height:44px;padding:0 10px;background:transparent;border:0;color:#6b514a;font-size:13.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.quick-note{margin-top:8px;word-break:keep-all}
+#view-create .create-ui-switch,#view-create .detail-options,#view-create .quick-actions{scroll-margin-top:calc(var(--sb-sticky-h) + 12px)}

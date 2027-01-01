@@ -1,5 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════
-   생일부르밍 v1.1.8 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
+   생일부르밍 v1.1.9 · app.js — B안(샘플 미리듣기 + 유료 AI 맞춤곡 전용)
+   v1.1.9: 입력 초안 복원(미리보기·뒤로가기·새로고침 뒤에도 이름·사연·보내는이 등 유지, 세션 저장소) · 답장 링크 ?reply=무작위 코드
+           (주소에서 발신인 이름 제거) · 1분 간편 모드(이름+사연) 기본 + 상세 옵션 접기 · 환불·하자 문구 내부 표현 통일
    v1.1.5: 이름·사연 가드레일(띄어쓰기로 쪼갠 욕설 · 이모지/특수문자 이름 자동 제거 · 자음만 이름 차단 · 영어 닉네임 한글 발음 안내 ·
            붙여넣은 노래 가사(절·후렴 표시)·링크 차단) · 핵심 FAQ 6문항 아코디언 + FAQPage JSON-LD
    v1.1.4: 결제 전 주문번호·트래커 숨김(메모 복사 뒤 표시) · 환불/수정 문구 통일(제작 시작=가사 확인 요청 시점 · 하자 3개월 ·
@@ -1206,6 +1208,136 @@
   let previewState = 'idle'; // idle | playing | paused | ended
 
   /* ══════════════════════════════════════════════════════════════════
+     v1.1.9 · 입력 초안 복원 · 답장 링크 비식별 · 1분 간편 모드
+     ══════════════════════════════════════════════════════════════════ */
+  const DRAFT_KEY = 'sb_draft_v1';
+  const CREATE_UI_KEY = 'sb_create_ui';
+  const REPLY_PREFIX = 'sb_reply_';
+  const REPLY_INDEX = 'sb_reply_index';
+  const REPLY_ID_RE = /^[a-z0-9]{8,12}$/;
+  const replyMem = {}; // sessionStorage 를 쓸 수 없을 때를 위한 이번 페이지 한정 보관
+  let draftHydrated = false; // 이번 페이지에서 초안을 한 번 불러왔는지
+  let createUiMode = 'simple'; // simple(기본) | detail
+
+  // 카드 만들기 입력값만 처음 상태로 되돌린다 (초안 비우기·답장 새로 시작)
+  function resetCardFields() {
+    S.to = ''; S.from = ''; S.call = ''; S.mood = ''; S.msg = '';
+    S.song = DEFAULT_SONG; S.theme = 'ruby'; S.birth = ''; S.photo = ''; S.photoHQ = '';
+    S.photoStyle = 'polaroid'; S.tag = ''; S.date = ''; S.photoBusy = false;
+    S.cardId = null; S.created = false; S.lastKey = ''; S.remaining = 2; S.shared = false;
+    S.link = ''; S.short = null; S.shortPending = null; S.keepServerPhoto = false; S.nameStripped = 0;
+    if (sharePanel) sharePanel.hidden = true;
+    if (linkOut) linkOut.value = '';
+    if (linkGuard) linkGuard.hidden = true;
+  }
+  function draftSnapshot() {
+    return {
+      v: 1, to: S.to, from: S.from, call: S.call, mood: S.mood, msg: S.msg,
+      song: S.song, theme: S.theme, birth: S.birth, tag: S.tag,
+      photoStyle: S.photoStyle,
+      photo: (S.photo && S.photo.length <= MAX_PHOTO_DATAURL + 600) ? S.photo : '',
+      savedAt: Date.now()
+    };
+  }
+  // 초안은 주소가 아니라 이 브라우저 세션에만 잠시 둔다 (탭을 닫으면 지워짐)
+  function saveDraft() {
+    try { store.sessSet(DRAFT_KEY, JSON.stringify(draftSnapshot())); } catch (e) {}
+  }
+  function readDraft() {
+    try {
+      const raw = store.sess(DRAFT_KEY);
+      if (!raw) return null;
+      const d = JSON.parse(raw);
+      return (d && typeof d === 'object') ? d : null;
+    } catch (e) { return null; }
+  }
+  function applyDraft(d) {
+    if (!d) return false;
+    S.to = cleanNameChars(clean(d.to)).slice(0, 12);
+    S.from = cleanNameChars(clean(d.from)).slice(0, 12);
+    S.call = cleanNameChars(clean(d.call)).trim().slice(0, 16);
+    S.mood = MOOD_IDS.indexOf(d.mood) !== -1 ? d.mood : '';
+    S.msg = cleanMsg(d.msg || '');
+    if (d.song && SONGS[d.song]) S.song = freeSongFor(d.song);
+    if (THEME_IDS.indexOf(d.theme) !== -1) S.theme = d.theme;
+    S.birth = normalizeBirth(d.birth);
+    S.tag = PARTY_TAGS.indexOf(d.tag) !== -1 ? d.tag : '';
+    S.photoStyle = PHOTO_STYLES.indexOf(d.photoStyle) !== -1 ? d.photoStyle : 'polaroid';
+    S.photo = (typeof d.photo === 'string' && /^data:image\/(webp|jpeg|jpg|png);base64,/.test(d.photo) && d.photo.length <= MAX_PHOTO_DATAURL + 600) ? d.photo : '';
+    return true;
+  }
+  function restoreDraftOnce() {
+    if (draftHydrated) return false;
+    draftHydrated = true;
+    const d = readDraft();
+    return d ? applyDraft(d) : false;
+  }
+  function clearDraft() {
+    try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    draftHydrated = true;
+  }
+
+  /* 답장 링크: 주소에는 무작위 코드만(?reply=xxxxxxxxxx) 담고 발신인 이름은 세션 저장소에만 둔다 */
+  function storeReplyName(from) {
+    const code = newPreviewId();
+    const raw = JSON.stringify({ v: 1, from: clean(from).trim().slice(0, 12), t: Date.now() });
+    replyMem[code] = raw;
+    store.sessSet(REPLY_PREFIX + code, raw);
+    try {
+      let ids = JSON.parse(store.sess(REPLY_INDEX) || '[]');
+      if (!Array.isArray(ids)) ids = [];
+      ids = ids.filter(function (x) { return typeof x === 'string' && x !== code; });
+      ids.push(code);
+      while (ids.length > 5) {
+        const old = ids.shift();
+        delete replyMem[old];
+        try { sessionStorage.removeItem(REPLY_PREFIX + old); } catch (e) {}
+      }
+      store.sessSet(REPLY_INDEX, JSON.stringify(ids));
+    } catch (e) {}
+    return code;
+  }
+  function readReplyName(code) {
+    if (!REPLY_ID_RE.test(String(code || ''))) return '';
+    const raw = replyMem[code] || store.sess(REPLY_PREFIX + code);
+    if (!raw) return '';
+    try {
+      const d = JSON.parse(raw);
+      return (d && d.from) ? clean(d.from).trim().slice(0, 12) : '';
+    } catch (e) { return ''; }
+  }
+  function replyHref(payload, refQ) {
+    const from = String((payload && payload.from) || '').trim().slice(0, 12);
+    if (!from) return './?song=' + encodeURIComponent(payload.song) + refQ + '#create';
+    if (R && R.replyCode && R.replyFrom === from) {
+      return './?reply=' + R.replyCode + '&song=' + encodeURIComponent(payload.song) + refQ + '#create';
+    }
+    const code = storeReplyName(from);
+    if (R) { R.replyCode = code; R.replyFrom = from; }
+    return './?reply=' + code + '&song=' + encodeURIComponent(payload.song) + refQ + '#create';
+  }
+
+  /* 1분 간편 모드(기본) ↔ 상세 옵션 — 고른 방식은 이 세션에 기억한다 */
+  function readCreateUiMode() {
+    try { return store.sess(CREATE_UI_KEY) === 'detail' ? 'detail' : 'simple'; } catch (e) { return 'simple'; }
+  }
+  function setCreateUiMode(mode, opts) {
+    opts = opts || {};
+    createUiMode = mode === 'detail' ? 'detail' : 'simple';
+    store.sessSet(CREATE_UI_KEY, createUiMode);
+    try { document.body.dataset.createUi = createUiMode; } catch (e) {}
+    const detail = $('detail-options');
+    if (detail) detail.hidden = createUiMode !== 'detail';
+    const bs = $('btn-ui-simple'), bd = $('btn-ui-detail'), openBtn = $('btn-open-detail');
+    if (bs) { bs.classList.toggle('is-on', createUiMode === 'simple'); bs.setAttribute('aria-pressed', createUiMode === 'simple' ? 'true' : 'false'); }
+    if (bd) { bd.classList.toggle('is-on', createUiMode === 'detail'); bd.setAttribute('aria-pressed', createUiMode === 'detail' ? 'true' : 'false'); }
+    if (openBtn) openBtn.hidden = createUiMode === 'detail';
+    if (createUiMode === 'detail' && opts.scroll) {
+      try { detail.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+    }
+  }
+
+  /* ══════════════════════════════════════════════════════════════════
      샘플 미리듣기 플레이어 (랜딩 · 로그인·결제 없이 샘플 바로 듣기) — v0.4.0 B안 · v0.8.0 헬륨가스
      ══════════════════════════════════════════════════════════════════ */
   const SamplePlayer = (function () {
@@ -1496,6 +1628,8 @@
     if (S.birth) return false;
     closeModal();
     if (activeTab !== 'create') setTab('create', { push: true });
+    // v1.1.9: 간편 모드에서 결제를 시도하면 상세 옵션(생일)을 펼쳐 준다
+    if (createUiMode !== 'detail') setCreateUiMode('detail', { silent: true });
     showToast(ORDER_NEED_BIRTH, 3600);
     if (hintBirth) { hintBirth.textContent = '🎂 ' + ORDER_NEED_BIRTH; hintBirth.classList.remove('is-good'); hintBirth.classList.add('is-error'); }
     setTimeout(function () {
@@ -1908,6 +2042,8 @@
       hintBirth.classList.remove('is-good');
       hintBirth.classList.remove('is-error');
     }
+    // v1.1.9: 입력이 바뀔 때마다 세션에 초안을 남긴다 — 미리보기·뒤로가기·새로고침으로 돌아와도 그대로 복원
+    saveDraft();
   }
 
   /* ── 사진 UI ── */
@@ -2842,9 +2978,28 @@
       b.hidden = !(sameOrigin && history.length > 1);
       b.addEventListener('click', function () { history.back(); });
     }
+    // v1.1.9: 내 기기 미리보기(?preview=)는 같은 문서에서 pushState 로 열었으므로 「← 이전」으로 만들기 화면에 그대로 돌아간다
+    function backFromPreview(e) {
+      if (MODE !== 'receive' || !R || !R.demo) return false;
+      e.preventDefault();
+      if (history.state && history.state.demo) {
+        history.back();
+      } else {
+        // 주소로 직접 연 미리보기: 같은 문서에서 만들기 화면으로 되돌린다 (초안은 세션에 남아 복원됨)
+        try { history.replaceState({ tab: 'create' }, '', location.pathname + '#create'); } catch (err) {}
+        enterCreate(null, '', {});
+      }
+      return true;
+    }
     const c = $('cel-back');
     if (c) c.addEventListener('click', function (e) {
+      if (backFromPreview(e)) return;
       if (sameOrigin && history.length > 1) { e.preventDefault(); history.back(); }
+    });
+    const eb = $('env-back');
+    if (eb) eb.addEventListener('click', function (e) {
+      if (backFromPreview(e)) return;
+      // 그 밖에는 ./ 로 이동해도 세션 초안이 남아 있어, 돌아오면 입력값이 그대로 복원된다
     });
   }
   function bindCreateEvents() {
@@ -3098,6 +3253,43 @@
       else startPreview();
     });
 
+    // v1.1.9: 1분 간편 모드 ↔ 상세 옵션 · 1분 미리보기 · 초안 비우기
+    const btnUiSimple = $('btn-ui-simple'), btnUiDetail = $('btn-ui-detail'), btnOpenDetail = $('btn-open-detail');
+    if (btnUiSimple) btnUiSimple.addEventListener('click', function () { setCreateUiMode('simple'); });
+    if (btnUiDetail) btnUiDetail.addEventListener('click', function () { setCreateUiMode('detail', { scroll: createUiMode !== 'detail' }); });
+    if (btnOpenDetail) btnOpenDetail.addEventListener('click', function () { setCreateUiMode('detail', { scroll: true }); });
+    const btnQuickPreview = $('btn-quick-preview');
+    if (btnQuickPreview) btnQuickPreview.addEventListener('click', function () {
+      if (!S.to.trim()) {
+        inTo.classList.remove('shake'); void inTo.offsetWidth; inTo.classList.add('shake');
+        setNameError(true);
+        try { inTo.focus(); inTo.scrollIntoView({ block: 'center' }); } catch (e) {}
+        showToast('받는 사람 이름을 먼저 적어 주세요');
+        return;
+      }
+      const bad = inputProblem(S.to, S.msg, S.from);
+      if (bad) {
+        const el = bad.field === 'to' ? inTo : inMsg;
+        el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+        try { el.focus(); } catch (e) {}
+        showToast(bad.text, 3200);
+        return;
+      }
+      requestDemoCard(S.song);
+    });
+    const btnClearDraft = $('btn-clear-draft');
+    if (btnClearDraft) btnClearDraft.addEventListener('click', function () {
+      let ok = true;
+      try { ok = window.confirm('입력한 내용을 모두 지우고 새로 시작할까요?'); } catch (e) { ok = true; }
+      if (!ok) return;
+      clearDraft();
+      resetCardFields();
+      syncFromState();
+      showToast('🧹 입력한 내용을 지웠어요. 새로 시작해요!', 2400);
+      try { ($('quick-panel') || inTo).scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+      try { inTo.focus({ preventScroll: true }); } catch (e) {}
+    });
+
     btnPrimary.addEventListener('click', onPrimary);
     btnCopy.addEventListener('click', async () => {
       if (!S.link) return;
@@ -3342,7 +3534,8 @@
     });
   }
 
-  function enterCreate(songParam, prefillTo) {
+  function enterCreate(songParam, replyFrom, opts) {
+    opts = opts || {};
     MODE = 'create';
     R = null;
     try { DriftIntro.stop(); } catch (e) {}
@@ -3368,20 +3561,35 @@
     document.body.classList.remove('lyrics-open');
     try { delete document.body.dataset.theme; } catch (e) { document.body.removeAttribute('data-theme'); }
     document.title = '생일부르밍 · AI 맞춤 생일 노래 카드';
+    // v1.1.9: 답장 링크(?reply=코드)로 들어오면 새 카드로 시작하고 발신인 이름을 받는 분 칸에 채운다.
+    //   그 밖에는 이 브라우저 세션에 남은 초안을 복원한다 — 미리보기 · 뒤로가기 · 새로고침으로 돌아와도 입력이 남는다.
+    const rFrom = String(replyFrom || '').trim().slice(0, 12);
+    if (rFrom) {
+      resetCardFields();
+      draftHydrated = true;
+      S.to = cleanNameChars(clean(rFrom)).slice(0, 12); S.call = ''; S.created = false; S.link = ''; S.lastKey = '';
+    } else {
+      restoreDraftOnce();
+    }
     if (songParam && SONGS[songParam]) S.song = freeSongFor(songParam);
     // 샘플 탭 데모 카드에서 돌아와도 만들기 폼에는 무료 카드 곡만 선택돼 있게 한다
     S.song = freeSongFor(S.song);
-    // 포춘 카드의 ‘답장하기’로 들어오면 받는 사람 이름을 보낸 사람 이름으로 미리 채워준다
-    if (prefillTo) {
-      const pf = clean(prefillTo).trim().slice(0, 12);
-      if (pf) { S.to = pf; S.call = ''; S.created = false; S.link = ''; S.lastKey = ''; }
-    }
     syncFromState();
     renderPreviewControls();
     renderRecentCard();
-    // v0.8.2: ?song=… / &prefill=… 로 들어오면(받는 사람 화면의 「나도 만들어 보내기」·「답장하기」)
+    // 답장 코드와 옛 ?prefill= 는 주소에서 지워 새로고침해도 초안이 덮이지 않게 한다 (주소에 이름이 남지 않음)
+    if (/(?:\?|&)(?:reply|prefill)=/.test(location.search || '')) {
+      try {
+        const q = new URLSearchParams(location.search);
+        q.delete('reply'); q.delete('prefill');
+        const remainQ = q.toString();
+        history.replaceState({ tab: 'create' }, '', location.pathname + (remainQ ? '?' + remainQ : '') + '#create');
+      } catch (e) {}
+    }
+    if (opts.replyMissing) showToast('답장 이름은 이 브라우저에서만 미리 채워져요. 받는 분 이름을 직접 적어 주세요.', 3600);
+    // v0.8.2: ?song=…·답장 링크로 들어오면(받는 사람 화면의 「나도 만들어 보내기」·「답장하기」)
     // 곡·이름을 미리 채운 카드 만들기 폼이 숨지 않도록 create 탭을 자동으로 연다.
-    const fromShareLink = !!(songParam || prefillTo);
+    const fromShareLink = !!(songParam || rFrom);
     const hashTab = tabFromHash();
     const startTab = fromShareLink ? 'create' : (hashTab || DEFAULT_TAB);
     const tabOpts = { keepScroll: true };
@@ -3844,7 +4052,7 @@
       const refQ = receiveRefQuery();
       if (p.from) {
         btnFortuneReply.textContent = '💌 ' + p.from + dative(p.from) + ' 답장하기';
-        btnFortuneReply.href = './?song=' + encodeURIComponent(p.song) + '&prefill=' + encodeURIComponent(p.from) + refQ + '#create';
+        btnFortuneReply.href = replyHref(p, refQ); // v1.1.9: 주소에 발신인 이름 대신 무작위 코드만
       } else {
         btnFortuneReply.textContent = '🎂 나도 만들어 보내기';
         btnFortuneReply.href = './?song=' + encodeURIComponent(p.song) + refQ + '#create';
@@ -3940,7 +4148,7 @@
     R = {
       payload: payload, hon: picked ? '' : voc.suffix, call: (picked || voc.call || payload.to), opened: false,
       candlesOut: false, flapCount: 0, fortune: null, fortuneOpen: false, demo: !!opts.demo,
-      customSong: null, songRev: 0, songError: false
+      customSong: null, songRev: 0, songError: false, replyCode: '', replyFrom: ''
     };
     try { SamplePlayer.stop(); } catch (e) {}
     try { MoodPlayer.stop(); } catch (e) {}
@@ -4052,7 +4260,7 @@
       btnReply.hidden = !canReply;
       if (canReply) {
         btnReply.textContent = '💌 ' + payload.from + dative(payload.from) + ' 답장';
-        btnReply.href = './?song=' + encodeURIComponent(payload.song) + '&prefill=' + encodeURIComponent(payload.from) + refQ + '#create';
+        btnReply.href = replyHref(payload, refQ); // v1.1.9: 주소에 발신인 이름 대신 무작위 코드만
       }
     }
 
@@ -4114,7 +4322,7 @@
       reply.hidden = !canReply;
       if (canReply) {
         reply.textContent = '💌 ' + payload.from + dative(payload.from) + ' 답장하기';
-        reply.href = './?song=' + encodeURIComponent(payload.song) + '&prefill=' + encodeURIComponent(payload.from) + refQ + '#create';
+        reply.href = replyHref(payload, refQ); // v1.1.9: 주소에 발신인 이름 대신 무작위 코드만
       } else { reply.removeAttribute('href'); }
     }
     if (k) k.textContent = canReply ? ('🎁 ' + payload.from + dative(payload.from) + ' 답장하거나, 나도 만들어 보내 보세요') : '🎁 마음이 닿았다면, 이 카드처럼 나도 만들어 보내 보세요';
@@ -5117,7 +5325,14 @@
         })
       };
     }
-    return { mode: 'create', song: q.get('song'), prefill: q.get('prefill') || '' };
+    // v1.1.9: 답장 링크 — 주소에는 무작위 코드(?reply=)만 있고 발신인 이름은 세션 저장소에서 찾는다
+    const reply = q.get('reply') || '';
+    let replyFrom = '', replyMissing = false;
+    if (reply) {
+      replyFrom = readReplyName(reply);
+      if (!replyFrom) replyMissing = true;
+    }
+    return { mode: 'create', song: q.get('song'), replyFrom: replyFrom, replyMissing: replyMissing };
   }
 
   /* v0.9.0: 짧은 링크 로딩 뼈대 · 열 수 없는 카드 안내 */
@@ -5206,7 +5421,7 @@
       return;
     }
     if (entry.mode === 'receive') enterReceive(entry.payload, { demo: !!entry.demo });
-    else enterCreate(entry.song, entry.prefill);
+    else enterCreate(entry.song, entry.replyFrom, { replyMissing: entry.replyMissing });
   }
 
   function init() {
@@ -5219,6 +5434,7 @@
     bindReceiveEvents();
     setupViralBarObserver();
     renderPayModal(DEFAULT_PAY_TIER); // v0.8.0: 모달을 열기 전 스마트스토어 링크·티어·합계를 미리 그려 둔다 (v1.1.2: 시작 티어 = 라이트)
+    setCreateUiMode(readCreateUiMode(), { silent: true }); // v1.1.9: 첫 진입은 1분 간편 모드(상세 옵션 접힘)
     route();
     handleLegalHash(); // v0.7.0: #terms · #privacy · #refund 해시로 약관/정책 모달 바로 열기
     window.addEventListener('hashchange', handleHashChange);

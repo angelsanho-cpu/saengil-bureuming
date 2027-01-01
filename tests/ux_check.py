@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""생일부르밍 v1.1.8 정적 UX·개인정보 점검 (브라우저 없이 · 무료 · GitHub Actions self-check 단계).
+"""생일부르밍 v1.1.9 정적 UX·개인정보 점검 (브라우저 없이 · 무료 · GitHub Actions self-check 단계).
 
 검사 항목
   1. 메타: referrer no-referrer · viewport · CSP
@@ -78,7 +78,7 @@ def norm(s):
 if privacy:
     pp = re.search(r'<article class="legal-body" id="legal-privacy"[^>]*>(.*?)</article>', privacy, re.S)
     check(bool(pp) and norm(pp.group(1)) == norm(pbody), 'privacy.html: 앱 안 개인정보 처리방침과 문구 100% 일치')
-    check('style.css?v=34' in privacy and 'no-referrer' in privacy, 'privacy.html: 스타일 버전·referrer 설정')
+    check('style.css?v=35' in privacy and 'no-referrer' in privacy, 'privacy.html: 스타일 버전·referrer 설정')
 else:
     check(False, 'privacy.html 존재')
 
@@ -117,12 +117,28 @@ check("' + payload.from + '에게" not in js and "' + payload.to + '에게" not 
 # 7. 성능 · 버전
 check('vendor/kakao-2.8.5.min.js' not in index, 'index.html: 카카오 SDK 를 첫 화면에서 바로 받지 않음(지연 로드)')
 check("s.src = 'vendor/kakao-2.8.5.min.js'" in js and 'ensureKakaoSdk' in js, 'app.js: 카카오 SDK 지연 로더(ensureKakaoSdk)')
-check('app.js?v=45' in index and 'style.css?v=34' in index and 'vocative.js?v=17' in index, 'index.html: 캐시 버스터 v1.1.8 (app 45·style 34·vocative 17)')
-check('생일부르밍 v1.1.8' in index, 'index.html: 푸터 버전 v1.1.8')
-check('<script src="vocative.js?v=17" defer></script>' in index and '<script src="app.js?v=45" defer></script>' in index, 'index.html: 스크립트 defer')
+check('app.js?v=46' in index and 'style.css?v=35' in index and 'vocative.js?v=17' in index, 'index.html: 캐시 버스터 v1.1.9 (app 46·style 35·vocative 17)')
+check('생일부르밍 v1.1.9' in index, 'index.html: 푸터 버전 v1.1.9')
+check('<script src="vocative.js?v=17" defer></script>' in index and '<script src="app.js?v=46" defer></script>' in index, 'index.html: 스크립트 defer')
+
+# 8. v1.1.9 — 입력 초안 복원 · 답장 링크 비식별 · 1분 간편 모드 · 환불 문구 통일
+check("const DRAFT_KEY = 'sb_draft_v1'" in js and 'function saveDraft()' in js and 'function restoreDraftOnce()' in js and 'saveDraft();' in js,
+      'app.js: 입력 초안을 세션 저장소에 남기고 복원(restoreDraftOnce) — 미리보기·뒤로가기·새로고침 뒤 유지')
+check("const REPLY_PREFIX = 'sb_reply_'" in js and "readReplyName(reply)" in js and "&prefill=" not in js and "q.get('prefill')" not in js,
+      'app.js: 답장 링크는 ?reply=<무작위 코드>만 쓰고 발신인 이름은 세션 저장소에서 찾는다 (주소에 이름 없음)')
+check('id="btn-ui-simple"' in index and 'id="btn-ui-detail"' in index and 'id="detail-options"' in index and 'id="quick-panel"' in index and 'id="btn-quick-preview"' in index and 'id="btn-clear-draft"' in index,
+      'index.html: 1분 간편 모드(이름+사연) · 상세 옵션 접기 · 1분 미리보기 · 초안 비우기')
+check('.create-ui-switch{' in css and '.ui-switch-btn{' in css and '.quick-clear-btn{min-height:44px' in css,
+      'style.css: 간편 모드 전환 버튼 · 초안 비우기 44px 터치 영역')
+check("createUiMode = 'simple'" in js and "setCreateUiMode(readCreateUiMode()" in js and "createUiMode !== 'detail') setCreateUiMode('detail'" in js,
+      'app.js: 첫 진입은 간편 모드, 유료 주문에 생일이 필요하면 상세 옵션을 펼친다')
+check('단순 변심에 의한 청약철회·환불 제한' in index and '단순 변심 환불 불가' not in index and '3개월 안에' not in index and '받은 날부터 3개월 이내' in index,
+      'index.html: 환불·하자 문구 내부 통일 (제작 시작=가사 확인 요청 시점 · 하자는 받은 날부터 3개월 이내 · 단순 변심은 제한)')
+check('초안(받는 사람 이름' in pbody and '?reply=' in pbody and '2027년 1월 2일' in pbody,
+      'index.html: 개인정보 처리방침에 초안·답장 미리 채우기 세션 보관 안내 추가')
 
 fails = [r for r in rows if r[0] == 'FAIL']
-lines = ['## 정적 UX·개인정보 점검 · 생일부르밍 v1.1.8', '',
+lines = ['## 정적 UX·개인정보 점검 · 생일부르밍 v1.1.9', '',
          f'- 통과 **{len(rows) - len(fails)}** · 실패 **{len(fails)}**', '']
 lines += [f'- {"❌" if lv == "FAIL" else "✅"} {label}' + (f' — {detail}' if detail else '') for lv, label, detail in rows]
 report = '\n'.join(lines)

@@ -15,6 +15,7 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem('sb_create_ui', 'detail'); } catch (e) {} }); // v1.1.9: 기존 흐름은 상세 옵션 모드로 검증
   const cards = {}; const intake = [];
   const mk = (o) => Object.assign({ v: 1, id: 'card01', to: '박서준', call: '서준님', from: '하은', msg: '올해도 고맙습니다', song: 'buddy', theme: 'cake', birth: '07-03', d: '20261224' }, o || {});
   const fixtures = {
@@ -140,7 +141,7 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
     const reply = p.locator('#cel-cta-reply');
     ok(await reply.isVisible(), 'CTA reply visible when sender exists');
     ok((await reply.innerText()).includes('하은'), 'CTA reply names sender: ' + await reply.innerText());
-    ok(/prefill=%ED%95%98%EC%9D%80/.test(await reply.getAttribute('href')) && /#create$/.test(await reply.getAttribute('href')), 'CTA reply href: ' + await reply.getAttribute('href'));
+    ok(/[?&]reply=[a-z0-9]{8,12}/.test(await reply.getAttribute('href')) && !/prefill|%ED%95%98%EC%9D%80/.test(await reply.getAttribute('href')) && /#create$/.test(await reply.getAttribute('href')), 'CTA reply href(?reply=코드, 이름 없음): ' + await reply.getAttribute('href'));
     ok(/song=buddy/.test(await p.locator('#cel-cta-make').getAttribute('href')) && /#create$/.test(await p.locator('#cel-cta-make').getAttribute('href')), 'CTA make href: ' + await p.locator('#cel-cta-make').getAttribute('href'));
     const exp = p.locator('#cel-expiry');
     ok(await exp.isVisible(), 'expiry line visible');
@@ -151,7 +152,7 @@ const SONG_URL = (tok) => 'https://mxeximgvzodeconahsyr.supabase.co/storage/v1/o
     // CTA 클릭 → 만들기 탭(받는 사람 이름 미리 채움)
     await p.click('#cel-cta-reply');
     await p.waitForTimeout(700);
-    ok(/song=buddy/.test(p.url()) && /prefill=/.test(p.url()) && /#create$/.test(p.url()), 'CTA reply navigates to create: ' + p.url());
+    ok(/song=buddy/.test(p.url()) && !/prefill|%ED%95%98%EC%9D%80/.test(p.url()) && /#create$/.test(p.url()), 'CTA reply navigates to create(주소에 이름 없음): ' + p.url());
     ok((await p.inputValue('#in-to')) === '하은', 'reply prefills sender name: ' + await p.inputValue('#in-to'));
     await p.close();
   }

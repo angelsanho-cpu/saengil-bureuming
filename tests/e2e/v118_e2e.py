@@ -116,16 +116,17 @@ def run(browser):
     os.makedirs(OUT, exist_ok=True)
 
     # ═══════════ 1) 390×844 — 미리보기 개인정보 + 접은 화면 겹침 ═══════════
-    ctx = browser.new_context(viewport={'width': 390, 'height': 844}); route_mocks(ctx)
+    ctx = browser.new_context(viewport={'width': 390, 'height': 844}); ctx.add_init_script("try { sessionStorage.setItem('sb_create_ui', 'detail'); } catch (e) {}")  # v1.1.9: 이 흐름은 상세 옵션 모드로 검증
+    route_mocks(ctx)
     page = ctx.new_page()
     errs = []
     page.on('pageerror', lambda e: errs.append(str(e)))
     page.goto(BASE + '#create'); page.wait_for_timeout(500)
     ok(page.title().startswith('생일부르밍'), '문서 제목')
     ok(page.locator('meta[name="referrer"]').get_attribute('content') == 'no-referrer', 'referrer no-referrer 메타')
-    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.8', 'footer v1.1.8')
-    ok('?v=45' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=45')
-    ok('?v=34' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=34')
+    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.9', 'footer v1.1.9')
+    ok('?v=46' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=46')
+    ok('?v=35' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=35')
     ok('?v=17' in page.locator('body script[src^="vocative.js"]').get_attribute('src'), 'vocative.js?v=17')
     ok(page.locator('body script[src*="kakao"]').count() == 0, '카카오 SDK 는 첫 화면에서 바로 받지 않음')
     ok(page.evaluate("getComputedStyle(document.querySelector('.create-grid')).display") == 'block', '390: 1열 블록 레이아웃')
@@ -295,7 +296,8 @@ def run(browser):
 
     # ═══════════ 2) 펼친 화면 — 2열(미리보기 sticky + 입력) ═══════════
     for w, h in [(1280, 800), (900, 800), (875, 970)]:
-        c = browser.new_context(viewport={'width': w, 'height': h}); route_mocks(c)
+        c = browser.new_context(viewport={'width': w, 'height': h}); c.add_init_script("try { sessionStorage.setItem('sb_create_ui', 'detail'); } catch (e) {}")  # v1.1.9: 이 흐름은 상세 옵션 모드로 검증
+        route_mocks(c)
         pg = c.new_page(); e = []
         pg.on('pageerror', lambda x: e.append(str(x)))
         # 다른 탭은 예전처럼 좁은 중앙 컬럼 유지
@@ -336,7 +338,8 @@ def run(browser):
         pg.close(); c.close()
 
     # ═══════════ 4) 1280 에서 미리보기 흐름 한 번 더(넓은 화면 URL·모달) ═══════════
-    c = browser.new_context(viewport={'width': 1280, 'height': 800}); route_mocks(c)
+    c = browser.new_context(viewport={'width': 1280, 'height': 800}); c.add_init_script("try { sessionStorage.setItem('sb_create_ui', 'detail'); } catch (e) {}")  # v1.1.9: 이 흐름은 상세 옵션 모드로 검증
+    route_mocks(c)
     pg = c.new_page(); e = []
     pg.on('pageerror', lambda x: e.append(str(x)))
     pg.goto(BASE + '#create'); pg.wait_for_timeout(450)

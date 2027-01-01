@@ -38,6 +38,7 @@ def wait_server():
 
 def new_ctx(browser, w, h):
     ctx = browser.new_context(viewport={'width': w, 'height': h}, permissions=['clipboard-read', 'clipboard-write'])
+    ctx.add_init_script("try { sessionStorage.setItem('sb_create_ui', 'detail'); } catch (e) {}")  # v1.1.9: 기존 흐름은 상세 옵션 모드로 검증
     return ctx
 
 def route_mocks(ctx):
@@ -241,9 +242,9 @@ def run(browser):
     page.goto(BASE + '#create'); page.wait_for_timeout(500)
     ok(page.title().startswith('생일부르밍'), '문서 제목')
     ok(page.locator('meta[name="referrer"]').get_attribute('content') == 'no-referrer', 'referrer no-referrer 메타')
-    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.8', 'footer v1.1.8')
-    ok('?v=45' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=45')
-    ok('?v=34' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=34')
+    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.9', 'footer v1.1.9')
+    ok('?v=46' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=46')
+    ok('?v=35' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=35')
     ok('?v=17' in page.locator('body script[src^="vocative.js"]').get_attribute('src'), 'vocative.js?v=17')
     ok(page.locator('body script[src*="kakao"]').count() == 0, '카카오 SDK 는 첫 화면에서 바로 받지 않음')
 

@@ -58,6 +58,7 @@ def main():
 
 def new_ctx(browser, w, h):
     ctx = browser.new_context(viewport={'width': w, 'height': h}, permissions=['clipboard-read', 'clipboard-write'])
+    ctx.add_init_script("try { sessionStorage.setItem('sb_create_ui', 'detail'); } catch (e) {}")  # v1.1.9: 기존 흐름은 상세 옵션 모드로 검증
     posts = {'cards': 0}
 
     def cards_route(route):
@@ -102,9 +103,9 @@ def run(browser):
     page.wait_for_timeout(500)
 
     # 버전
-    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.8', 'footer v1.1.8')
-    ok('?v=45' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=45 cache bust')
-    ok('?v=34' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=34 cache bust')
+    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.9', 'footer v1.1.9')
+    ok('?v=46' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=46 cache bust')
+    ok('?v=35' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=35 cache bust')
 
     # ── P1 호칭: 테스트 + 테스트님 → 미리보기 → 샘플 미리보기 → 봉투 → 축하 → 트랙 ──
     page.fill('#in-to', '테스트')

@@ -17,6 +17,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem('sb_create_ui', 'detail'); } catch (e) {} }); // v1.1.9: 기존 흐름은 상세 옵션 모드로 검증
   const cards = {}; const intake = []; let failPost = 0; const hits = {};
   const mk = (o) => Object.assign({ v: 1, id: 'card01', to: '박서준', call: '서준님', from: '하은', msg: '올해도 고맙습니다', song: 'buddy', theme: 'cake', birth: '07-03', d: '20261226' }, o || {});
   const fixtures = {
@@ -303,7 +304,7 @@ function ok(c, m) { if (c) { pass++; } else { fail++; console.log('FAIL', m); } 
     const viralHref = await p.locator('#btn-viral').getAttribute('href');
     const btnReplyHref = await p.locator('#btn-reply').getAttribute('href');
     ok(/ref=card_refcheck/.test(makeHref), 'cel-cta make carries ref=card_<id>: ' + makeHref);
-    ok(/ref=card_refcheck/.test(replyHref) && /prefill=/.test(replyHref), 'cel-cta reply carries ref: ' + replyHref);
+    ok(/ref=card_refcheck/.test(replyHref) && /[?&]reply=[a-z0-9]{8,12}/.test(replyHref) && !/prefill|%ED%95%98%EC%9D%80/.test(replyHref), 'cel-cta reply carries ref(주소에 이름 없음): ' + replyHref);
     ok(/ref=card_refcheck/.test(viralHref) && /ref=card_refcheck/.test(btnReplyHref), 'sticky bar links carry ref');
     // CTA 중복 정리 — 위(봉투 직후)에서는 고정 바 보임, 인라인 CTA가 화면에 들어오면 고정 바 접힘
     const barVis = () => p.evaluate(() => !document.querySelector('.viral-bar').hidden);
