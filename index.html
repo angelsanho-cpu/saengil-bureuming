@@ -30,7 +30,7 @@
 <link rel="sitemap" type="application/xml" href="sitemap.xml">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css">
 <link rel="stylesheet" href="fonts/nanumpen/nanumpen.css">
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"생일부르밍","url":"https://angelsanho-cpu.github.io/saengil-bureuming/","applicationCategory":"LifestyleApplication","operatingSystem":"Android, iOS, 웹 브라우저","inLanguage":"ko","description":"이름과 사연을 넣으면 AI 맞춤 생일 노래와 케이크 카드가 카톡 링크로 도착하는 생일 노래 카드 서비스","offers":{"@type":"Offer","price":"2900","priceCurrency":"KRW"}}</script>
 <!-- v1.1.5: 핵심 FAQ 6문항 (화면 #faq 아코디언과 같은 문구) -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"주문하면 얼마나 걸리나요?","acceptedAnswer":{"@type":"Answer","text":"스마트스토어 결제 뒤 24시간 안에 완성 링크를 보내 드려요. 가사 확인 답장이 늦어지면 그만큼 늦어질 수 있고, 주문이 몰릴 때는 예상 시간을 미리 알려 드려요."}},{"@type":"Question","name":"무료 카드와 유료 맞춤곡은 뭐가 다른가요?","acceptedAnswer":{"@type":"Answer","text":"무료 카드(0원)는 이름이 들어가지 않는 범용곡(기본·「친구야」 중 고르기)이고, 받는 분 이름과 사연은 카드 화면에만 들어가요. 유료 AI 맞춤곡(라이트 2,900원~)은 받는 분 이름과 사연이 노래 가사에 들어가요. 샘플과 맞춤곡은 모두 AI가 만든 노래예요."}},{"@type":"Question","name":"가사나 이름 발음이 마음에 안 들면 고칠 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 가사는 가사 확인 단계에서 무료로 2회까지 고칠 수 있어요. 완성곡에 이름 발음 오류나 가사 누락이 있으면 모든 유료 티어에서 곡 전체를 1회 무료로 다시 만들어 드려요. 프리미엄의 ‘취향 재생성 3회’는 마음에 드는 분위기로 다시 만드는 추가 제작이에요. 영어·숫자 닉네임은 주문 메모에 한글 발음(예: Jenny → 제니)을 함께 적어 주세요."}},{"@type":"Question","name":"취소나 환불은 언제까지 되나요?","acceptedAnswer":{"@type":"Answer","text":"제작 시작(가사 확인 요청 시점) 전에는 전액 환불해 드려요. 맞춤 제작 상품이라 제작 시작 뒤에는 단순 변심에 의한 청약철회·환불이 제한돼요. 하자(재생 불가·약속과 다른 결과)는 받은 날부터 3개월 이내에 교환·환불해 드리고, 생성에 실패하면 100% 환불해 드려요."}},{"@type":"Question","name":"카카오톡으로 보내면 바로 들을 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 받은 링크를 누르면 바로 열리고, 봉투를 한 번 탭하면 노래가 시작돼요. 소리가 안 나면 아이폰은 무음 모드를 끄고, 안드로이드는 미디어 볼륨을 올려 주세요."}},{"@type":"Question","name":"만든 카드와 노래는 얼마나 보관되나요?","acceptedAnswer":{"@type":"Answer","text":"짧은 링크 카드는 기본 90일 보관되고, 1년 보관 연장(+2,900원)이나 프리미엄(영구 보관)을 고를 수 있어요. 받는 화면에 보관 만료일이 표시돼요. 맞춤곡 MP3 저장은 프리미엄에 포함돼요."}}]}</script>
@@ -64,14 +64,16 @@
     </section>
 
     <!-- v0.8.1 · 3단 탭: 🎧 샘플 듣기 | ✨ 무료·유료 차이 | 🎁 카드 만들기 -->
-    <!-- v0.9.0 · 최근 만든 카드 (이 브라우저에만 저장) -->
+    <!-- v0.9.0 · 최근 만든 카드 (이 브라우저에만 저장) · v1.1.10: 저장 범위 표시 + 지우기 버튼 -->
     <div class="recent-card" id="recent-card" hidden>
       <p class="recent-card-k">🕘 최근 만든 카드</p>
       <p class="recent-card-who" id="recent-card-who"></p>
+      <p class="recent-card-scope">💾 이 브라우저에만 저장돼요</p>
       <div class="recent-card-actions">
         <button class="btn recent-btn" id="btn-recent-copy" type="button">🔗 링크 복사</button>
         <a class="btn recent-btn" id="btn-recent-open" href="./" target="_blank" rel="noopener noreferrer">열어 보기</a>
         <button class="btn recent-btn" id="btn-recent-edit" type="button">이어서 보기</button>
+        <button class="btn recent-btn recent-clear" id="btn-recent-clear" type="button" aria-label="이 브라우저에 저장된 최근 만든 카드 기록 지우기">지우기</button>
       </div>
     </div>
 
@@ -206,6 +208,8 @@
         </button>
       </div>
       <p class="hint tiers-hint" id="tiers-hint">티어를 누르면 <b>스마트스토어 주문</b> 안내가 열려요. 기본 90일 보관 · <b>1년 연장(+2,900원)</b> · <b>프리미엄 영구 보관</b>.</p>
+      <!-- v1.1.10: 티어+1년 연장 조합 총액 한 줄 — app.js가 TIERS·EXTRA_YEAR_PRICE 값으로 채운다 -->
+      <p class="hint tiers-total" id="tiers-total"></p>
     </section>
       <div class="tab-cta-row tab-cta-row-compare">
         <button class="btn btn-tab-next btn-tab-go" type="button" data-tab-go="create">🎁 카드 만들기에서 이름·사연 입력하기 →</button>
@@ -515,7 +519,8 @@
       <button class="btn btn-ghost" id="btn-share-other" type="button">📤 다른 앱으로 공유하기</button>
       <!-- v1.1.3: 복사→붙여넣기는 미리보기 제목이 기본값으로 보인다는 사실을 미리 알려 준다(P1-6 부분 완화) -->
       <p class="hint share-preview-hint" id="share-preview-hint">💡 링크를 <b>복사해 카톡에 그냥 붙여넣으면</b> 미리보기 제목은 <b>기본 제목(생일부르밍)</b>으로 보여요. 위 <b>[💬 카카오톡으로 보내기]</b>로 보내면 받는 분 이름이 제목에 떠요.</p>
-      <a class="btn btn-ghost" id="btn-open-link" href="#" target="_blank" rel="noopener noreferrer">받는 사람 화면 미리보기 →</a>
+      <!-- v1.1.10: 실제 선물 링크가 준비됐을 때만 JS가 href 를 넣고 보여 준다 (빈 href="#" 노출 없음) -->
+      <a class="btn btn-ghost" id="btn-open-link" hidden target="_blank" rel="noopener noreferrer">받는 사람 화면 미리보기 →</a>
       <details class="kakao-manual" id="kakao-manual">
         <summary><span>💬 카톡으로 생일 당일 예약 전송하는 법 (30초 매뉴얼)</span><span class="kakao-manual-ico" aria-hidden="true">▾</span></summary>
         <ol class="kakao-manual-steps">
@@ -565,7 +570,7 @@
     </section>
 
     <footer class="footer">
-      <p class="foot-ver">생일부르밍 v1.1.9</p>
+      <p class="foot-ver">생일부르밍 v1.1.10</p>
       <p class="foot-ai">🎵 노래와 가사는 <b>생성형 AI</b>로 만든 거예요. 지금은 샘플 곡으로 카드가 완성되고, 유료 AI 맞춤곡에서는 이름과 사연이 가사에 담겨요.</p>
       <p class="foot-privacy">🔒 짧은 링크(?c=) 카드의 내용과 사진은 서버에 저장되고 기본 90일 뒤 지워져요. 예전 긴 링크(?card=)는 내용이 링크 주소 안에 들어 있어 서버에서 지울 수 없고, 링크를 가진 사람은 계속 열 수 있어요. 1년 보관 연장(+2,900원) 또는 프리미엄(영구 보관)을 고를 수 있어요. 미리보기(?preview=)는 주소에 이름·사연 없이 무작위 코드만 들어가고, 입력한 내용은 이 브라우저 세션에만 잠시 보관돼요(탭을 닫으면 지워짐). 예전 미리보기(?demo=) 주소에는 이름·호칭·사연이 인코딩되어 담겨요(암호화 아님).</p>
       <p class="foot-contact">고객센터 · <a href="mailto:angelsanho@gmail.com">angelsanho@gmail.com</a></p>
@@ -882,6 +887,7 @@
         <span class="time-label" id="time-label">0:00</span>
       </div>
       <button class="btn btn-replay" id="btn-replay" type="button">↻ 처음부터 다시 듣기</button>
+      <!-- v1.1.10: 프리미엄 맞춤곡의 MP3 주소가 준비됐을 때만 JS가 href 와 download 를 넣고 보여 준다 -->
       <a class="track-dl" id="link-song-dl" hidden>⬇ 맞춤곡 MP3 저장</a>
       <!-- v1.1.0: 유료 맞춤곡을 불러오지 못했을 때의 안내 + 다시 불러오기 -->
       <div class="song-error" id="song-error" hidden role="alert">
@@ -1120,7 +1126,7 @@
       </ul>
       <h3>제7조 (판매자 정보)</h3>
       <p>판매자 정보(상호·대표자·주소·통신판매업 신고번호 등)는 스마트스토어 상품페이지를 참고해 주세요. 결제·주문은 네이버 스마트스토어를 통해 이루어집니다.</p>
-      <p class="legal-note">시행일: 2026년 12월 27일</p>
+      <p class="legal-note">최종 개정일·시행일: 2027년 1월 2일 · 변경 이력: 2026년 12월 27일 시행 · 2027년 1월 2일 하자 보완 기간 표현 정비 및 날짜 표기 정리(약관의 권리·의무 범위는 바뀌지 않았습니다)</p>
     </article>
 
     <!-- 개인정보 처리방침 (v1.1.4: 파기 절차·방법 · 국외 이전 · 수집 거부 시 불이익 · 안전성 확보 조치 · 만 14세 미만 기준 · ?card= 삭제 예외 보완) -->
@@ -1177,7 +1183,8 @@
       </ul>
       <p>짧은 링크(?c=)로 만든 카드는 서버에서 지울 수 있어 요청하시면 지체 없이 삭제합니다. 다만 예전 긴 링크(?card=) 방식으로 만든 카드는 카드 내용이 서버가 아니라 링크 주소 자체에 들어 있어 서버에서 지울 수 없고, 링크를 가진 사람은 계속 열 수 있습니다. 이 경우 브라우저 방문 기록과 보내신 메시지에서 링크를 지워 주세요.</p>
       <p>미리보기(?preview=)는 미리보기 화면에 입력한 받는 사람 이름·호칭·보내는 사람·사연·사진·생일(월·일)과 카드 설정(곡·테마·스티커·날짜)을 링크 주소가 아니라 그 브라우저의 세션 저장소에만 잠시 보관하며, 주소에는 무작위 코드만 들어갑니다. 탭을 닫으면 지워지고 다른 기기에서는 같은 주소로 미리보기를 열 수 없습니다. 미리보기를 열기 전에 미리 볼 내용과 이 안내를 보여 주고 확인을 받습니다. 입력 중인 카드 초안(받는 사람 이름·호칭·보내는 사람·사연·사진·생일(월·일)·곡·테마·스티커·분위기)과 답장 링크(?reply=무작위 코드)로 미리 채우는 발신인 이름도 링크 주소가 아니라 같은 브라우저 세션 저장소에만 잠시 보관하며, 탭을 닫으면 지워집니다. 실제 선물 공유 링크는 [무료 카드 만들기 (선물 링크)]로 따로 만들며, 짧은 링크(?c=)는 내용과 사진을 서버에 90일 보관하고 서버를 쓸 수 없을 때 만드는 긴 링크(?card=)는 내용이 링크 주소 자체에 인코딩되어 들어갑니다(암호화가 아니므로 링크를 가진 사람은 누구나 열어 볼 수 있습니다). 예전에 만든 미리보기(?demo=) 주소에는 받는 사람 이름·호칭·보내는 사람·사연·카드 설정이 링크 주소에 인코딩되어 들어가 있으므로(암호화 아님) 다른 사람에게 공유하지 마세요.</p>
-      <p class="legal-note">시행일: 2026년 12월 27일 · 변경 내용: 파기 절차·방법, 국외 이전(Supabase Inc. 미국 법인·서울 리전), 수집 거부 시 불이익, 안전성 확보 조치, 만 14세 미만 이용 기준, ?card= 구 링크 삭제 예외를 보완했습니다. (2026년 12월 30일 미리보기 주소 안내 추가 · 2026년 12월 31일 사진·생일(월·일) 제외 및 미리보기 전 확인 절차 추가 · 2026년 12월 31일 미리보기를 주소 대신 브라우저 세션 저장소(?preview=)에 보관하도록 변경 · 2027년 1월 2일 입력 중인 초안과 답장 미리 채우기 이름의 세션 보관 안내 추가)</p>
+      <p>또한 카드를 만들면 「최근 만든 카드」 정보(받는 사람·보내는 사람·사연·카드 링크와 카드 설정)가 이 브라우저의 로컬 저장소에 남아 다음 방문 때 이어서 볼 수 있게 저장됩니다. 이 정보는 서버로 따로 보내지 않으며, 첫 화면의 「최근 만든 카드」 옆 「지우기」 버튼이나 브라우저의 저장 데이터 삭제로 언제든 지울 수 있습니다.</p>
+      <p class="legal-note">최종 개정일·시행일: 2027년 1월 2일 · 변경 이력: 2026년 12월 27일 시행(파기 절차·방법, 국외 이전(Supabase Inc. 미국 법인·서울 리전), 수집 거부 시 불이익, 안전성 확보 조치, 만 14세 미만 이용 기준, ?card= 구 링크 삭제 예외를 보완) · 2026년 12월 30일 미리보기 주소 안내 추가 · 2026년 12월 31일 사진·생일(월·일) 제외 및 미리보기 전 확인 절차 추가 · 2026년 12월 31일 미리보기를 주소 대신 브라우저 세션 저장소(?preview=)에 보관하도록 변경 · 2027년 1월 2일 입력 중인 초안과 답장 미리 채우기 이름의 세션 보관 안내 추가 · 2027년 1월 2일 최근 만든 카드의 브라우저 저장·지우기 안내 추가</p>
     </article>
 
     <!-- 제공·환불 안내 (v1.1.4: 12/25 결정 문구 · 제17조 제2항 제5호·제6호 · 가사 수정 2회/재생성 1회 구분 · 판매자 정보) -->
@@ -1258,6 +1265,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="vocative.js?v=17" defer></script>
-<script src="app.js?v=46" defer></script>
+<script src="app.js?v=47" defer></script>
 </body>
 </html>

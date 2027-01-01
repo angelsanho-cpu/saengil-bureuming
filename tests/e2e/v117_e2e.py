@@ -191,7 +191,7 @@ CURATED = [
     ['.call-chip-edit', '#fffaf7', 4.5], ['.legal-note', '#fffaf7', 4.5], ['.pay-tier-hint', '#fffaf7', 4.5],
     ['.pay-method-hint', '#fffaf7', 4.5], ['.pay-store-hint', '#fffaf7', 4.5], ['.pay-addon-txt small', '#fffdf6', 4.5],
     ['.demo-url-note', '#fff4e2', 4.5], ['.faq-item p', '#fffaf7', 4.5], ['.pay-fine', '#fffaf7', 4.5],
-    ['.tiers-hint', '#b42d40', 4.5], ['.tiers-lede', '#b42d40', 4.5], ['.tier-pick-desc', '#bb4051', 4.5],
+    ['.tiers-hint', '#b42d40', 4.5], ['.tiers-total', '#b42d40', 4.5], ['.tiers-lede', '#b42d40', 4.5], ['.tier-pick-desc', '#bb4051', 4.5],
     ['.tier-pick-go', '#bb4051', 4.5], ['.tier-pick-price', '#bb4051', 4.5],
     ['.btn-primary', '#c93a12', 4.5], ['.main-tab.is-on', '#c2184a', 4.5], ['.btn-tab-next.btn-tab-go', '#c2184a', 4.5],
     ['.btn-demo', '#5e2030', 4.5], ['.btn-smartstore[aria-disabled="false"]', '#007a42', 4.5], ['.btn-smartstore.is-disabled', '#e7e2dd', 4.5],
@@ -242,9 +242,9 @@ def run(browser):
     page.goto(BASE + '#create'); page.wait_for_timeout(500)
     ok(page.title().startswith('생일부르밍'), '문서 제목')
     ok(page.locator('meta[name="referrer"]').get_attribute('content') == 'no-referrer', 'referrer no-referrer 메타')
-    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.9', 'footer v1.1.9')
-    ok('?v=46' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=46')
-    ok('?v=35' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=35')
+    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.10', 'footer v1.1.9')
+    ok('?v=47' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=47')
+    ok('?v=36' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=36')
     ok('?v=17' in page.locator('body script[src^="vocative.js"]').get_attribute('src'), 'vocative.js?v=17')
     ok(page.locator('body script[src*="kakao"]').count() == 0, '카카오 SDK 는 첫 화면에서 바로 받지 않음')
 

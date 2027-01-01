@@ -103,9 +103,9 @@ def run(browser):
     page.wait_for_timeout(500)
 
     # 버전
-    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.9', 'footer v1.1.9')
-    ok('?v=46' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=46 cache bust')
-    ok('?v=35' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=35 cache bust')
+    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.10', 'footer v1.1.9')
+    ok('?v=47' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=47 cache bust')
+    ok('?v=36' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=36 cache bust')
 
     # ── P1 호칭: 테스트 + 테스트님 → 미리보기 → 샘플 미리보기 → 봉투 → 축하 → 트랙 ──
     page.fill('#in-to', '테스트')

@@ -1295,6 +1295,9 @@ textarea:focus{border-color:#e5486f;background:#fff;box-shadow:0 0 0 4px rgba(22
 .tier-pick-go{margin-top:4px;font-size:14px;font-weight:800;color:#ffd166}
 .tiers-hint{margin:0;color:rgba(255,244,232,.72);font-size:14px}
 .tiers-hint b{color:#fff4e8}
+/* v1.1.10 · 티어+1년 연장 조합 총액 한 줄 */
+.tiers-total{margin:8px 0 0;color:#fff4e8;font-size:14px;line-height:1.5;font-weight:700}
+.tiers-total b{color:#fff4e8}
 .btn-demo{
   width:100%;height:52px;margin-top:12px;border-radius:15px;background:linear-gradient(100deg,#2a1512,#5e2030);color:#fff7ef;
   font-size:15px;font-weight:800;box-shadow:0 12px 24px -12px rgba(42,21,18,.6);
@@ -1651,8 +1654,10 @@ body.receive.story-mode:not(.clean-mode) .story-exit{display:block}
 /* v0.9.0 · 최근 만든 카드 */
 .recent-card{margin:10px 16px 0;padding:12px 14px;border-radius:16px;background:#fff;border:1.5px solid #f3d9c3;box-shadow:0 8px 20px -16px rgba(120,60,30,.5)}
 .recent-card-k{margin:0;font-size:12px;font-weight:800;color:#a2563a}
-.recent-card-who{margin:2px 0 8px;font-size:15px;font-weight:800;color:#2a1512}
+.recent-card-who{margin:2px 0 4px;font-size:15px;font-weight:800;color:#2a1512}
+.recent-card-scope{margin:0 0 8px;font-size:12px;font-weight:600;color:#6f5a54;line-height:1.4}
 .recent-card-actions{display:flex;gap:6px;flex-wrap:wrap}
+.recent-btn.recent-clear{flex:0 0 auto;background:#fff;color:#6f5a54;border-color:#e6cbbc}
 .recent-btn{flex:1 1 auto;height:40px;padding:0 12px;border-radius:12px;background:#fff3ea;color:#7a3b22;font-size:14px;border:1px solid #f3d9c3}
 .btn-copy[disabled],#btn-copy:disabled{opacity:.6;cursor:progress}
 /* v0.9.1 · 주문창 가격 안내 한 줄 · 유료 주문 생일 필수 안내 */
@@ -1946,7 +1951,7 @@ body.story-mode .cel-cta-btn{min-height:42px;font-size:13px}
 .tiers-panel{background:radial-gradient(110% 90% at 92% 0%, rgba(255,180,71,.14) 0%, transparent 52%),linear-gradient(150deg,#2a0a18 0%,#5e0f2e 55%,#a8173f 100%)}
 .tier-pick.is-hot{background:rgba(255,209,102,.10)}
 .tier-pick-go,.tier-pick.is-hot .tier-pick-price{color:#fff4e8}
-.tiers-lede,.tier-pick-desc,.tiers-hint,.up-head p,.up-tier span{color:#fff4e8}
+.tiers-lede,.tier-pick-desc,.tiers-hint,.tiers-total,.up-head p,.up-tier span{color:#fff4e8}
 .pay-total-k,.pay-total-detail{color:#fff4e8;opacity:1}
 .legal-note,.pay-method-hint,.order-lookup summary small,.kakao-manual-ico,.faq-ico,.pay-addon-txt small{color:#6f5a54}
 .pay-store-hint{color:#4a6350}

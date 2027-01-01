@@ -100,9 +100,9 @@ def run(browser):
     page = ctx.new_page(); errs = []
     page.on('pageerror', lambda e: errs.append(str(e)))
     page.goto(BASE + '#create'); page.wait_for_timeout(500)
-    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.9', 'footer v1.1.9')
-    ok('?v=46' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=46')
-    ok('?v=35' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=35')
+    ok(page.locator('.foot-ver').inner_text().strip() == '생일부르밍 v1.1.10', 'footer v1.1.9')
+    ok('?v=47' in page.locator('body script[src^="app.js"]').get_attribute('src'), 'app.js?v=47')
+    ok('?v=36' in page.locator('link[href^="style.css"]').get_attribute('href'), 'style.css?v=36')
     ok(page.evaluate("document.body.dataset.createUi") == 'simple', '첫 진입: 간편 모드(simple)')
     ok(page.locator('#quick-panel').is_visible(), '간편 모드: 핵심 패널 보임')
     ok(page.locator('#detail-options').is_hidden(), '간편 모드: 상세 옵션 접힘')

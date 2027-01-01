@@ -2270,6 +2270,19 @@
     return true;
   }
 
+  /* v1.1.10: 링크 앵커는 실제 주소가 준비됐을 때만 href 를 넣고 보여 준다.
+     href="#" 이나 href 없는 빈 앵커가 화면에 남지 않게 한다. */
+  function setLinkAnchor(el, href) {
+    if (!el) return;
+    if (href && typeof href === 'string' && href !== '#') {
+      el.setAttribute('href', href);
+      el.hidden = false;
+    } else {
+      el.removeAttribute('href');
+      el.hidden = true;
+    }
+  }
+
   function createOrUpdateCard(opts) {
     opts = opts || {};
     const first = !S.created;
@@ -2290,7 +2303,7 @@
     saveEdits();
 
     linkOut.value = S.link;
-    btnOpenLink.href = S.link;
+    setLinkAnchor(btnOpenLink, S.link);
     if (KAKAO_SHARE_ON) { try { ensureKakaoSdk(); } catch (e) {} }
     shareLede.textContent = payload.to + dative(payload.to) + ' 보낼 선물 링크가 준비됐어요. 카톡으로 보내면 받는 사람이 한 번 탭하는 순간 노래와 케이크가 터져요.';
     sharePanel.hidden = false;
@@ -2324,7 +2337,7 @@
       S.short = { id: j.id, token: j.deleteToken };
       S.link = base + '?c=' + j.id;
       linkOut.value = S.link;
-      btnOpenLink.href = S.link;
+      setLinkAnchor(btnOpenLink, S.link);
       linkGuard.hidden = false;
       linkGuard.textContent = '🔗 짧은 링크로 바꿨어요. 기본 보관은 90일이에요. 1년 보관 연장(+2,900원)이나 프리미엄(영구 보관)을 주문하시면, 주문 메모의 카드 링크를 보고 보관 기간을 늘려 드려요.';
       if (prev && !j.patched) {
@@ -2403,6 +2416,11 @@
     if (open) open.href = r.link;
     box.hidden = false;
   }
+  /* v1.1.10: 최근 만든 카드 기록을 이 브라우저에서 지운다 (카드 자체·서버 저장은 그대로) */
+  function clearRecentCard() {
+    try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
+    renderRecentCard();
+  }
   // 새로고침 직후 빈 폼이면 최근 카드 내용을 다시 채운다 (사진은 링크 길이 때문에 복원하지 않는다)
   function restoreRecentDraft() {
     const r = readRecentCard();
@@ -2423,7 +2441,7 @@
       S.short = r.short && /^[A-Za-z0-9]{8}$/.test(r.short.id) ? { id: r.short.id, token: r.short.token } : null;
       S.created = true; S.lastKey = contentKey();
       loadEdits();
-      linkOut.value = S.link; btnOpenLink.href = S.link;
+      linkOut.value = S.link; setLinkAnchor(btnOpenLink, S.link);
       shareLede.textContent = S.to + dative(S.to) + ' 보낼 선물 링크예요. (최근 만든 카드를 다시 불러왔어요)';
       sharePanel.hidden = false;
       linkGuard.hidden = true;
@@ -2752,6 +2770,28 @@
       }
     });
   }
+  /* v1.1.10: 가격 한눈에 — 티어+1년 연장 조합 총액을 코드(TIERS·EXTRA_YEAR_PRICE)에서 계산해 표시한다 */
+  function renderTierTotals() {
+    const light = TIERS.light, std = TIERS.standard, prem = TIERS.premium;
+    const totalEl = $('tiers-total');
+    if (totalEl) {
+      totalEl.textContent = '가격 한눈에: ' + light.name + ' ' + fmtNum(light.price) + '원 · ' + std.name + ' ' + fmtNum(std.price) + '원 · ' + prem.name + ' ' + fmtNum(prem.price) + '원(영구 보관) · 1년 연장 +' + fmtNum(EXTRA_YEAR_PRICE) + '원 → ' + light.name + '+연장 ' + fmtNum(light.price + EXTRA_YEAR_PRICE) + '원 · ' + std.name + '+연장 ' + fmtNum(std.price + EXTRA_YEAR_PRICE) + '원';
+    }
+    const tbody = document.querySelector('#pay-opt-table tbody');
+    if (tbody) {
+      const rows = [
+        [light.name, light.price, '90일'],
+        [light.name + '+1년', light.price + EXTRA_YEAR_PRICE, '1년'],
+        [std.name, std.price, '90일'],
+        [std.name + '+1년', std.price + EXTRA_YEAR_PRICE, '1년'],
+        [prem.name, prem.price, '영구']
+      ];
+      tbody.innerHTML = rows.map(function (r) {
+        return '<tr><td>' + esc(r[0]) + '</td><td>' + fmtNum(r[1]) + '원</td><td>' + esc(r[2]) + '</td></tr>';
+      }).join('');
+    }
+  }
+
   function openDialog(modalEl) {
     if (!modalEl || dialogStack.some(function (d) { return d.el === modalEl; })) return;
     dialogStack.push({ el: modalEl, prev: document.activeElement && typeof document.activeElement.focus === 'function' ? document.activeElement : null });
@@ -3491,6 +3531,13 @@
         syncFromState();
         setTab('create', { push: true });
         setTimeout(function () { try { sharePanel.hidden ? inTo.scrollIntoView({ block: 'center' }) : sharePanel.scrollIntoView({ block: 'center' }); } catch (e) {} }, 60);
+      });
+    }
+    const btnRecentClear = $('btn-recent-clear');
+    if (btnRecentClear) {
+      btnRecentClear.addEventListener('click', function () {
+        clearRecentCard();
+        showToast('이 브라우저에 저장된 최근 카드 기록을 지웠어요', 2600);
       });
     }
     $('btn-open-upgrade').addEventListener('click', () => openModal(DEFAULT_PAY_TIER));
@@ -4291,11 +4338,11 @@
     const dl = $('link-song-dl');
     if (dl) {
       if (R.customSong && payload.tier === 'premium') {
-        dl.href = R.customSong.src;
         dl.setAttribute('download', String(payload.to || '생일').replace(/[\\/:*?"<>|]/g, '').slice(0, 12) + dative(payload.to || '') + '_생일부르밍.mp3');
-        dl.hidden = false;
+        setLinkAnchor(dl, R.customSong.src);
       } else {
-        dl.removeAttribute('href'); dl.removeAttribute('download'); dl.hidden = true;
+        dl.removeAttribute('download');
+        setLinkAnchor(dl, '');
       }
     }
     updateTrackNote();
@@ -5433,6 +5480,7 @@
     bindCreateEvents();
     bindReceiveEvents();
     setupViralBarObserver();
+    renderTierTotals(); // v1.1.10: 티어+1년 연장 조합 총액 한 줄·스마트스토어 옵션 표를 코드 가격 값으로 채운다
     renderPayModal(DEFAULT_PAY_TIER); // v0.8.0: 모달을 열기 전 스마트스토어 링크·티어·합계를 미리 그려 둔다 (v1.1.2: 시작 티어 = 라이트)
     setCreateUiMode(readCreateUiMode(), { silent: true }); // v1.1.9: 첫 진입은 1분 간편 모드(상세 옵션 접힘)
     route();

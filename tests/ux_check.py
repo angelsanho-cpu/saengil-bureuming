@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""생일부르밍 v1.1.9 정적 UX·개인정보 점검 (브라우저 없이 · 무료 · GitHub Actions self-check 단계).
+"""생일부르밍 v1.1.10 정적 UX·개인정보 점검 (브라우저 없이 · 무료 · GitHub Actions self-check 단계).
 
 검사 항목
   1. 메타: referrer no-referrer · viewport · CSP
@@ -78,7 +78,7 @@ def norm(s):
 if privacy:
     pp = re.search(r'<article class="legal-body" id="legal-privacy"[^>]*>(.*?)</article>', privacy, re.S)
     check(bool(pp) and norm(pp.group(1)) == norm(pbody), 'privacy.html: 앱 안 개인정보 처리방침과 문구 100% 일치')
-    check('style.css?v=35' in privacy and 'no-referrer' in privacy, 'privacy.html: 스타일 버전·referrer 설정')
+    check('style.css?v=36' in privacy and 'no-referrer' in privacy, 'privacy.html: 스타일 버전·referrer 설정')
 else:
     check(False, 'privacy.html 존재')
 
@@ -117,9 +117,9 @@ check("' + payload.from + '에게" not in js and "' + payload.to + '에게" not 
 # 7. 성능 · 버전
 check('vendor/kakao-2.8.5.min.js' not in index, 'index.html: 카카오 SDK 를 첫 화면에서 바로 받지 않음(지연 로드)')
 check("s.src = 'vendor/kakao-2.8.5.min.js'" in js and 'ensureKakaoSdk' in js, 'app.js: 카카오 SDK 지연 로더(ensureKakaoSdk)')
-check('app.js?v=46' in index and 'style.css?v=35' in index and 'vocative.js?v=17' in index, 'index.html: 캐시 버스터 v1.1.9 (app 46·style 35·vocative 17)')
-check('생일부르밍 v1.1.9' in index, 'index.html: 푸터 버전 v1.1.9')
-check('<script src="vocative.js?v=17" defer></script>' in index and '<script src="app.js?v=46" defer></script>' in index, 'index.html: 스크립트 defer')
+check('app.js?v=47' in index and 'style.css?v=36' in index and 'vocative.js?v=17' in index, 'index.html: 캐시 버스터 v1.1.10 (app 47·style 36·vocative 17)')
+check('생일부르밍 v1.1.10' in index, 'index.html: 푸터 버전 v1.1.10')
+check('<script src="vocative.js?v=17" defer></script>' in index and '<script src="app.js?v=47" defer></script>' in index, 'index.html: 스크립트 defer')
 
 # 8. v1.1.9 — 입력 초안 복원 · 답장 링크 비식별 · 1분 간편 모드 · 환불 문구 통일
 check("const DRAFT_KEY = 'sb_draft_v1'" in js and 'function saveDraft()' in js and 'function restoreDraftOnce()' in js and 'saveDraft();' in js,
@@ -137,8 +137,28 @@ check('단순 변심에 의한 청약철회·환불 제한' in index and '단순
 check('초안(받는 사람 이름' in pbody and '?reply=' in pbody and '2027년 1월 2일' in pbody,
       'index.html: 개인정보 처리방침에 초안·답장 미리 채우기 세션 보관 안내 추가')
 
+# 9. v1.1.10 — 빈 href 정리 · 최근 카드 저장 표시/지우기 · 티어+연장 총액 한 줄 · 최종 개정일 정리
+check('id="btn-open-link" href="#"' not in index and 'id="btn-open-link" hidden' in index,
+      'index.html: 받는 사람 화면 미리보기 앵커에 빈 href="#" 없음(준비 전 hidden)')
+dl_at = index.find('id="link-song-dl"')
+dl_snip = index[dl_at - 160:dl_at + 120] if dl_at >= 0 else ''
+check('<a class="track-dl" id="link-song-dl" hidden>' in index and 'href="#"' not in dl_snip and 'href=' not in dl_snip,
+      'index.html: MP3 저장 앵커는 주소 준비 전 hidden·href 없음')
+check('function setLinkAnchor(' in js and 'setLinkAnchor(btnOpenLink, S.link)' in js and 'setLinkAnchor(dl, R.customSong.src)' in js and "setLinkAnchor(dl, '')" in js,
+      'app.js: 링크 앵커는 실제 주소가 있을 때만 href 를 설정하고 없으면 숨긴다')
+check('id="btn-recent-clear"' in index and '이 브라우저에만 저장돼요' in index and 'function clearRecentCard()' in js and "localStorage.removeItem(RECENT_KEY)" in js,
+      'index.html·app.js: 최근 만든 카드 이 브라우저에만 저장 표시 + 지우기 버튼')
+check('id="tiers-total"' in index and 'function renderTierTotals()' in js and 'renderTierTotals();' in js and 'light.price + EXTRA_YEAR_PRICE' in js and 'std.price + EXTRA_YEAR_PRICE' in js,
+      'index.html·app.js: 티어+1년 연장 조합 총액 한 줄 — 코드의 TIERS·EXTRA_YEAR_PRICE 로 계산')
+terms_m = re.search(r'<article class="legal-body" id="legal-terms"[^>]*>(.*?)</article>', index, re.S)
+tbody_txt = terms_m.group(1) if terms_m else ''
+check('최종 개정일·시행일: 2027년 1월 2일' in tbody_txt and '시행일: 2026년 12월 27일</p>' not in tbody_txt,
+      'index.html: 이용약관 최종 개정일·시행일 표기 일관')
+check('최종 개정일·시행일: 2027년 1월 2일' in pbody and '시행일: 2026년 12월 27일 · 변경 내용' not in pbody and '최근 만든 카드' in pbody,
+      'index.html: 개인정보 처리방침 최종 개정일·시행일 표기 일관 + 최근 만든 카드 로컬 저장·지우기 안내')
+
 fails = [r for r in rows if r[0] == 'FAIL']
-lines = ['## 정적 UX·개인정보 점검 · 생일부르밍 v1.1.9', '',
+lines = ['## 정적 UX·개인정보 점검 · 생일부르밍 v1.1.10', '',
          f'- 통과 **{len(rows) - len(fails)}** · 실패 **{len(fails)}**', '']
 lines += [f'- {"❌" if lv == "FAIL" else "✅"} {label}' + (f' — {detail}' if detail else '') for lv, label, detail in rows]
 report = '\n'.join(lines)
